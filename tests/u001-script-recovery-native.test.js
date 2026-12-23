@@ -5,7 +5,7 @@ import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-
 
 const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
 const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.ts', import.meta.url), 'utf8');
-const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.js', import.meta.url), 'utf8');
+const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.ts', import.meta.url), 'utf8');
 const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
 const messageScrollSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 
@@ -126,7 +126,7 @@ test('message, chat ops, and generation shells all receive the native chat root'
     const root = { name: 'root' };
     const resolveGetter = snippet => ({ chatRoot: root, 'liveState().chatRoot': root, 'getChatElement()': root, 'getChatRoot()': root }[snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \}/)?.[1] ?? snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \},/)?.[1]]);
     const messageSnippet = messageShellSource.slice(messageShellSource.indexOf('registerMessageShellContext({'));
-    const chatOpsSnippet = sessionShellStateSource.slice(sessionShellStateSource.indexOf('function createShellState(ports)'));
+    const chatOpsSnippet = sessionShellStateSource.slice(sessionShellStateSource.indexOf('function createShellState('));
     const generationSnippet = generationShellContextSource.slice(generationShellContextSource.indexOf('function createGenerationShellState()'));
     expect(mainChatRuntimeSource).not.toContain('get messageTemplate()');
     expect(mainChatRuntimeSource).not.toContain('registerDomHandlersShellContext');

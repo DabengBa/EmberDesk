@@ -2,7 +2,7 @@ import toastr from '../notifications.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { is_send_press } from '../generation/facade.js';
 import { characters, this_chid, getCurrentChatId } from './workspace-characters.ts';
-import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.js';
+import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.ts';
 import {
     charSetAuxWorlds,
     world_names,
@@ -18,7 +18,7 @@ import { power_user } from '../settings/power-user.ts';
 import { delay, getCharaFilename } from '../utils/index.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
 import { t } from '../i18n/runtime.ts';
-import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
+import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.ts';
 import { createCharacterAuthoringDraft } from './authoring-model.js';
 import { createWorkspacePanelCommandPort } from '../workspace/panel-host.ts';
 registerWorldInfoUiPorts({ createWorkspacePanelCommandPort });
@@ -31,7 +31,7 @@ import {
     select_selected_character,
 } from './character-lifecycle-service.js';
 import { setCharacterExternalMediaAuthorization } from './external-media-authorization.ts';
-import { saveChatConditional } from '../chat/chat-ops-service.js';
+import { saveChatConditional } from '../chat/chat-ops-service.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { runtimeSettingsConflict } from '../settings/runtime.ts';
 import { duplicateCharacter } from './library-runtime.js';

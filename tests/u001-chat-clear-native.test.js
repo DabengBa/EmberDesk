@@ -1,10 +1,12 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 test('clearing a React-owned chat removes only zoomed character avatars without jQuery', async () => {
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('export async function clearChat(');
-    const end = source.indexOf('\n}', start) + 2;
+    const bodyStart = source.indexOf('beginChatTransition()', start);
+    const end = source.indexOf('\n}', bodyStart) + 2;
     const clearSource = source.slice(start, end).replace('export ', '');
     const avatars = [{ remove: vi.fn() }, { remove: vi.fn() }];
     const document = { querySelectorAll: vi.fn(() => avatars) };
@@ -23,9 +25,10 @@ test('clearing a React-owned chat removes only zoomed character avatars without 
 });
 
 test.each(['native root', 'existing collection'])('clear updates the React projection without mutating rows from %s', async (kind) => {
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('export async function clearChat(');
-    const end = source.indexOf('\n}', start) + 2;
+    const bodyStart = source.indexOf('beginChatTransition()', start);
+    const end = source.indexOf('\n}', bodyStart) + 2;
     const clearSource = source.slice(start, end).replace('export ', '');
     const message = { remove: vi.fn() };
     const loadMore = { remove: vi.fn() };

@@ -1,7 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-history.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const start = source.indexOf('export async function printMessages()');
 const code = source.slice(start, source.indexOf('\n}', start) + 2).replace('export ', '');
 

@@ -54,7 +54,7 @@ import {
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
-import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
+import { loadEarlierChatMessages } from '../chat/chat-ops-service.ts';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { createReactRuntimeProvider, type RuntimeContextLike } from './react-runtime-provider.ts';

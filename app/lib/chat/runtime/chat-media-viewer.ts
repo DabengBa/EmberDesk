@@ -1,7 +1,7 @@
 import type { Popup, PopupValue } from '../../dialogs/popup.ts';
 import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { chat } from '../../../stores/chat-store.ts';
-import { saveChatConditional } from '../chat-ops-service.js';
+import { saveChatConditional } from '../chat-ops-service.ts';
 import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.ts';
 import { t } from '../../i18n/runtime.ts';
 import { clamp } from '../../utils/index.ts';

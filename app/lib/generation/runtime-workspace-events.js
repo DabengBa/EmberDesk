@@ -1,4 +1,4 @@
-import { getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
+import { getCurrentChatGenerationTarget } from '../chat/chat-ops-service.ts';
 import { event_types, eventSource } from '../events.ts';
 import toastr from '../notifications.ts';
 

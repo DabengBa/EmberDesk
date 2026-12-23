@@ -1,42 +1,66 @@
 import toastr from '../notifications.ts';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { debounce_timeout } from '../constants.ts';
-import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, cancelDebouncedMetadataSave, closeMessageEditor, delay, getChatResult, mountReactMainChatMessageListPanel, persistMainChatMessageListScrollSnapshotBeforeClear, queueMainChatMessageListScrollRestore, t, unshallowCharacter, uuidv4 } from './chat-ops-shell.js';
+import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, cancelDebouncedMetadataSave, closeMessageEditor, delay, getChatResult, mountReactMainChatMessageListPanel, persistMainChatMessageListScrollSnapshotBeforeClear, queueMainChatMessageListScrollRestore, t, unshallowCharacter, uuidv4 } from './chat-ops-shell.ts';
 import { getComposerSnapshot, requestComposerFocus, subscribeComposerState } from '../../stores/composer-store.ts';
 import { getWorkspaceBulkDeleteController } from '../dialogue-service.ts';
 import { getCurrentWorkspaceSessionScope, isWorkspaceAbortError } from '../workspace-session-scope.ts';
-import { reconcileReloadedMessages } from './chat-reloaded-messages.js';
+import { reconcileReloadedMessages } from './chat-reloaded-messages.ts';
 
-export let activeCharacterChatLoad;
+export interface CharacterChatLoadRecord {
+    avatar: string | undefined;
+    chat: string | undefined;
+    session: number;
+    chatReference: Array<Record<string, any>>;
+    ready?: boolean;
+}
 
-let activeChatLoadController = null;
+export interface ChatVersionRecord {
+    version: string | null;
+    pending: RequestInit | null;
+    conflicted: boolean;
+    session: number;
+    chatReference: Array<Record<string, any>>;
+    recoveryFailed?: boolean;
+    deleting?: boolean;
+}
 
-export let failedCharacterChatLoad;
+export interface ChatTransitionSnapshot {
+    session: number;
+    chat: Array<Record<string, any>>;
+    avatar: string | undefined;
+    name: string | undefined;
+    recovery: unknown;
+}
 
-let loadedChatIdentity = null;
+export let activeCharacterChatLoad: CharacterChatLoadRecord | undefined;
+
+let activeChatLoadController: AbortController | null = null;
+
+export let failedCharacterChatLoad: CharacterChatLoadRecord | undefined;
+
+let loadedChatIdentity: { avatar: string | undefined; chat: string | undefined } | null = null;
 
 export let chatSessionVersion = 0;
 
-export const getChatSessionVersion = () => chatSessionVersion;
+export const getChatSessionVersion = (): number => chatSessionVersion;
 
-export const chatVersions = new Map();
+export const chatVersions = new Map<string, ChatVersionRecord>();
 
-export const chatWriteQueues = new Map();
+export const chatWriteQueues = new Map<string, Promise<unknown>>();
 
-export const pendingDeleteSaves = new Map();
+export const pendingDeleteSaves = new Map<string, number>();
 
 export let chatClearInProgress = false;
 
-export function shouldPreserveCharacterChatTarget(avatar, chat) {
+export function shouldPreserveCharacterChatTarget(avatar: string | undefined, chat: string | undefined): boolean {
     return [activeCharacterChatLoad, failedCharacterChatLoad].some(load => load && load.avatar === avatar && load.chat === chat);
 }
 
 /**
  * Visually removes all chat message elements.
- * @param {object} [options] Options
- * @param {boolean} [options.clearData=false] Optionally clear the chat array's contents.
  */
-function beginChatTransition() {
+function beginChatTransition(): void {
     if (chatClearInProgress || chatWriteQueues.has(currentChatSaveKey())) {
         toastr.info('Wait for the current chat save to finish before switching.', 'Chat is still saving');
         throw new Error('Current chat write has not finished');
@@ -44,7 +68,7 @@ function beginChatTransition() {
     chatClearInProgress = true;
 }
 
-async function checkpointChatTransition() {
+async function checkpointChatTransition(): Promise<void> {
     const recoveryRecord = chatVersions.get(currentChatSaveKey());
     if (recoveryRecord?.recoveryFailed && recoveryRecord.session === chatSessionVersion && recoveryRecord.chatReference === state.chat) {
         toastr.error('The recovery draft is not saved. Keep this chat open and retry saving after storage is available.', 'Recovery storage error', { timeOut: 0 });
@@ -64,10 +88,10 @@ async function checkpointChatTransition() {
     await shell().beforeClearRecovery?.();
 }
 
-export async function prepareChatTransition(previous) {
+export async function prepareChatTransition(previous?: ChatTransitionSnapshot): Promise<ChatTransitionSnapshot> {
     beginChatTransition();
     try {
-        const capture = () => {
+        const capture = (): ChatTransitionSnapshot => {
             const character = state.characters[state.this_chid];
             return {
                 session: chatSessionVersion,
@@ -77,7 +101,7 @@ export async function prepareChatTransition(previous) {
                 recovery: character ? shell().captureChatSaveRecovery() : null,
             };
         };
-        const check = current => {
+        const check = (current: ChatTransitionSnapshot): void => {
             if (previous && (previous.session !== current.session || previous.chat !== current.chat
                 || previous.avatar !== current.avatar || previous.name !== current.name
                 || JSON.stringify(previous.recovery) !== JSON.stringify(current.recovery))) {
@@ -95,7 +119,15 @@ export async function prepareChatTransition(previous) {
     }
 }
 
-export async function clearChat({ clearData = false, preserveMainChatScrollSnapshot = true, isCurrent = () => true } = {}) {
+export async function clearChat({
+    clearData = false,
+    preserveMainChatScrollSnapshot = true,
+    isCurrent = () => true,
+}: {
+    clearData?: boolean;
+    preserveMainChatScrollSnapshot?: boolean;
+    isCurrent?: () => boolean;
+} = {}): Promise<boolean | undefined> {
     beginChatTransition();
     try {
         await checkpointChatTransition();
@@ -116,7 +148,9 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
             getWorkspaceBulkDeleteController().finish();
         }
 
-        document.querySelectorAll('.zoomed_avatar[forChar]').forEach(avatar => avatar.remove());
+        if (typeof document !== 'undefined') {
+            document.querySelectorAll('.zoomed_avatar[forChar]').forEach(avatar => avatar.remove());
+        }
 
         if (clearData) {
             state.chat.length = 0;
@@ -129,22 +163,11 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
     }
 }
 
-/**
- * Saves the chat to the server.
- * @param {object} [options] - Additional options.
- * @param {string} [options.chatName] The name of the chat file to save to
- * @param {object} [options.withMetadata] Additional metadata to save with the chat
- * @param {number} [options.mesId] The message ID to save the chat up to
- * @param {boolean} [options.force] Force the saving despite the integrity check result
- * @param {ChatMessage[]} [options.chatData] Chat snapshot to save instead of the current in-memory chat
- *
- * @returns {Promise<boolean|undefined>}
- */
-export const chatSaveKey = (avatar, name) => JSON.stringify([avatar, name]);
+export const chatSaveKey = (avatar: string | undefined, name: string | undefined): string => JSON.stringify([avatar, name]);
 
-export const currentChatSaveKey = () => chatSaveKey(state.characters[state.this_chid]?.avatar, state.characters[state.this_chid]?.chat);
+export const currentChatSaveKey = (): string => chatSaveKey(state.characters[state.this_chid]?.avatar, state.characters[state.this_chid]?.chat);
 
-export function getCurrentChatGenerationTarget() {
+export function getCurrentChatGenerationTarget(): { avatar_url: string; file_name: string; version: string | undefined } | null {
     const character = state.characters[state.this_chid];
     if (!character?.avatar || !character.chat || state.selected_group) return null;
     const key = currentChatSaveKey();
@@ -154,9 +177,17 @@ export function getCurrentChatGenerationTarget() {
     return { avatar_url: character.avatar, file_name: character.chat, version: record.version ?? undefined };
 }
 
-export async function getChat({ strictReload = false, reconciledChatVersion = undefined, signal = undefined } = {}) {
+export async function getChat({
+    strictReload = false,
+    reconciledChatVersion = undefined,
+    signal = undefined,
+}: {
+    strictReload?: boolean;
+    reconciledChatVersion?: number | null;
+    signal?: AbortSignal;
+} = {}): Promise<boolean> {
     const character = state.characters[state.this_chid];
-    const load = { avatar: character?.avatar, chat: character?.chat, session: chatSessionVersion, chatReference: state.chat };
+    const load: CharacterChatLoadRecord = { avatar: character?.avatar, chat: character?.chat, session: chatSessionVersion, chatReference: state.chat };
     activeCharacterChatLoad = load;
     const parentSignal = signal ?? getCurrentWorkspaceSessionScope().signal;
     const controller = new AbortController();
@@ -171,7 +202,7 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
     } else if (parentSignal) {
         parentSignal.addEventListener('abort', onParentAbort, { once: true });
     }
-    const isCurrent = () => {
+    const isCurrent = (): boolean => {
         const current = state.characters[state.this_chid];
         return !controller.signal.aborted
             && activeCharacterChatLoad === load
@@ -193,7 +224,6 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
         if (reconciledChatVersion !== undefined) persistMainChatMessageListScrollSnapshotBeforeClear(load.chat);
         chatVersions.set(chatSaveKey(load.avatar, load.chat), { version: version || null, pending: null, conflicted: false, session: load.session, chatReference: load.chatReference });
         if (Array.isArray(data) && data.length > 0) {
-            /** @type {ChatHeader} */
             const chatHeader = data.shift();
             state.chat_metadata = chatHeader?.chat_metadata ?? {};
             const reconciled = reconcileReloadedMessages(previousMessages, data);
@@ -231,14 +261,23 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
     }
 }
 
-async function readChatSnapshot({ load, controller, isCurrent }) {
+async function readChatSnapshot({
+    load,
+    controller,
+    isCurrent,
+}: {
+    load: CharacterChatLoadRecord;
+    controller: AbortController;
+    isCurrent: () => boolean;
+}): Promise<{ data: any; version: string | null } | false> {
     const key = chatSaveKey(load.avatar, load.chat);
-    const hasUnresolvedWrite = () => {
+    const hasUnresolvedWrite = (): boolean => {
         const record = chatVersions.get(key);
         return Boolean(record && record.session === load.session && record.chatReference === load.chatReference
             && (record.pending || record.conflicted));
     };
-    if (chatWriteQueues.has(key)) await chatWriteQueues.get(key).catch(() => {});
+    const pendingWrite = chatWriteQueues.get(key);
+    if (pendingWrite) await pendingWrite.catch(() => {});
     if (!isCurrent()) return false;
     if (hasUnresolvedWrite()) {
         toastr.error('This chat has an unresolved save. Preserve or retry your local edits before reloading.', 'Chat could not be reloaded');
@@ -274,7 +313,7 @@ async function readChatSnapshot({ load, controller, isCurrent }) {
     return { data, version };
 }
 
-function scheduleLoadedChatFocus() {
+function scheduleLoadedChatFocus(): void {
     const focusContext = getComposerSnapshot().contextKey;
     let focusContextChanged = false;
     const unsubscribeFocus = subscribeComposerState(() => {
@@ -283,7 +322,7 @@ function scheduleLoadedChatFocus() {
     delay(debounce_timeout.short).then(() => {
         unsubscribeFocus();
         if (focusContextChanged) return;
-        const activeElement = document.activeElement;
+        const activeElement = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
         if (activeElement?.matches('input, textarea, select, button, a, [contenteditable]')
             && (activeElement.offsetWidth || activeElement.offsetHeight || activeElement.getClientRects().length)) {
             return;

@@ -1,4 +1,11 @@
-export function installChatRuntime(runtime, { globalObject = globalThis } = {}) {
+interface ChatRuntimeGlobal {
+    __emberDeskChatRuntime?: unknown;
+}
+
+export function installChatRuntime<TRuntime>(
+    runtime: TRuntime,
+    { globalObject = globalThis as unknown as ChatRuntimeGlobal }: { globalObject?: ChatRuntimeGlobal } = {},
+): () => void {
     const previous = globalObject.__emberDeskChatRuntime;
     globalObject.__emberDeskChatRuntime = runtime;
     return () => {
@@ -9,11 +16,25 @@ export function installChatRuntime(runtime, { globalObject = globalThis } = {}) 
     };
 }
 
-export function getInstalledChatRuntime({ globalObject = globalThis } = {}) {
+export function getInstalledChatRuntime({
+    globalObject = globalThis as unknown as ChatRuntimeGlobal,
+}: { globalObject?: ChatRuntimeGlobal } = {}): unknown {
     return globalObject.__emberDeskChatRuntime;
 }
 
-export function createChatCompatibilityBindings(ports) {
+export interface ChatCompatibilityBindingsPorts {
+    document: Document;
+    Element: typeof Element;
+    DragAndDropHandler: new (selector: string, onDrop: (files: File[], event: { originalEvent?: { dataTransfer?: { files?: FileList | null } | null } }) => void | Promise<void>) => unknown;
+    HTMLInputElement: typeof HTMLInputElement;
+    openAlternateGreetings: (this: Element, event: Event) => unknown;
+    loadEarlierChatMessages: () => Promise<unknown>;
+    getCharacterLibraryPopup: (element: Element) => { completeAffirmative: () => Promise<unknown> } | null | undefined;
+    openCharacterLibrary: () => unknown;
+    runHistoryRowCommand: (command: string, ...args: unknown[]) => unknown;
+}
+
+export function createChatCompatibilityBindings(ports: ChatCompatibilityBindingsPorts) {
     const {
         document: documentPort,
         Element: ElementPort,
@@ -26,17 +47,18 @@ export function createChatCompatibilityBindings(ports) {
         runHistoryRowCommand,
     } = ports;
 
-    function delegate(type, selector, handler) {
+    function delegate(type: string, selector: string, handler: (this: Element, event: Event) => unknown): void {
         documentPort.addEventListener(type, event => {
-            if (type === 'click' && event.button >= 1) return;
-            const target = event.target instanceof ElementPort ? event.target : event.target?.parentElement;
+            if (type === 'click' && (event as MouseEvent).button >= 1) return;
+            const rawTarget = event.target;
+            const target = rawTarget instanceof ElementPort ? rawTarget : (rawTarget as Node | null)?.parentElement;
             const match = target?.closest(selector);
-            if (!match || (type === 'click' && match.disabled === true)) return;
+            if (!match || (type === 'click' && (match as HTMLButtonElement).disabled === true)) return;
             return handler.call(match, event);
         });
     }
 
-    const bindChatActions = () => {
+    const bindChatActions = (): void => {
         delegate('click', '.open_alternate_greetings', openAlternateGreetings);
         // Compatibility fallback click path. React MainChatShowMoreOwnerPortal owns the
         // primary load-more control when the message-list panel is mounted (capture phase).
@@ -52,11 +74,11 @@ export function createChatCompatibilityBindings(ports) {
         });
     };
 
-    const bindHistoryDrop = () => {
+    const bindHistoryDrop = (): void => {
         new DragAndDropHandler('#select_chat_popup', async (_, event) => {
             const input = documentPort.getElementById('chat_import_file');
             if (!(input instanceof HTMLInputElementPort)) return;
-            input.files = event.originalEvent.dataTransfer.files;
+            input.files = event.originalEvent?.dataTransfer?.files ?? null;
             await runHistoryRowCommand('importFiles', input);
         });
     };

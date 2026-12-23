@@ -6,7 +6,7 @@ import { sharedEventSource } from './shared-event-source.ts';
 import { isChatSaving } from '../stores/chat-store.ts';
 import { event_types, eventSource } from './events.ts';
 
-import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from './chat/chat-ops-service.js';
+import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from './chat/chat-ops-service.ts';
 import { createWorkspaceConnectivityController } from './realtime/workspace-connectivity.ts';
 import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from './realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from './request-context.ts';

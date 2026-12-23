@@ -2,7 +2,7 @@ import { installWorkspaceRouteDomainOwners } from './workspace-route-sync.ts';
 import { this_chid, getCurrentChatId } from './characters/workspace-characters.ts';
 import { charactersOwner, setCharacterId } from './characters/lifecycle-ports.js';
 import { selectCharacterById as selectCharacterInLifecycle } from './characters/character-lifecycle-service.js';
-import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.js';
+import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.ts';
 import { setActiveCharacter } from './settings/runtime.ts';
 
 export function installWorkspaceRoutes(): void {
@@ -20,7 +20,7 @@ export function installWorkspaceRoutes(): void {
             closeCurrentChat: () => closeCurrentChatService(),
             selectCharacterById: (...args: any[]) => selectCharacterInLifecycle(...args),
             getPastCharacterChats: (...args: any[]) => getPastCharacterChats(...args),
-            openCharacterChat: (...args: any[]) => openCharacterChatLegacy(...args),
+            openCharacterChat: (fileName: string, options?: Parameters<typeof openCharacterChatLegacy>[1]) => openCharacterChatLegacy(fileName, options),
         },
     });
 }

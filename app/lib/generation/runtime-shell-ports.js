@@ -39,7 +39,7 @@ import {
     sendStreamingRequest,
 } from './facade.js';
 import { characters, this_chid, name2 } from '../characters/workspace-characters.ts';
-import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
+import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.ts';
 import { settingsOwner, pingServer } from '../settings/runtime.ts';
 import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.ts';
 import {
@@ -93,7 +93,7 @@ import {
     saveReply,
     scrollChatToBottom,
 } from '../chat/messages/message-service.ts';
-import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.ts';
 import {
     redisplayChat,
     deleteLastMessage,

@@ -1,6 +1,7 @@
 /* global document */
 import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 vi.doMock('../app/lib/utils/index.ts', () => ({ debounce: fn => fn, escapeRegex: value => value }));
 
@@ -48,7 +49,7 @@ describe('main chat composer consumers', () => {
 test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', async change => {
     const service = (vi.resetModules(), await import('../app/stores/composer-store.ts'));
     service.setComposerDraftContext('a');
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const functionStart = source.indexOf('function scheduleLoadedChatFocus()');
     const blockStart = source.indexOf('{', functionStart) + 1;
     let depth = 1;

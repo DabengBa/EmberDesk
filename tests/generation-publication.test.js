@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { publishQuietToLoud } from '../app/lib/chat/generation-publication.js';
+import { publishQuietToLoud } from '../app/lib/chat/generation-publication.ts';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 function deferred() {

@@ -9,7 +9,7 @@ import {
 } from '../../lib/generation/facade.js';
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
-import { createMainChatScrollWindow } from '../../lib/chat/index.js';
+import { createMainChatScrollWindow } from '../../lib/chat/index.ts';
 import { trimSpaces, copyText } from '../../lib/utils/index.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.ts';
@@ -38,7 +38,7 @@ import {
     deleteLastMessage as deleteLastMessageService,
     deleteMessage as deleteMessageService,
     selectChatGreeting,
-} from '../../lib/chat/chat-ops-service.js';
+} from '../../lib/chat/chat-ops-service.ts';
 import { createMainChatRuntimeViewCommands } from './main-chat-runtime-view-commands.ts';
 import { createMainChatRuntimeProjection, buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-projection.ts';
 import { installMainChatRuntimeMessageShellContext } from './main-chat-runtime-message-shell-context.ts';

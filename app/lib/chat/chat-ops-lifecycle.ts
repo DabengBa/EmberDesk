@@ -1,12 +1,12 @@
 import toastr from '../notifications.ts';
 import { debounce_timeout } from '../constants.ts';
-import { getRequestHeaders, shell, state, publishChatEvent, getCurrentChatId, humanizedDateTime, select_rm_characters, setActiveCharacter, setCharacterId, setCharacterName, t, waitUntilCondition } from './chat-ops-shell.js';
+import { getRequestHeaders, shell, state, publishChatEvent, getCurrentChatId, humanizedDateTime, select_rm_characters, setActiveCharacter, setCharacterId, setCharacterName, t, waitUntilCondition } from './chat-ops-shell.ts';
 import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
 import { getCharacterPatchVersion } from '../characters/version.ts';
 import { runDeleteCharacterClosePreflight } from '../characters/delete-preflight.ts';
-import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.js';
-import { saveChat } from './chat-ops-writes.js';
-import { saveChatConditional } from './chat-ops-history.js';
+import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.ts';
+import { saveChat } from './chat-ops-writes.ts';
+import { saveChatConditional } from './chat-ops-history.ts';
 
 export async function closeCurrentChatForDelete() {
     return await runDeleteCharacterClosePreflight({
@@ -41,7 +41,7 @@ export async function closeCurrentChatForDelete() {
     });
 }
 
-export async function createDetachedCharacterChat() {
+export async function createDetachedCharacterChat(): Promise<{ characterAvatar: string; chatId: string } | null> {
     const character = state.characters[state.this_chid];
     if (!character?.avatar || state.menu_type === 'create' || state.is_send_press) return null;
     const chatId = `${character.name} - ${humanizedDateTime()}`;
@@ -50,7 +50,7 @@ export async function createDetachedCharacterChat() {
     return saved === true ? { characterAvatar: character.avatar, chatId } : null;
 }
 
-export async function doNewChat({ deleteCurrentChat = false } = {}) {
+export async function doNewChat({ deleteCurrentChat = false }: { deleteCurrentChat?: boolean } = {}): Promise<void> {
     // Make a new chat for the selected character.
     if (state.this_chid === undefined || state.menu_type == 'create') {
         return;
@@ -70,7 +70,7 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
     const character = state.characters[state.this_chid];
     character.chat = `${state.name2} - ${humanizedDateTime()}`;
 
-    const chatField = globalThis.document?.getElementById('selected_chat_pole');
+    const chatField = globalThis.document?.getElementById('selected_chat_pole') as HTMLInputElement | null;
     if (chatField) chatField.value = character.chat;
     await getChat();
     await createOrEditCharacter(new globalThis.CustomEvent('newChat'));
@@ -83,8 +83,8 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
     // with the newly rendered picker should not be interrupted by auto-open.
     if (!state.chat_metadata.greeting) {
         await new Promise(resolve => globalThis.requestAnimationFrame(resolve));
-        const trigger = globalThis.document?.querySelector('[data-greeting-picker-trigger]');
-        const picker = trigger?.closest('[data-testid="main-chat-greeting-picker"]');
+        const trigger = globalThis.document?.querySelector<HTMLElement>('[data-greeting-picker-trigger]');
+        const picker = trigger?.closest<HTMLElement>('[data-testid="main-chat-greeting-picker"]');
         if (!state.chat_metadata.greeting && picker?.dataset.userInteracted !== 'true') {
             trigger?.click();
         }
@@ -94,9 +94,8 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
 /**
  * Closes the current chat, clearing all associated data and resetting the UI.
  * If a message generation is in progress, it prompts the user to stop it first.
- * @returns {Promise<boolean>} True if the chat was successfully closed, false otherwise.
  */
-export async function closeCurrentChat() {
+export async function closeCurrentChat(): Promise<boolean> {
     if (state.is_send_press == false) {
         await waitUntilCondition(() => !state.isChatSaving, debounce_timeout.extended, 10);
         await clearChat({ clearData: true });
@@ -122,11 +121,8 @@ export async function closeCurrentChat() {
 
 /**
  * Forces the update of the chat name for a remote character.
- * @param {string|number} characterId Character ID to update chat name for
- * @param {string} newName New name for the chat
- * @returns {Promise<void>}
  */
-export async function updateRemoteChatName(characterId, newName) {
+export async function updateRemoteChatName(characterId: string | number, newName: string): Promise<void> {
     const character = state.characters[characterId];
     if (!character) {
         console.warn(`Character not found for ID: ${characterId}`);
@@ -155,7 +151,7 @@ export async function updateRemoteChatName(characterId, newName) {
  * Retry a failed initial chat load or flush a pending idempotent save after
  * network recovery when the active session is still open.
  */
-export async function retryPendingChatOperations() {
+export async function retryPendingChatOperations(): Promise<boolean> {
     const character = state.characters[state.this_chid];
     if (
         failedCharacterChatLoad

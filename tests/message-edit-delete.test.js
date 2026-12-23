@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.js';
+import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.ts';
 
 const placement = { USER_INPUT: 'user', SLASH_COMMAND: 'slash', AI_OUTPUT: 'assistant' };
 

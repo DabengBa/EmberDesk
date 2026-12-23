@@ -30,10 +30,10 @@ describe('select chat popup React surface', () => {
     });
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
-    const script = [readRepoFile('app/lib/chat/history-runtime.js'), readRepoFile('app/lib/chat/session-runtime.js')].join('\n');
-    const runtime = readRepoFile('app/lib/chat/history-ops.js');
+    const script = [readRepoFile('app/lib/chat/history-runtime.ts'), readRepoFile('app/lib/chat/session-runtime.ts')].join('\n');
+    const runtime = readRepoFile('app/lib/chat/history-ops.ts');
     const selectChatPopupHost = readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx');
-    const sessionShellState = readRepoFile('app/lib/chat/session-runtime-shell-state.js');
+    const sessionShellState = readRepoFile('app/lib/chat/session-runtime-shell-state.ts');
 
     test('popup shells stay in index.html while inner markup is React-owned', () => {
         expect(selectChatPopupHost).toContain('id="shadow_select_chat_popup"');
@@ -110,7 +110,7 @@ describe('select chat popup React surface', () => {
         const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         expect(popup).toMatch(/id="select_chat_cross"[^>]*onClick=\{onClose\}/);
         expect(script).toContain('command: dispatchHistoryRowCommand');
-        expect(readRepoFile('app/lib/chat/history-ops.js')).toContain('onClose: () => command(\'close\')');
+        expect(readRepoFile('app/lib/chat/history-ops.ts')).toContain('onClose: () => command(\'close\')');
     });
 
     test('React list replicates the past_chat_template row contract', () => {
@@ -133,7 +133,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('displayChats is data/sort only; React owns #select_chat_div rows', () => {
-        const service = readRepoFile('app/lib/chat/chat-ops-history.js');
+        const service = readRepoFile('app/lib/chat/chat-ops-history.ts');
         const displayChatsBody = service.match(/export async function displayChats[\s\S]*?\n}/)?.[0] ?? '';
         expect(displayChatsBody).toContain('displayHistoryCompat');
         expect(displayChatsBody).not.toContain('$(\'#past_chat_template');

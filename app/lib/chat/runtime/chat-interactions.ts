@@ -1,6 +1,6 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { chat, chat_metadata, updateChatMetadata } from '../../../stores/chat-store.ts';
-import { clearChat, printMessages, saveChatConditional } from '../chat-ops-service.js';
+import { clearChat, printMessages, saveChatConditional } from '../chat-ops-service.ts';
 import { getSystemMessageByType, system_message_types } from '../messages/system-messages.ts';
 import { requireGenerationShellContext } from '../../generation/service-shell.ts';
 import { eventSource, event_types } from '../../events.ts';

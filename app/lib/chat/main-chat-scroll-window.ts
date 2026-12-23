@@ -1,23 +1,50 @@
 export const MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX = 12;
 
+export interface MainChatScrollSnapshot {
+    chatId: string;
+    anchorMessageId: string;
+    anchorViewportOffset: number;
+    scrollOffset: number;
+    measurements: unknown[];
+    firstRenderedMessageId: string;
+    lastRenderedMessageId: string;
+    visibleMessageCount: number;
+    wasNearBottom: boolean;
+}
+
+export interface MainChatScrollRestoreSnapshot {
+    anchorMessageId: string;
+    anchorViewportOffset: number;
+    scrollTop: number;
+    wasNearBottom: boolean;
+}
+
+export interface MainChatScrollWindowOptions {
+    getCurrentChatId?: () => string | null | undefined;
+    isReactPanelEnabled?: () => boolean;
+    requestAnimationFrame?: (callback: FrameRequestCallback) => number;
+    chatTruncation?: number;
+    scrollRestoreThresholdPx?: number;
+}
+
 // Owns main-chat scroll snapshots, scroll restoration and the visible-window contract.
 export function createMainChatScrollWindow({
-    getCurrentChatId,
-    isReactPanelEnabled,
+    getCurrentChatId = () => null,
+    isReactPanelEnabled = () => false,
     requestAnimationFrame: scheduleFrame = globalThis.requestAnimationFrame.bind(globalThis),
     chatTruncation = 12,
     scrollRestoreThresholdPx = MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX,
-} = {}) {
-    const snapshots = new Map();
-    const mainChatVisibleStartIndices = new Map();
-    let pendingRestoreChatId = null;
-    let scheduledRestoreChatId = null;
+}: MainChatScrollWindowOptions = {}) {
+    const snapshots = new Map<string, MainChatScrollSnapshot>();
+    const mainChatVisibleStartIndices = new Map<string, number>();
+    let pendingRestoreChatId: string | null = null;
+    let scheduledRestoreChatId: string | null = null;
 
-    const deleteMainChatMessageListScrollSnapshot = chatId => {
+    const deleteMainChatMessageListScrollSnapshot = (chatId: unknown): void => {
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         if (id) snapshots.delete(id);
     };
-    const queueMainChatMessageListScrollRestore = chatId => {
+    const queueMainChatMessageListScrollRestore = (chatId: unknown): void => {
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         if (!isReactPanelEnabled() || !id) {
             pendingRestoreChatId = null;
@@ -25,11 +52,11 @@ export function createMainChatScrollWindow({
         }
         pendingRestoreChatId = snapshots.has(id) ? id : null;
     };
-    const hasMainChatMessageListScrollRestore = (chatId = getCurrentChatId()) => {
+    const hasMainChatMessageListScrollRestore = (chatId: unknown = getCurrentChatId()): boolean => {
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         return id !== '' && pendingRestoreChatId === id && snapshots.has(id);
     };
-    const getMainChatMessageListScrollRestoreSnapshot = (chatId = getCurrentChatId()) => {
+    const getMainChatMessageListScrollRestoreSnapshot = (chatId: unknown = getCurrentChatId()): MainChatScrollRestoreSnapshot | null => {
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         if (!hasMainChatMessageListScrollRestore(id)) return null;
         const snapshot = snapshots.get(id);
@@ -40,19 +67,19 @@ export function createMainChatScrollWindow({
         if (!anchorMessageId || !Number.isFinite(anchorViewportOffset) || !Number.isFinite(scrollTop)) return null;
         return { anchorMessageId, anchorViewportOffset, scrollTop: Math.max(scrollTop, 0), wasNearBottom: snapshot.wasNearBottom === true };
     };
-    const isChatContainer = value => typeof value === 'object'
+    const isChatContainer = (value: unknown): value is HTMLElement => typeof value === 'object'
         && value !== null
-        && typeof value.querySelectorAll === 'function'
-        && typeof value.getAttribute === 'function';
-    const getMainChatRenderableMessageRows = chatContainer => {
+        && typeof (value as HTMLElement).querySelectorAll === 'function'
+        && typeof (value as HTMLElement).getAttribute === 'function';
+    const getMainChatRenderableMessageRows = (chatContainer: unknown): HTMLElement[] => {
         if (!isChatContainer(chatContainer)) return [];
-        return Array.from(chatContainer.querySelectorAll('.mes[mesid]'))
+        return Array.from(chatContainer.querySelectorAll<HTMLElement>('.mes[mesid]'))
             .filter(node => node.closest('#chat') === chatContainer);
     };
-    const getMainChatDistanceFromEnd = chatContainer => Math.max(
+    const getMainChatDistanceFromEnd = (chatContainer: HTMLElement): number => Math.max(
         chatContainer.scrollHeight - (chatContainer.scrollTop + chatContainer.clientHeight), 0,
     );
-    const scheduleMainChatMessageListScrollRestore = (chatId = getCurrentChatId(), chatContainerArg = null) => {
+    const scheduleMainChatMessageListScrollRestore = (chatId: unknown = getCurrentChatId(), chatContainerArg: unknown = null): void => {
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         const restore = getMainChatMessageListScrollRestoreSnapshot(id);
         if (!restore || scheduledRestoreChatId === id) return;
@@ -87,7 +114,7 @@ export function createMainChatScrollWindow({
         };
         scheduleFrame(applyRestore);
     };
-    const getMainChatVisibleAnchorRow = (chatContainer, messageRows) => {
+    const getMainChatVisibleAnchorRow = (chatContainer: HTMLElement, messageRows: HTMLElement[]): HTMLElement | null => {
         const chatRect = chatContainer.getBoundingClientRect();
         const firstVisibleRow = messageRows.find(node => {
             const rowRect = node.getBoundingClientRect();
@@ -95,7 +122,7 @@ export function createMainChatScrollWindow({
         });
         return firstVisibleRow ?? messageRows[0] ?? null;
     };
-    const persistMainChatMessageListScrollSnapshotBeforeClear = (chatId = getCurrentChatId(), chatContainerArg = null) => {
+    const persistMainChatMessageListScrollSnapshotBeforeClear = (chatId: unknown = getCurrentChatId(), chatContainerArg: unknown = null): void => {
         if (!isReactPanelEnabled()) return;
         const id = typeof chatId === 'string' ? chatId.trim() : '';
         const chatContainer = isChatContainer(chatContainerArg)
@@ -107,7 +134,7 @@ export function createMainChatScrollWindow({
         const anchorRow = getMainChatVisibleAnchorRow(chatContainer, messageRows);
         const anchorMessageId = anchorRow?.getAttribute('mesid') ?? '';
         const scrollOffset = chatContainer.scrollTop;
-        if (!anchorMessageId || !Number.isFinite(scrollOffset)) return;
+        if (!anchorRow || !anchorMessageId || !Number.isFinite(scrollOffset)) return;
         const chatRect = chatContainer.getBoundingClientRect();
         const anchorViewportOffset = anchorRow.getBoundingClientRect().top - chatRect.top;
         snapshots.set(id, {
@@ -118,12 +145,15 @@ export function createMainChatScrollWindow({
             wasNearBottom: getMainChatDistanceFromEnd(chatContainer) <= scrollRestoreThresholdPx,
         });
     };
-    const getMainChatReactVisibleWindow = projectedChat => {
+    const getMainChatReactVisibleWindow = (projectedChat: unknown): { visibleMessageIds: string[]; showMoreVisible: boolean } => {
         const totalMessageCount = Array.isArray(projectedChat) ? projectedChat.length : 0;
         if (totalMessageCount === 0) return { visibleMessageIds: [], showMoreVisible: false };
         const defaultStartIndex = Math.max(totalMessageCount - chatTruncation, 0);
-        const savedStartIndex = mainChatVisibleStartIndices.get(getCurrentChatId());
-        const requestedStartIndex = Number.isInteger(savedStartIndex) ? savedStartIndex : defaultStartIndex;
+        const currentId = getCurrentChatId();
+        const savedStartIndex = typeof currentId === 'string' ? mainChatVisibleStartIndices.get(currentId) : undefined;
+        const requestedStartIndex = typeof savedStartIndex === 'number' && Number.isInteger(savedStartIndex)
+            ? savedStartIndex
+            : defaultStartIndex;
         const startIndex = Math.min(Math.max(requestedStartIndex, 0), totalMessageCount);
         return {
             visibleMessageIds: Array.from({ length: totalMessageCount - startIndex }, (_value, offset) => String(startIndex + offset)),

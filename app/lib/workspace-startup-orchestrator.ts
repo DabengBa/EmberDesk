@@ -7,7 +7,7 @@ import { characters, getCharacterExportPopup, name2, this_chid } from './charact
 import { createCharacterExportCommand } from './characters/card-operations.js';
 import { t } from './i18n/index.ts';
 import { installCharacterLibrarySearch } from './characters/character-library-owner.js';
-import { createChatCompatibilityBindings } from './chat/runtime-lifecycle.js';
+import { createChatCompatibilityBindings } from './chat/runtime-lifecycle.ts';
 import { createCharacterCompatibilityBindings } from './characters/authoring-ops.js';
 import { installWorkspaceUiContexts } from './workspace-ui-contexts';
 import { createPromptManagerDomain } from './prompt-manager';
@@ -66,7 +66,7 @@ async function importNativeStartupModules() {
         import('./notifications.ts'),
         import('./dom/RossAscends-mods.ts'), import('./chat/messages/chat-message-actions-controller.ts'),
         import('./characters/filters.js'),
-        import('./dom/dragdrop.ts'), import('./chat/chat-ops-service.js'),
+        import('./dom/dragdrop.ts'), import('./chat/chat-ops-service.ts'),
         import('./generation/presets/PromptManager.js'), import('./generation/tools/tool-bindings.js'),
         import('./chat/messages/message-service.ts'), import('./generation/prompt-runtime.js'),
         import('./chat/runtime/chat-recovery-coordinator.ts'),

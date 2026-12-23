@@ -1,16 +1,106 @@
 import {
     buildChatMessageRenderDescriptor,
 } from './messages/chat-message-render-descriptor.ts';
+
+type ChatMessageRenderDescriptor = ReturnType<typeof buildChatMessageRenderDescriptor>;
 import {
     buildChatMessageRichBodyRender,
+    type FormatMessageFn,
 } from './messages/chat-message-render-service.ts';
 import { getMessageUid } from './messages/message-uid.ts';
+import type { MainChatMessageUiState } from './main-chat-row-state.ts';
 
-function normalizeString(value, fallback = '') {
+export type MainChatMessageState = 'finalized' | 'editing' | 'streaming' | 'error';
+
+export interface MainChatMessageTimer {
+    timerValue?: string;
+    timerTitle?: string;
+}
+
+export interface MainChatMessageRecordOptions {
+    messageId?: number;
+    timestamp?: string;
+    formatMessage?: FormatMessageFn;
+    avatarUrlForMessage?: (message: Record<string, any>, messageId: number) => string;
+    timestampTitleForMessage?: (message: Record<string, any>, messageId: number) => string;
+    messageUi?: MainChatMessageUiState;
+    mediaDisplay?: string | null;
+    mediaIndex?: number;
+    timerForMessage?: (message: Record<string, any>, messageId: number) => MainChatMessageTimer | null | undefined;
+    mediaDisplayForMessage?: ((message: Record<string, any>, messageId: number) => string | null | undefined) | null;
+    hasItemizedPromptForMessage?: (message: Record<string, any>, messageId: number) => boolean;
+    includeRender?: boolean;
+}
+
+export interface MainChatMessageRecord {
+    id: string;
+    uid: string;
+    role: ChatMessageRenderDescriptor['role'];
+    name: string;
+    content: string;
+    timestamp: string;
+    timestampTitle: string;
+    avatarUrl: string;
+    title: string;
+    tokenCount: number | null;
+    reasoningOpen: boolean;
+    reasoningEditing: boolean;
+    reasoningEditText: string;
+    rootClassNames: string[];
+    state: MainChatMessageState;
+    timer: string;
+    timerTitle: string;
+    promptButtonVisible: boolean;
+    mediaDisplay: string | null;
+    inlineMediaText: boolean;
+    reasoningState: 'thinking' | 'done' | 'hidden' | null;
+    reasoningType: string | null;
+    regenerationStatus: string | null;
+    replyRetryAvailable: boolean;
+    recoveryStatus: string | null;
+    recoveryStage: 'primary' | 'fallback' | null;
+    failureNoticeVisible: boolean;
+    actionsExpanded: boolean;
+    editing: boolean;
+    editText: string;
+    lastInContext: boolean;
+    extraType: string;
+    pinned: boolean;
+    render?: {
+        messageHtml: string;
+        reasoningHtml: string;
+        mediaHtml: string;
+        fileHtml: string;
+        biasHtml: string;
+    };
+}
+
+interface ProjectionCacheEntry {
+    message: Record<string, any>;
+    index: number;
+    sig: string | null;
+    ui: MainChatMessageUiState | undefined;
+    record: MainChatMessageRecord;
+}
+
+interface LastProjectionCache {
+    chatId: string | null;
+    chat: Array<Record<string, any>>;
+    length: number;
+    epoch: number;
+    allowExternalMedia: boolean;
+    entries: Map<string, ProjectionCacheEntry>;
+}
+
+function normalizeString(value: unknown, fallback = ''): string {
     return typeof value === 'string' ? value : fallback;
 }
 
-function normalizeMessageState(message, descriptor, messageUi = {}) {
+function normalizeMessageState(
+    message: Record<string, any> | null | undefined,
+    descriptor: ChatMessageRenderDescriptor | null | undefined,
+    messageUi: MainChatMessageUiState = {},
+): MainChatMessageState {
     if (descriptor?.flags?.isError) {
         return 'error';
     }
@@ -26,7 +116,7 @@ function normalizeMessageState(message, descriptor, messageUi = {}) {
     return 'finalized';
 }
 
-function normalizeMessageId(messageId) {
+function normalizeMessageId(messageId: unknown): number {
     const numericId = Number(messageId);
     if (!Number.isInteger(numericId) || numericId < 0) {
         throw new TypeError('Main chat message projection requires a non-negative integer messageId');
@@ -36,36 +126,24 @@ function normalizeMessageId(messageId) {
 
 /**
  * Project one stored chat record into the DOM-free browser message model.
- *
- * @param {object} message Stored chat message
- * @param {object} options Projection options
- * @param {number} options.messageId Stable message identity
- * @param {string} [options.timestamp=''] Already formatted timestamp
- * @param {Function} options.formatMessage Existing message formatter
- * @param {Function} [options.avatarUrlForMessage] Resolves a display avatar without reading DOM
- * @param {Function} [options.timestampTitleForMessage] Resolves the timestamp tooltip
- * @param {object} [options.messageUi] Transient message controls owned by the projection caller
- * @param {string} [options.mediaDisplay]
- * @param {number} [options.mediaIndex]
- * @param {Function} [options.timerForMessage] Resolves { timerValue, timerTitle } for .mes_timer
- * @param {Function} [options.mediaDisplayForMessage] Resolves the media display attribute for the row
- * @param {Function} [options.hasItemizedPromptForMessage] Whether an itemized prompt exists for the message
- * @returns {object} Typed message record containing HTML strings only
  */
-export function buildMainChatMessageRecord(message, {
-    messageId,
-    timestamp = '',
-    formatMessage,
-    avatarUrlForMessage = () => '',
-    timestampTitleForMessage = () => '',
-    messageUi = {},
-    mediaDisplay,
-    mediaIndex,
-    timerForMessage = () => null,
-    mediaDisplayForMessage = null,
-    hasItemizedPromptForMessage = () => false,
-    includeRender = true,
-} = {}) {
+export function buildMainChatMessageRecord(
+    message: Record<string, any>,
+    {
+        messageId,
+        timestamp = '',
+        formatMessage,
+        avatarUrlForMessage = () => '',
+        timestampTitleForMessage = () => '',
+        messageUi = {},
+        mediaDisplay,
+        mediaIndex,
+        timerForMessage = () => null,
+        mediaDisplayForMessage = null,
+        hasItemizedPromptForMessage = () => false,
+        includeRender = true,
+    }: MainChatMessageRecordOptions = {},
+): MainChatMessageRecord {
     const numericMessageId = normalizeMessageId(messageId);
     const descriptor = buildChatMessageRenderDescriptor(message, {
         messageId: numericMessageId,
@@ -79,7 +157,7 @@ export function buildMainChatMessageRecord(message, {
         ? buildChatMessageRichBodyRender(message, {
             messageId: numericMessageId,
             formatMessage,
-            mediaDisplay: resolvedMediaDisplay ?? mediaDisplay,
+            mediaDisplay: resolvedMediaDisplay ?? mediaDisplay ?? undefined,
             mediaIndex,
         })
         : null;
@@ -160,12 +238,12 @@ export function buildMainChatMessageRecord(message, {
     };
 }
 
-function normalizeMessageIds(value) {
+function normalizeMessageIds(value: unknown): string[] {
     if (!Array.isArray(value)) {
         return [];
     }
 
-    const seen = new Set();
+    const seen = new Set<string>();
     return value
         .map(item => normalizeString(item).trim())
         .filter(id => {
@@ -185,20 +263,19 @@ let formatEpoch = 0;
  * array reference, length, and format epoch are all unchanged — membership
  * changes (insert/delete/load-more) always recompute because message
  * formatting depends on depth, which shifts with chat membership.
- * @type {{chatId: string|null, chat: object[], epoch: number, entries: Map<string, object>}|null}
  */
-let lastProjection = null;
+let lastProjection: LastProjectionCache | null = null;
 
 /**
  * Invalidates the record-reuse cache. Callers bump this when display
  * semantics outside the message objects change (display settings, regex).
  */
-export function invalidateMainChatRenderProjection() {
+export function invalidateMainChatRenderProjection(): void {
     formatEpoch += 1;
     lastProjection = null;
 }
 
-function hashText(value) {
+function hashText(value: string): string {
     let hash = 0x811c9dc5;
     for (let index = 0; index < value.length; index++) {
         hash ^= value.charCodeAt(index);
@@ -212,10 +289,8 @@ function hashText(value) {
  * message, including in-place `extra`/`mes` mutations that reference
  * comparison cannot see. Returns null when the message cannot be serialized,
  * which safely disables reuse for that entry.
- * @param {object} message Stored chat message
- * @returns {string|null}
  */
-function messageContentSignature(message) {
+function messageContentSignature(message: Record<string, any> | null | undefined): string | null {
     try {
         return hashText(JSON.stringify(message ?? null));
     } catch {
@@ -223,18 +298,32 @@ function messageContentSignature(message) {
     }
 }
 
-function shallowUiEqual(left, right) {
+function shallowUiEqual(left: MainChatMessageUiState | undefined, right: MainChatMessageUiState | undefined): boolean {
     if (left === right) {
         return true;
     }
-    const a = left && typeof left === 'object' ? left : {};
-    const b = right && typeof right === 'object' ? right : {};
+    const a: Record<string, unknown> = left && typeof left === 'object' ? left : {};
+    const b: Record<string, unknown> = right && typeof right === 'object' ? right : {};
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     return aKeys.length === bKeys.length && aKeys.every(key => a[key] === b[key]);
 }
 
-function tryReuseProjectedRecord({ entries, uid, message, index, sig, ui }) {
+function tryReuseProjectedRecord({
+    entries,
+    uid,
+    message,
+    index,
+    sig,
+    ui,
+}: {
+    entries: Map<string, ProjectionCacheEntry>;
+    uid: string;
+    message: Record<string, any>;
+    index: number;
+    sig: string | null;
+    ui: MainChatMessageUiState | undefined;
+}): MainChatMessageRecord | null {
     const prev = entries.get(uid);
     if (!prev || prev.message !== message || prev.index !== index || prev.sig !== sig || sig === null) {
         return null;
@@ -242,33 +331,33 @@ function tryReuseProjectedRecord({ entries, uid, message, index, sig, ui }) {
     return shallowUiEqual(prev.ui, ui) ? prev.record : null;
 }
 
+export interface MainChatSnapshotFromLegacyChatOptions<TGreetings = any> {
+    chat?: Array<Record<string, any>>;
+    chatId?: string | null;
+    formatMessage?: FormatMessageFn;
+    allowExternalMedia?: boolean;
+    avatarUrlForMessage?: (message: Record<string, any>, messageId: number) => string;
+    timestampTitleForMessage?: (message: Record<string, any>, messageId: number) => string;
+    timestampForMessage?: (message: Record<string, any>, messageId: number) => string;
+    timerForMessage?: (message: Record<string, any>, messageId: number) => MainChatMessageTimer | null | undefined;
+    mediaDisplayForMessage?: ((message: Record<string, any>, messageId: number) => string | null | undefined) | null;
+    hasItemizedPromptForMessage?: (message: Record<string, any>, messageId: number) => boolean;
+    visibleMessageIds?: string[];
+    composer?: Record<string, any>;
+    generation?: Record<string, any>;
+    streaming?: Record<string, any>;
+    window?: Record<string, any>;
+    messageUiById?: Record<string, MainChatMessageUiState>;
+    turnSummaries?: any[];
+    greetings?: TGreetings;
+}
+
 /**
  * Project the in-memory chat array into the main-chat store snapshot shape.
  * The caller supplies UI control snapshots because this module deliberately
  * has no knowledge of DOM controls or legacy runtime globals.
- *
- * @param {object} options Projection options
- * @param {string|null} [options.chatId]
- * @param {object[]} [options.chat]
- * @param {Function} options.formatMessage
- * @param {Function} [options.avatarUrlForMessage]
- * @param {Function} [options.timestampTitleForMessage]
- * @param {Function} [options.timestampForMessage]
- * @param {Function} [options.timerForMessage]
- * @param {Function} [options.mediaDisplayForMessage]
- * @param {Function} [options.hasItemizedPromptForMessage]
- * @param {string[]} [options.visibleMessageIds]
- * @param {object} [options.composer]
- * @param {object} [options.generation]
- * @param {object} [options.streaming]
-
- * @param {object} [options.window]
- * @param {object} [options.window.scrollRestore] One-shot anchor restore owned by the React output lifecycle
- * @param {Record<string, object>} [options.messageUiById]
- * @param {object[]} [options.turnSummaries] Active turn-summary display cards (chat-memory projection)
- * @returns {object} Main-chat store snapshot input
  */
-export function buildMainChatSnapshotFromLegacyChat({
+export function buildMainChatSnapshotFromLegacyChat<TGreetings = any>({
     chat = [],
     chatId = null,
     formatMessage,
@@ -287,14 +376,14 @@ export function buildMainChatSnapshotFromLegacyChat({
     window = {},
     messageUiById = {},
     turnSummaries = [],
-    greetings = {},
-} = {}) {
+    greetings = {} as TGreetings,
+}: MainChatSnapshotFromLegacyChatOptions<TGreetings> = {}) {
     if (!Array.isArray(chat)) {
         throw new TypeError('Main chat snapshot projection requires a chat array');
     }
 
-    const messagesById = {};
-    const orderedMessageIds = [];
+    const messagesById: Record<string, MainChatMessageRecord> = {};
+    const orderedMessageIds: string[] = [];
     let lastUserIndex = -1;
     const requestedVisibleMessageIds = Array.isArray(window.visibleMessageIds)
         ? normalizeMessageIds(window.visibleMessageIds)
@@ -307,7 +396,7 @@ export function buildMainChatSnapshotFromLegacyChat({
         if (message?.is_user) lastUserIndex = messageId;
     });
 
-    const targetAt = index => {
+    const targetAt = (index: number): { id: string; uid: string } | null => {
         const uid = index < 0 ? '' : getMessageUid(chat[index]);
         return uid ? { id: String(index), uid } : null;
     };
@@ -318,12 +407,13 @@ export function buildMainChatSnapshotFromLegacyChat({
         .filter(id => knownMessageIdSet.has(id));
 
     const normalizedChatId = normalizeString(chatId).trim() || null;
-    const canReuse = lastProjection !== null
-        && lastProjection.chatId === normalizedChatId
-        && lastProjection.length === chat.length
-        && lastProjection.epoch === formatEpoch;
-    const reusePolicy = canReuse && lastProjection.allowExternalMedia === allowExternalMedia;
-    const nextEntries = new Map();
+    const prevProjection = lastProjection;
+    const canReuse = prevProjection !== null
+        && prevProjection.chatId === normalizedChatId
+        && prevProjection.length === chat.length
+        && prevProjection.epoch === formatEpoch;
+    const reusePolicy = canReuse && prevProjection.allowExternalMedia === allowExternalMedia;
+    const nextEntries = new Map<string, ProjectionCacheEntry>();
 
     for (const id of visibleIds) {
         const messageId = Number(id);
@@ -331,8 +421,8 @@ export function buildMainChatSnapshotFromLegacyChat({
         const uid = getMessageUid(message);
         const sig = canReuse ? messageContentSignature(message) : null;
         const ui = messageUiById[id];
-        const reused = reusePolicy
-            ? tryReuseProjectedRecord({ entries: lastProjection.entries, uid, message, index: messageId, sig, ui })
+        const reused = reusePolicy && prevProjection
+            ? tryReuseProjectedRecord({ entries: prevProjection.entries, uid, message, index: messageId, sig, ui })
             : null;
         if (reused) {
             messagesById[id] = reused;

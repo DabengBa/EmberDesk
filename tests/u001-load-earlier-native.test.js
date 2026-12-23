@@ -1,7 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-history.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const code = source.slice(source.indexOf('export async function loadEarlierChatMessages('), source.indexOf('export async function printMessages()')).replace('export ', '');
 
 test.each([[['4', '5'], 2, 2], [['1'], 5, 0], [[], null, 1]])('load earlier expands the React window and emits the event', async (ids, count, expected) => {

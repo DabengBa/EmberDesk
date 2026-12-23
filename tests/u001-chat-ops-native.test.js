@@ -1,11 +1,12 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { createSessionScopeController } from '../app/lib/workspace-session-scope.ts';
 
-const historySource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
-const lifecycleSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
-const renameSource = readFileSync(new URL('../app/lib/chat/chat-ops-rename.js', import.meta.url), 'utf8');
-const sessionSource = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
+const historySource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-history.ts', import.meta.url), 'utf8'), { mode: 'strip' });
+const lifecycleSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8'), { mode: 'strip' });
+const renameSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-rename.ts', import.meta.url), 'utf8'), { mode: 'strip' });
+const sessionSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 
 test('opening a chat updates the hidden chat name before saving the character without jQuery', async () => {
     const code = historySource.slice(historySource.indexOf('export async function openCharacterChatLegacy('), historySource.indexOf('/**\n * Fetches the metadata of all past chats'));

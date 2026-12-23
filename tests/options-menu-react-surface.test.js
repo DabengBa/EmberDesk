@@ -65,7 +65,7 @@ describe('options menu + character context menu React surfaces', () => {
     const workspaceHost = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const options = readRepoFile('app/components/options-menu/OptionsMenu.tsx');
     const ctxMenu = readRepoFile('app/components/context-menu/CharacterContextMenu.tsx');
-    const script = [readRepoFile('app/lib/chat/history-runtime.js'), readRepoFile('app/lib/generation/runtime.js')].join('\n');
+    const script = [readRepoFile('app/lib/chat/history-runtime.ts'), readRepoFile('app/lib/generation/runtime.js')].join('\n');
 
     test('the options portal owns visibility and the history command closes it through the same owner', () => {
         const block = workspaceHost.match(/<div id="options"[^>]*>([\s\S]*?)<\/div>/)?.[0] ?? '';

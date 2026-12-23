@@ -12,7 +12,7 @@ import {
     resetCharactersStore,
 } from '../../stores/characters-store';
 import { normalizeCharacterId } from './character-selection';
-import { getCurrentChatId as selectChatId } from '../chat/chat-operations.js';
+import { getCurrentChatId as selectChatId } from '../chat/chat-operations.ts';
 import { createCharacterExportPopupAdapter } from './export-popup-adapter.js';
 import { createExportPopupController } from '../history-panel-service';
 import { getWorkspaceShellChromeState } from '../workspace-shell-chrome';

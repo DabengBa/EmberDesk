@@ -89,7 +89,7 @@ import {
     renamePastChats,
     saveChatConditional,
     updateRemoteChatName as updateRemoteChatNameService,
-} from '../chat/chat-ops-service.js';
+} from '../chat/chat-ops-service.ts';
 import { persistMainChatMessageListScrollSnapshotBeforeClear, closeWorkspaceChildSlotHost } from '../../components/main-chat/main-chat-runtime.ts';
 import {
     applyCharacterLibrarySearch,
@@ -107,7 +107,7 @@ import {
     setTemporaryChatStatus,
     syncTemporaryChatStatus,
     getFirstMessage,
-} from '../chat/session-runtime.js';
+} from '../chat/session-runtime.ts';
 import { cancelWorkspaceSpeech } from '../workspace-startup-state.ts';
 
 const charactersOwner = getCharactersOwner();

@@ -14,7 +14,7 @@ vi.doMock('../app/lib/characters/delete-preflight.ts', () => ({ runDeleteCharact
 vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
 vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerSnapshot: () => ({}), renameComposerDraftContext: vi.fn(), requestComposerFocus: vi.fn(), subscribeComposerState: () => () => {} }));
-const { getChat, saveChatConditional, saveChatDebounced } = await import('../app/lib/chat/chat-ops-service.js');
+const { getChat, saveChatConditional, saveChatDebounced } = await import('../app/lib/chat/chat-ops-service.ts');
 
 test('checks session guard after waiting and before save reads the live chat', async () => {
     globalThis.fetch = vi.fn();

@@ -34,7 +34,7 @@ describe('thumbnail lazy image loading templates', () => {
     });
 
     test('character past chats show one thumbnail in the header rather than one per row', () => {
-        const shellSource = read('app/lib/chat/history-ops.js');
+        const shellSource = read('app/lib/chat/history-ops.ts');
         const selectChatSource = read('app/components/select-chat/SelectChatList.tsx');
 
         expect(shellSource).toContain('avatarImg: String(chatDetails?.avatarImgURL ?? \'\')');

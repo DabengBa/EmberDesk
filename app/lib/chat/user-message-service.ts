@@ -1,11 +1,32 @@
+export interface UserMessageServiceDeps {
+    regexUserInput: (text: string) => string;
+    timestamp: () => string;
+    substitute: (text: string) => string;
+    uuid: () => string;
+    removeMacros: (text: string) => string;
+    getChat: () => Array<Record<string, any>>;
+    getComposerSnapshot: () => { contextKey: unknown; contextRevision: unknown };
+    populateAttachment: (message: Record<string, any>, isCurrent: () => boolean) => Promise<unknown>;
+    taint: () => void;
+    save: (isCurrent: () => boolean) => Promise<unknown>;
+    emitSent: (chatId: number) => Promise<unknown>;
+    reload: () => Promise<unknown>;
+    addMessage: (message: Record<string, any>) => void;
+    emitRendered: (chatId: number) => Promise<unknown>;
+}
+
 /**
  * User-message construction and the guarded attachment/save/publication sequence.
  * The caller owns the canonical SQLite write port; this owner only sequences it.
  */
-export function createUserMessageService(deps) {
-    async function buildUserMessage(messageText, messageBias, { compact = false, name } = {}) {
+export function createUserMessageService(deps: UserMessageServiceDeps) {
+    async function buildUserMessage(
+        messageText: string,
+        messageBias?: string | null,
+        { compact = false, name }: { compact?: boolean; name?: string } = {},
+    ): Promise<Record<string, any>> {
         messageText = deps.regexUserInput(messageText);
-        const message = {
+        const message: Record<string, any> = {
             name,
             is_user: true,
             is_system: false,
@@ -20,7 +41,14 @@ export function createUserMessageService(deps) {
         return message;
     }
 
-    async function sendMessageAsUser(messageText, messageBias, insertAt = null, compact = false, name, { signal } = {}) {
+    async function sendMessageAsUser(
+        messageText: string,
+        messageBias?: string | null,
+        insertAt: number | null = null,
+        compact = false,
+        name?: string,
+        { signal }: { signal?: AbortSignal } = {},
+    ): Promise<Record<string, any> | undefined> {
         const submittedChat = deps.getChat();
         const { contextKey, contextRevision } = deps.getComposerSnapshot();
         const isCurrent = () => {

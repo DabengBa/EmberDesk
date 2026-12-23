@@ -7,7 +7,7 @@ import { DOMPurify } from '../shared-libs.ts';
 import { markCharacterSortChanged } from '../characters/sort-save-guard.ts';
 
 import { chat } from '../../stores/chat-store.ts';
-import { getFirstDisplayedMessageId } from '../chat/chat-ops-service.js';
+import { getFirstDisplayedMessageId } from '../chat/chat-ops-service.ts';
 import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '../workspace-motion.ts';
 import { requestSettingsSave } from './workspace-settings.ts';
 import {

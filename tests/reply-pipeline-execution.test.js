@@ -26,7 +26,7 @@ vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }
 vi.doMock('../app/lib/dom/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
 vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
 const saveChatConditional = vi.fn(async predicate => { if (!predicate || predicate()) return true; });
-vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional }));
+vi.doMock('../app/lib/chat/chat-ops-service.ts', () => ({ saveChatConditional }));
 
 const { chat } = await import('../app/stores/chat-store.ts');
 const { setMainApi } = await import('../app/lib/settings/workspace-settings.ts');

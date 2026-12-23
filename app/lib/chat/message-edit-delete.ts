@@ -1,3 +1,16 @@
+export interface MessageEditDeleteCommandsPorts {
+    getChat: () => Array<Record<string, any>>;
+    regexPlacement: { USER_INPUT: number; SLASH_COMMAND: number; AI_OUTPUT: number };
+    regexEdit: (text: string, placement: number, options: { characterOverride?: string; isEdit: boolean }) => string;
+    extractMessageBias: (text: string) => string;
+    substitute: (text: string) => string;
+    removeMacros: (text: string) => string;
+    closeMessageEditor: () => void;
+    isGenerating: () => boolean;
+    getBulkDeleteController: () => { open: (message: string) => void } | null | undefined;
+    translate: (strings: TemplateStringsArray, ...values: unknown[]) => string;
+    getMetadata?: () => Record<string, any> | undefined;
+}
 
 /**
  * Message edit-text and delete-mode orchestration.
@@ -7,7 +20,7 @@
  * Contextual regex, macro substitution and framing stay injected so the shell
  * remains the source of truth for those runtime ports.
  */
-export function createMessageEditDeleteCommands(ports) {
+export function createMessageEditDeleteCommands(ports: MessageEditDeleteCommandsPorts) {
     const {
         getChat,
         regexPlacement,
@@ -22,11 +35,11 @@ export function createMessageEditDeleteCommands(ports) {
         getMetadata = () => undefined,
     } = ports;
 
-    function isNarrator(message) {
+    function isNarrator(message: Record<string, any> | null | undefined): boolean {
         return message?.extra?.type === 'narrator';
     }
 
-    function applyMessageEditText(messageId, inputText) {
+    function applyMessageEditText(messageId: number, inputText: unknown) {
         const chat = getChat();
         const message = chat[messageId];
         if (!message) {
@@ -38,7 +51,7 @@ export function createMessageEditDeleteCommands(ports) {
         let text = String(inputText ?? '');
 
 
-        let placement;
+        let placement: number;
         if (message.is_user) {
             placement = regexPlacement.USER_INPUT;
         } else if (isNarrator(message)) {
@@ -75,12 +88,14 @@ export function createMessageEditDeleteCommands(ports) {
         } else {
             message.extra.bias = null;
         }
-        metadataBefore.tainted = true;
+        if (metadataBefore) {
+            metadataBefore.tainted = true;
+        }
 
         return { text, mes: message, bias };
     }
 
-    function openMessageDelete() {
+    function openMessageDelete(): boolean {
         closeMessageEditor();
         if (isGenerating()) {
             return false;

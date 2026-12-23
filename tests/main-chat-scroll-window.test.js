@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createMainChatScrollWindow } from '../app/lib/chat/main-chat-scroll-window.js';
+import { createMainChatScrollWindow } from '../app/lib/chat/main-chat-scroll-window.ts';
 
 test('scroll window captures the first visible row and restores its viewport offset', () => {
     let frame;

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
-import { createChatPublicationAccessors } from '../app/lib/chat/index.js';
+import { createUserMessageService } from '../app/lib/chat/user-message-service.ts';
+import { createChatPublicationAccessors } from '../app/lib/chat/index.ts';
 
 function fixture() {
     const chat = [];
