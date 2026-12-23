@@ -304,7 +304,7 @@ describe('React workspace panels bridge helpers', () => {
     test('retires the legacy group drawer, shell entry, bookmark conversion, and group-only settings fields', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
-        const tagsSource = read('app/lib/tags/index.js');
+        const tagsSource = read('app/lib/tags/index.ts');
         const bookmarksSource = read('app/lib/chat/runtime/chat-branch.js');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
 

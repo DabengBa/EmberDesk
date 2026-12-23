@@ -1,41 +1,48 @@
 import toastr from '../notifications.ts';
 import { escapeHtml } from '../utils/index.ts';
 import { FILTER_TYPES } from '../characters/filters.js';
-import { requireCharacterTagsShellContext } from './shell-context.js';
-import { tag_map, TAG_FOLDER_DEFAULT_TYPE, characterTagsService, compareTagsForSort } from './core.js';
-import { resolveTagListElements, printTagList } from './render.js';
+import { requireCharacterTagsShellContext } from './shell-context.ts';
+import { tag_map, TAG_FOLDER_DEFAULT_TYPE, characterTagsService, compareTagsForSort, type Tag } from './core.ts';
+import { resolveTagListElements, printTagList } from './render.ts';
 
-export function filterByTagState(entities, { globalDisplayFilters = false, subForEntity = undefined, filterHidden = true } = {}) {
+export function filterByTagState(
+    entities: any[],
+    { globalDisplayFilters = false, subForEntity = undefined, filterHidden = true }: {
+        globalDisplayFilters?: boolean;
+        subForEntity?: any;
+        filterHidden?: boolean;
+    } = {},
+): any[] {
     return characterTagsService.filterEntities(entities, requireCharacterTagsShellContext().state.entitiesFilter.getFilterData(FILTER_TYPES.TAG), {
         globalDisplayFilters, subForEntity, filterHidden,
         search: requireCharacterTagsShellContext().state.entitiesFilter.getFilterData(FILTER_TYPES.SEARCH),
-        isTagged: (entity, id) => requireCharacterTagsShellContext().state.entitiesFilter.isElementTagged(entity, id),
+        isTagged: (entity: any, id: string) => requireCharacterTagsShellContext().state.entitiesFilter.isElementTagged(entity, id),
     });
 }
 
-export function isBogusFolder(tag) {
+export function isBogusFolder(tag: { folder_type?: string } | null | undefined): boolean {
     return tag?.folder_type !== undefined && tag.folder_type !== TAG_FOLDER_DEFAULT_TYPE;
 }
 
-export function renameTagKey(oldKey, newKey) {
+export function renameTagKey(oldKey: string, newKey: string): void {
     characterTagsService.renameKey(oldKey, newKey);
 }
 
-export function getDraftTagIds() {
+export function getDraftTagIds(): string[] {
     if (requireCharacterTagsShellContext().state.menu_type === 'create') return characterTagsService.getDraft();
     const key = getTagKey();
     return key ? [...(tag_map[key] || [])] : [];
 }
 
-export function assignTagIdsToAvatar(avatar, ids) {
+export function assignTagIdsToAvatar(avatar: string, ids: string[]): void {
     characterTagsService.replace(avatar, ids);
 }
 
-export function deleteTagKey(avatar) {
+export function deleteTagKey(avatar: string): void {
     characterTagsService.deleteKey(avatar);
 }
 
-export function getTagsList(key, sort = true) {
+export function getTagsList(key: string | null | undefined, sort = true): Tag[] {
     if (key === null || key === undefined) {
         return [];
     }
@@ -45,25 +52,27 @@ export function getTagsList(key, sort = true) {
     return list;
 }
 
-export function getTagKey() {
-    if (requireCharacterTagsShellContext().state.this_chid !== undefined && requireCharacterTagsShellContext().state.menu_type === 'character_edit') {
-        return requireCharacterTagsShellContext().state.characters[requireCharacterTagsShellContext().state.this_chid].avatar;
+export function getTagKey(): string | null {
+    const state = requireCharacterTagsShellContext().state;
+    if (state.this_chid != null && state.this_chid !== '' && state.menu_type === 'character_edit') {
+        return state.characters[Number(state.this_chid)]?.avatar ?? null;
     }
 
     return null;
 }
 
-export function getTagKeyForEntity(entityOrKey) {
+export function getTagKeyForEntity(entityOrKey: any): string | undefined {
     let x = entityOrKey;
 
     if (typeof x === 'object' && x !== null && 'id' in x) {
         x = x.id;
     }
 
-    let character;
-    if (!character && requireCharacterTagsShellContext().state.characters.indexOf(x) >= 0) character = x;
-    if (!character && !isNaN(parseInt(entityOrKey))) character = requireCharacterTagsShellContext().state.characters[x];
-    if (!character) character = requireCharacterTagsShellContext().state.characters.find(y => y.avatar === x);
+    const characters = requireCharacterTagsShellContext().state.characters;
+    let character: any;
+    if (!character && characters.indexOf(x) >= 0) character = x;
+    if (!character && !isNaN(parseInt(entityOrKey))) character = characters[x];
+    if (!character) character = characters.find((y: any) => y.avatar === x);
 
     if (character) {
         return character.avatar;
@@ -76,10 +85,10 @@ export function getTagKeyForEntity(entityOrKey) {
     return undefined;
 }
 
-export function getTagKeyForEntityElement(element) {
+export function getTagKeyForEntityElement(element: any): string | undefined {
     let elements = resolveTagListElements(element);
     while (elements.length) {
-        const parents = [...new Set(elements.map(node => node.parentNode ?? node.parentElement).filter(parent => parent && parent.nodeType !== 11))];
+        const parents = [...new Set(elements.map((node: any) => node.parentNode ?? node.parentElement).filter((parent: any) => parent && parent.nodeType !== 11))];
         if (!parents.length) break;
         const chid = elements[0].getAttribute?.('data-chid');
         if (chid) {
@@ -91,10 +100,11 @@ export function getTagKeyForEntityElement(element) {
     return undefined;
 }
 
-export function searchCharByName(charName, { suppressLogging = false } = {}) {
+export function searchCharByName(charName?: string, { suppressLogging = false }: { suppressLogging?: boolean } = {}): string | null {
+    const ctx = requireCharacterTagsShellContext();
     const entity = charName
-        ? requireCharacterTagsShellContext().findChar?.({ name: charName })
-        : requireCharacterTagsShellContext().state.characters[requireCharacterTagsShellContext().state.this_chid];
+        ? ctx.findChar?.({ name: charName })
+        : (ctx.state.this_chid != null && ctx.state.this_chid !== '' ? ctx.state.characters[Number(ctx.state.this_chid)] : undefined);
     const key = getTagKeyForEntity(entity);
     if (!key) {
         if (!suppressLogging) toastr.warning(`Character ${charName} not found.`);
@@ -103,11 +113,15 @@ export function searchCharByName(charName, { suppressLogging = false } = {}) {
     return key;
 }
 
-export function addTagsToEntity(tag, entityId, { tagListSelector = null, tagListOptions = {} } = {}) {
+export function addTagsToEntity(
+    tag: Tag | Tag[],
+    entityId: any,
+    { tagListSelector = null, tagListOptions = {} }: { tagListSelector?: any; tagListOptions?: Record<string, any> } = {},
+): boolean {
     const tags = Array.isArray(tag) ? tag : [tag];
     const entityIds = Array.isArray(entityId) ? entityId : [entityId];
 
-    const keys = entityIds.map(id => id == null ? getTagKey() : getTagKeyForEntity(id)).filter(Boolean);
+    const keys = entityIds.map(id => id == null ? getTagKey() : getTagKeyForEntity(id)).filter(Boolean) as string[];
     const result = characterTagsService.assign(keys, tags.map(item => item.id), true);
 
     tagListOptions.addTag = tags;
@@ -117,9 +131,13 @@ export function addTagsToEntity(tag, entityId, { tagListSelector = null, tagList
     return result;
 }
 
-export function removeTagFromEntity(tag, entityId, { tagListSelector = null, tagElement = null } = {}) {
+export function removeTagFromEntity(
+    tag: Tag,
+    entityId: any,
+    { tagListSelector = null, tagElement = null }: { tagListSelector?: any; tagElement?: Element | null } = {},
+): boolean {
     const ids = Array.isArray(entityId) ? entityId : [entityId];
-    const keys = ids.map(id => id == null ? getTagKey() : getTagKeyForEntity(id)).filter(Boolean);
+    const keys = ids.map(id => id == null ? getTagKey() : getTagKeyForEntity(id)).filter(Boolean) as string[];
     const result = characterTagsService.remove(keys, [tag.id], true);
 
     if (tagListSelector) {
@@ -134,17 +152,17 @@ export function removeTagFromEntity(tag, entityId, { tagListSelector = null, tag
     return result;
 }
 
-function removeTagFromMap(tagId, characterId = null) {
+function removeTagFromMap(tagId: string, characterId: any = null): boolean {
     const key = characterId !== null && characterId !== undefined ? getTagKeyForEntity(characterId) : getTagKey();
     return key ? characterTagsService.remove([key], [tagId], true) : false;
 }
 
 export { removeTagFromMap };
 
-export function getExistingTags(newTags) {
-    let existingTags = [];
-    for (let tagName of newTags) {
-        let foundTag = getTag(tagName);
+export function getExistingTags(newTags: string[]): Tag[] {
+    const existingTags: Tag[] = [];
+    for (const tagName of newTags) {
+        const foundTag = getTag(tagName);
         if (foundTag) {
             existingTags.push(foundTag);
         }
@@ -152,7 +170,9 @@ export function getExistingTags(newTags) {
     return existingTags;
 }
 
-export function getTag(tagName, { createNew = false } = {}) {
+export function getTag(tagName: string, options: { createNew: true }): Tag;
+export function getTag(tagName: string, options?: { createNew?: boolean }): Tag | undefined;
+export function getTag(tagName: string, { createNew = false }: { createNew?: boolean } = {}): Tag | undefined {
     let tag = characterTagsService.find(tagName);
     if (!tag && createNew) {
         tag = createNewTag(tagName);
@@ -160,7 +180,7 @@ export function getTag(tagName, { createNew = false } = {}) {
     return tag;
 }
 
-function createNewTag(tagName) {
+function createNewTag(tagName: string): Tag {
     const existing = getTag(tagName);
     if (existing) {
         toastr.warning(`Cannot create new tag. A tag with the name already exists:<br />${escapeHtml(existing.name)}`, 'Creating Tag', { escapeHtml: false });

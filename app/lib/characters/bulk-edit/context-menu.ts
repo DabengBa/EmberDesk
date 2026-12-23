@@ -1,7 +1,7 @@
 'use strict';
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
-import { duplicateCharacter, favoriteCharacter, deleteCharacters } from './context-menu-operations.js';
-import { BulkEditOverlay } from './BulkEditOverlay.js';
+import { duplicateCharacter, favoriteCharacter, deleteCharacters } from './context-menu-operations.ts';
+import { BulkEditOverlay } from './BulkEditOverlay.ts';
 
 /**
  * Static object representing the actions of the
@@ -10,21 +10,18 @@ import { BulkEditOverlay } from './BulkEditOverlay.js';
 export class CharacterContextMenu {
     /**
      * The overlay instance, captured on construction for Escape handling.
-     * @type {BulkEditOverlay?}
      */
-    static #overlay = null;
+    static #overlay: BulkEditOverlay | null = null;
 
     /**
      * Element focused before the menu opened, for focus restoration.
-     * @type {HTMLElement?}
      */
-    static #lastFocus = null;
+    static #lastFocus: HTMLElement | null = null;
 
     /**
      * Keyboard support while the menu is open: Escape closes, arrows move.
-     * @param {KeyboardEvent} event
      */
-    static #onKeydown = (event) => {
+    static #onKeydown = (event: KeyboardEvent): void => {
         const contextMenu = document.getElementById(BulkEditOverlay.contextMenuId);
         if (!contextMenu || contextMenu.classList.contains('hidden')) {
             return;
@@ -52,7 +49,7 @@ export class CharacterContextMenu {
         }
 
         event.preventDefault();
-        const currentIndex = buttons.indexOf(document.activeElement);
+        const currentIndex = document.activeElement instanceof HTMLButtonElement ? buttons.indexOf(document.activeElement) : -1;
         const step = event.key === 'ArrowDown' ? 1 : -1;
         const nextIndex = currentIndex === -1
             ? (step === 1 ? 0 : buttons.length - 1)
@@ -63,58 +60,44 @@ export class CharacterContextMenu {
     /**
      * Tag one or more characters,
      * opens a popup.
-     *
-     * @param {Array<number>} selectedCharacters
      */
-    static tag = (selectedCharacters) => {
+    static tag = (selectedCharacters: number[]): void => {
         requireCharacterLifecycleShellContext().state.characterGroupOverlay.bulkTagPopupHandler.show(selectedCharacters);
     };
 
     /**
      * Duplicate one or more characters
-     *
-     * @param {number} characterId
-     * @returns {Promise<any>}
      */
-    static duplicate = async (characterId) => {
+    static duplicate = async (characterId: number): Promise<void> => {
         await duplicateCharacter(characterId);
     };
 
     /**
      * Favorite a character. The list refresh after the bulk operation owns
      * the visible favorite state; the original numeric row may have moved.
-     *
-     * @param {number} characterId
-     * @returns {Promise<void>}
      */
-    static favorite = async (characterId) => {
+    static favorite = async (characterId: number): Promise<void> => {
         await favoriteCharacter(characterId);
     };
 
     /**
      * Delete one or more characters,
      * opens a popup.
-     *
-     * @param {string|string[]} characterKey
-     * @param {boolean} [deleteChats]
-     * @returns {Promise<void>}
      */
-    static delete = async (characterKey, deleteChats = false) => {
+    static delete = async (characterKey: string | string[], deleteChats = false): Promise<void> => {
         await deleteCharacters(characterKey, deleteChats);
     };
 
     /**
      * Show the context menu at the given position
-     *
-     * @param positionX
-     * @param positionY
      */
-    static show = (positionX, positionY) => {
-        let contextMenu = document.getElementById(BulkEditOverlay.contextMenuId);
+    static show = (positionX: number, positionY: number): void => {
+        const contextMenu = document.getElementById(BulkEditOverlay.contextMenuId);
+        if (!contextMenu) return;
         contextMenu.style.left = `${positionX}px`;
         contextMenu.style.top = `${positionY}px`;
 
-        document.getElementById(BulkEditOverlay.contextMenuId).classList.remove('hidden');
+        contextMenu.classList.remove('hidden');
 
         // Adjust position if context menu is outside of viewport
         const boundingRect = contextMenu.getBoundingClientRect();
@@ -133,8 +116,9 @@ export class CharacterContextMenu {
     /**
      * Hide the context menu
      */
-    static hide = () => {
+    static hide = (): void => {
         const contextMenu = document.getElementById(BulkEditOverlay.contextMenuId);
+        if (!contextMenu) return;
         contextMenu.classList.add('hidden');
         document.removeEventListener('keydown', CharacterContextMenu.#onKeydown, true);
         if (contextMenu.contains(document.activeElement)) {
@@ -144,10 +128,8 @@ export class CharacterContextMenu {
 
     /**
      * Sets up the context menu for the given overlay
-     *
-     * @param characterGroupOverlay
      */
-    constructor(characterGroupOverlay) {
+    constructor(characterGroupOverlay: BulkEditOverlay) {
         CharacterContextMenu.#overlay = characterGroupOverlay;
         const contextMenuItems = [
             { id: 'character_context_menu_favorite', callback: characterGroupOverlay.handleContextMenuFavorite },
@@ -156,6 +138,6 @@ export class CharacterContextMenu {
             { id: 'character_context_menu_tag', callback: characterGroupOverlay.handleContextMenuTag },
         ];
 
-        contextMenuItems.forEach(contextMenuItem => document.getElementById(contextMenuItem.id).addEventListener('click', contextMenuItem.callback));
+        contextMenuItems.forEach(contextMenuItem => document.getElementById(contextMenuItem.id)?.addEventListener('click', contextMenuItem.callback));
     }
 }

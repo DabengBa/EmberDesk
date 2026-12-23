@@ -20,7 +20,7 @@ import {
     canUseNegativeLookbehind,
 } from '../../lib/utils/index.ts';
 import { default_avatar, systemUserName, system_avatar } from '../../lib/constants.ts';
-import { applyCharacterTagsToMessageDivs } from '../../lib/tags/index.js';
+import { applyCharacterTagsToMessageDivs } from '../../lib/tags/index.ts';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.ts';
 import { t } from '../../lib/i18n/runtime.ts';
 import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';

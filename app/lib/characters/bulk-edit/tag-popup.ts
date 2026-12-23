@@ -2,7 +2,7 @@
 import toastr from '../../notifications.ts';
 
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
-import { createBulkTagEditorRuntime, openCharacterTagManager } from '../../tags/index.js';
+import { createBulkTagEditorRuntime, openCharacterTagManager } from '../../tags/index.ts';
 import { t } from '../../i18n/runtime.ts';
 
 /**
@@ -10,13 +10,13 @@ import { t } from '../../i18n/runtime.ts';
  * Owns the shadow popup DOM and command-idle tracking.
  */
 export class BulkTagPopupHandler {
-    #previousFocus = null;
-    #popup = null;
-    #cleanup = null;
+    #previousFocus: HTMLElement | null = null;
+    #popup: HTMLDivElement | null = null;
+    #cleanup: (() => void) | null = null;
     #generation = 0;
     #pendingTagActions = 0;
 
-    get isBusy() {
+    get isBusy(): boolean {
         return this.#popup !== null || this.#pendingTagActions > 0;
     }
 
@@ -25,12 +25,9 @@ export class BulkTagPopupHandler {
      * reported when it settles. A confirmation dialog can outlive the popup,
      * so the counter keeps refresh blocked after hide() until the command
      * finishes.
-     *
-     * @param {function(...any): any} command
-     * @returns {function(...any): any}
      */
-    #trackCommand(command) {
-        return (...args) => {
+    #trackCommand<F extends (...args: any[]) => any>(command: F): F {
+        return ((...args: Parameters<F>) => {
             this.#pendingTagActions++;
             let settled = false;
             const settle = () => {
@@ -39,39 +36,37 @@ export class BulkTagPopupHandler {
                 this.#pendingTagActions = Math.max(0, this.#pendingTagActions - 1);
                 window.dispatchEvent(new Event('character-library-bulk-idle'));
             };
-            let result;
+            let result: ReturnType<F>;
             try {
                 result = command(...args);
             } catch (error) {
                 settle();
                 throw error;
             }
-            if (result && typeof result.then === 'function') {
-                return result.finally(settle);
+            if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+                return (result as Promise<unknown>).finally(settle);
             }
             settle();
             return result;
-        };
+        }) as F;
     }
 
     /**
      * Keeps the runtime's snapshot/subscription but tracks every command.
-     *
-     * @param {object} runtime
-     * @returns {object}
      */
-    #trackRuntime(runtime) {
-        const commands = Object.fromEntries(Object.entries(runtime.commands).map(([key, command]) => [key, this.#trackCommand(command)]));
+    #trackRuntime<T extends { commands: Record<string, (...args: any[]) => any> }>(runtime: T): T {
+        const commands = Object.fromEntries(
+            Object.entries(runtime.commands).map(([key, command]) => [key, this.#trackCommand(command)]),
+        ) as T['commands'];
         return { ...runtime, commands };
     }
 
-    /** @param {number[]} characterIds */
-    async show(characterIds) {
+    async show(characterIds: number[]): Promise<void> {
         const selected = characterIds.map(id => ({ id, character: requireCharacterLifecycleShellContext().state.characters[id] })).filter(entry => entry.character?.avatar);
         if (!selected.length) return;
         this.hide();
         const generation = ++this.#generation;
-        const avatarKeys = selected.map(entry => entry.character.avatar);
+        const avatarKeys: string[] = selected.map(entry => entry.character.avatar);
         const avatars = selected.map(({ id, character }) => ({
             id: String(id), name: character.name, isFav: Boolean(character.data?.extensions?.fav),
             url: character.avatar === 'none' ? requireCharacterLifecycleShellContext().state.default_avatar : requireCharacterLifecycleShellContext().getThumbnailUrl('avatar', character.avatar),
@@ -104,7 +99,7 @@ export class BulkTagPopupHandler {
         }
     }
 
-    hide() {
+    hide(): void {
         ++this.#generation;
         const hadFocus = this.#popup?.contains(document.activeElement);
         this.#cleanup?.();

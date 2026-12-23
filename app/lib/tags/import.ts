@@ -4,22 +4,23 @@ import { renderTemplateFragment } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { t, translate } from '../i18n/runtime.ts';
 import { FILTER_STATES, isFilterState } from '../characters/filters.js';
-import { requireCharacterTagsShellContext } from './shell-context.js';
+import { requireCharacterTagsShellContext } from './shell-context.ts';
 import {
     tag_map,
     tag_import_setting,
     characterTagsService,
     compareTagsForSort,
     newTag,
-} from './core.js';
-import { getTag, getExistingTags, isBogusFolder } from './model.js';
-import { getOpenBogusFolders } from './filters.js';
+    type Tag,
+} from './core.ts';
+import { getTag, getExistingTags, isBogusFolder } from './model.ts';
+import { getOpenBogusFolders } from './filters.ts';
 
 const IMPORT_EXLCUDED_TAGS = ['ROOT', 'TAVERN'];
 const ANTI_TROLL_MAX_TAGS = 50;
 
-export async function importTags(character, { importSetting = null } = {}) {
-    const avatar = character.avatar;
+export async function importTags(character: any, { importSetting = null }: { importSetting?: number | null } = {}): Promise<boolean | undefined> {
+    const avatar: string = character.avatar;
     const tagNamesToImport = await handleTagImport(character, { importSetting });
     if (!requireCharacterTagsShellContext().state.characters.some(item => item.avatar === avatar)) return false;
     if (!tagNamesToImport?.length) {
@@ -27,7 +28,7 @@ export async function importTags(character, { importSetting = null } = {}) {
         return;
     }
 
-    const tagsToImport = tagNamesToImport.map(tag => getTag(tag, { createNew: true }));
+    const tagsToImport: Tag[] = tagNamesToImport.map(tag => getTag(tag, { createNew: true }));
     const added = characterTagsService.assign([avatar], tagsToImport.map(tag => tag.id));
     const tagNames = tagsToImport.map(x => escapeHtml(x.name)).join(', ');
 
@@ -40,17 +41,17 @@ export async function importTags(character, { importSetting = null } = {}) {
     return added;
 }
 
-async function handleTagImport(character, { importSetting = null } = {}) {
+async function handleTagImport(character: any, { importSetting = null }: { importSetting?: number | null } = {}): Promise<string[]> {
     const alreadyAssignedTags = tag_map[character.avatar] ?? [];
-    const importTags = character.tags.map(t => t.trim()).filter(t => t)
-        .filter(t => !IMPORT_EXLCUDED_TAGS.includes(t))
-        .filter(t => {
-            const existingTag = getTag(t);
+    const importTagNames: string[] = (character.tags as string[]).map(tag => tag.trim()).filter(Boolean)
+        .filter(tag => !IMPORT_EXLCUDED_TAGS.includes(tag))
+        .filter(tag => {
+            const existingTag = getTag(tag);
             return !existingTag || !alreadyAssignedTags.includes(existingTag.id);
         })
         .slice(0, ANTI_TROLL_MAX_TAGS);
-    const existingTags = getExistingTags(importTags);
-    const newTags = importTags.filter(t => !existingTags.some(existingTag => existingTag.name.toLowerCase() === t.toLowerCase()))
+    const existingTags: Tag[] = getExistingTags(importTagNames);
+    const newTags: Tag[] = importTagNames.filter(tag => !existingTags.some(existingTag => existingTag.name.toLowerCase() === tag.toLowerCase()))
         .map(newTag);
     const folderTags = getOpenBogusFolders();
 
@@ -58,9 +59,9 @@ async function handleTagImport(character, { importSetting = null } = {}) {
 
     switch (setting) {
         case tag_import_setting.ALL:
-            return [...existingTags, ...newTags, ...folderTags].map(t => t.name);
+            return [...existingTags, ...newTags, ...folderTags].map(tag => tag.name);
         case tag_import_setting.ONLY_EXISTING:
-            return [...existingTags, ...folderTags].map(t => t.name);
+            return [...existingTags, ...folderTags].map(tag => tag.name);
         case tag_import_setting.ASK: {
             if (!existingTags.length && !newTags.length && !folderTags.length) {
                 return [];
@@ -73,7 +74,7 @@ async function handleTagImport(character, { importSetting = null } = {}) {
     }
 }
 
-async function showTagImportPopup(character, existingTags, newTags, folderTags) {
+async function showTagImportPopup(character: any, existingTags: Tag[], newTags: Tag[], folderTags: Tag[]): Promise<string[]> {
     const importButtons = {
         NONE: { result: 2, text: 'Import None' },
         ALL: { result: 3, text: 'Import All' },
@@ -82,11 +83,15 @@ async function showTagImportPopup(character, existingTags, newTags, folderTags) 
     const popupContent = document.createElement('div');
     popupContent.append(await renderTemplateFragment('charTagImport', { charName: character.name }));
 
-    printImportTags(popupContent.querySelector('#import_existing_tags_list'), existingTags);
-    printImportTags(popupContent.querySelector('#import_new_tags_list'), newTags);
-    printImportTags(popupContent.querySelector('#import_folder_tags_list'), folderTags);
+    const existingList = popupContent.querySelector<HTMLElement>('#import_existing_tags_list');
+    const newList = popupContent.querySelector<HTMLElement>('#import_new_tags_list');
+    const folderList = popupContent.querySelector<HTMLElement>('#import_folder_tags_list');
+    if (existingList) printImportTags(existingList, existingTags);
+    if (newList) printImportTags(newList, newTags);
+    if (folderList) printImportTags(folderList, folderTags);
 
-    if (folderTags.length === 0) popupContent.querySelector('#folder_tags_block').style.display = 'none';
+    const folderBlock = popupContent.querySelector<HTMLElement>('#folder_tags_block');
+    if (folderTags.length === 0 && folderBlock) folderBlock.style.display = 'none';
 
     const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = requireCharacterTagsShellContext();
     const result = await callGenericPopup(popupContent, POPUP_TYPE.TEXT, null, {
@@ -100,38 +105,38 @@ async function showTagImportPopup(character, existingTags, newTags, folderTags) 
     switch (result) {
         case POPUP_RESULT.AFFIRMATIVE:
         case importButtons.ALL.result:
-            return [...existingTags, ...newTags, ...folderTags].map(t => t.name);
+            return [...existingTags, ...newTags, ...folderTags].map(tag => tag.name);
         case importButtons.EXISTING.result:
-            return [...existingTags, ...folderTags].map(t => t.name);
+            return [...existingTags, ...folderTags].map(tag => tag.name);
         case importButtons.NONE.result:
         default:
             return [];
     }
 }
 
-function printImportTags(list, items, expanded = false) {
+function printImportTags(list: HTMLElement, items: Tag[], expanded = false): void {
     items.sort(compareTagsForSort);
-    const mustShow = tag => isBogusFolder(tag) || (tag.filter_state && !isFilterState(tag.filter_state, FILTER_STATES.UNDEFINED));
+    const mustShow = (tag: Tag) => isBogusFolder(tag) || Boolean(tag.filter_state && !isFilterState(tag.filter_state, FILTER_STATES.UNDEFINED));
     const slots = Math.max((expanded ? Number.MAX_SAFE_INTEGER : 50) - items.filter(mustShow).length, 0);
     let additional = 0, skipped = 0;
-    const rendered = new Set();
-    const append = (tag, removable, action) => {
+    const rendered = new Set<string>();
+    const append = (tag: Tag, removable: boolean, action?: (event: Event) => void) => {
         if (rendered.has(String(tag.id))) return;
-        const node = document.querySelector('#tag_template .tag')?.cloneNode(true);
+        const node = document.querySelector('#tag_template .tag')?.cloneNode(true) as HTMLElement | undefined;
         if (!node) return;
         rendered.add(String(tag.id));
         node.id = tag.id;
         if (tag.color != null) node.style.backgroundColor = tag.color;
         if (tag.color2 != null) node.style.color = tag.color2;
         const name = node.querySelector('.tag_name');
-        const remove = node.querySelector('.tag_remove');
+        const remove = node.querySelector<HTMLElement>('.tag_remove');
         if (name) name.textContent = tag.name;
-        if (tag.class) node.classList.add(...tag.class.split(/\s+/).filter(Boolean));
-        if (tag.title) node.setAttribute('title', tag.title);
+        if (tag.class) node.classList.add(...String(tag.class).split(/\s+/).filter(Boolean));
+        if (tag.title) node.setAttribute('title', String(tag.title));
         if (tag.icon && name) {
             name.textContent = '';
             name.setAttribute('title', `${translate(tag.name)} ${tag.title || ''}`.trim());
-            name.classList.add(...tag.icon.split(/\s+/).filter(Boolean));
+            name.classList.add(...String(tag.icon).split(/\s+/).filter(Boolean));
             node.classList.add('actionable');
         }
         if (remove) {

@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/tags/core.js', () => ({ tag_map: {} }));
+vi.doMock('../app/lib/tags/core.ts', () => ({ tag_map: {} }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ includesIgnoreCaseAndAccents: vi.fn() }));
 
 const filters = await import('../app/lib/characters/filters.js');

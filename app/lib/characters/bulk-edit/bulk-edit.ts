@@ -1,23 +1,23 @@
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
+import { BulkEditOverlayState, CharacterContextMenu } from './BulkEditOverlay.ts';
+import { event_types, eventSource } from '../../events.ts';
 
 const overlay = () => requireCharacterLifecycleShellContext().state.characterGroupOverlay;
 const syncReactCharacterLibraryToolbarState = () => requireCharacterLifecycleShellContext().syncReactCharacterLibraryToolbarState();
 
-function isReactCharacterLibraryOwner() {
+function isReactCharacterLibraryOwner(): boolean {
     return document.getElementById('rm_print_characters_block')?.dataset.reactCharacterLibraryOwner === 'react';
 }
-import { BulkEditOverlayState, CharacterContextMenu } from './BulkEditOverlay.js';
-import { event_types, eventSource } from '../../events.ts';
 
 let is_bulk_edit = false;
 
-function guardBulkCheckboxClick(event) {
+function guardBulkCheckboxClick(event: Event): void {
     if (event.target instanceof Element && event.target.closest('.bulk_select_checkbox')) {
         event.stopImmediatePropagation();
     }
 }
 
-const enableBulkEdit = () => {
+const enableBulkEdit = (): void => {
     enableBulkSelect();
     overlay().selectState();
     is_bulk_edit = true;
@@ -25,7 +25,7 @@ const enableBulkEdit = () => {
     void syncReactCharacterLibraryToolbarState();
 };
 
-const disableBulkEdit = () => {
+const disableBulkEdit = (): void => {
     disableBulkSelect();
     overlay().browseState();
     is_bulk_edit = false;
@@ -36,7 +36,7 @@ const disableBulkEdit = () => {
 /**
  * Deletes all characters that have been selected via the bulk checkboxes.
  */
-async function onDeleteButtonClick() {
+async function onDeleteButtonClick(): Promise<void> {
     console.log('Delete button clicked');
     const deleteButton = document.querySelector('[data-character-library-command="bulk-delete"]');
     if (deleteButton?.classList.contains('disabled') || deleteButton?.hasAttribute('disabled')) {
@@ -50,7 +50,7 @@ async function onDeleteButtonClick() {
 /**
  * Enables bulk selection by adding a checkbox next to each character.
  */
-function enableBulkSelect() {
+function enableBulkSelect(): void {
     // The React character library owns row markup and renders its own bulk
     // checkboxes from the bulkMode store snapshot; only the container class and
     // delegated click guard remain relevant here.
@@ -85,7 +85,7 @@ function enableBulkSelect() {
 /**
  * Disables bulk selection by removing the checkboxes.
  */
-function disableBulkSelect() {
+function disableBulkSelect(): void {
     if (!isReactCharacterLibraryOwner()) {
         document.querySelectorAll('.bulk_select_checkbox').forEach(element => element.remove());
         document.querySelectorAll('#rm_print_characters_block .character_select').forEach(element => {
@@ -101,8 +101,8 @@ function disableBulkSelect() {
 /**
  * Entry point that runs on page load.
  */
-export function initBulkEdit() {
-    overlay().addStateChangeCallback((state) => {
+export function initBulkEdit(): void {
+    overlay().addStateChangeCallback((state: number) => {
         if (state === BulkEditOverlayState.select) enableBulkEdit();
         if (state === BulkEditOverlayState.browse) disableBulkEdit();
     });

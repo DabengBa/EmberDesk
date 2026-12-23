@@ -5,9 +5,9 @@ import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } fro
 import { power_user } from '../settings/power-user.ts';
 import { getCharaFilename } from '../utils/index.ts';
 import { feature_settings } from '../settings/feature-settings.ts';
-import { getTagKeyForEntity } from '../tags/index.js';
+import { getTagKeyForEntity } from '../tags/index.ts';
 import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedScripts } from '../regex/engine.ts';
-import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
+import { registerImportConfirmPorts } from './import-confirm/shell-context.ts';
 import { getTokenCountAsync } from '../tokenizers/index.ts';
 import { chat_metadata } from '../../stores/chat-store.ts';
 import { extension_prompts } from '../generation/shared-state-runtime.ts';

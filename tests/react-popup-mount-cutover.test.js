@@ -8,7 +8,7 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
     const store = readRepoFile('app/lib/workspace/popup-panels.ts');
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-    const bulk = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.js');
+    const bulk = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
     const bulkEditor = readRepoFile('app/components/tags/BulkTagEditor.tsx');
 
     // Native adapters publish snapshot data only; React owns popup content.

@@ -1,6 +1,17 @@
 'use strict';
 import { eventSource, event_types } from '../../events.ts';
 
+export interface LastSelectedState {
+    characterId: number | undefined;
+    select: boolean | undefined;
+}
+
+export interface ToggleRangeOptions {
+    containerId: string;
+    characterClass: string;
+    onToggle: (character: HTMLElement, options?: { markState?: boolean }) => void;
+}
+
 /**
  * Owns the bulk-overlay's mutable selection/state bookkeeping. Every field
  * maps to a former private field of BulkEditOverlay; the host class keeps the
@@ -10,17 +21,17 @@ export class BulkEditOverlaySelection {
     #state = 0;
     #pendingState = 0;
     isLongPress = false;
-    stateChangeCallbacks = [];
-    selectedCharacters = [];
+    stateChangeCallbacks: Array<(state: number) => void> = [];
+    selectedCharacters: number[] = [];
     contextMenuOpen = false;
     cancelNextToggle = false;
-    lastSelected = { characterId: undefined, select: undefined };
+    lastSelected: LastSelectedState = { characterId: undefined, select: undefined };
 
-    get state() {
+    get state(): number {
         return this.#state;
     }
 
-    set state(newState) {
+    set state(newState: number) {
         if (this.#pendingState === newState) return;
 
         this.#pendingState = newState;
@@ -32,31 +43,42 @@ export class BulkEditOverlaySelection {
                 if (typeof window !== 'undefined') {
                     window.dispatchEvent(new Event('character-library-bulk-idle'));
                 }
+            })
+            .catch(() => {
+                if (this.#pendingState === newState) {
+                    this.#pendingState = this.#state;
+                }
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new Event('character-library-bulk-idle'));
+                }
             });
     }
 
-    get pendingState() {
+    get pendingState(): number {
         return this.#pendingState;
     }
 
-    add(characterId) {
-        this.selectedCharacters.push(characterId);
+    add(characterId: number): void {
+        if (!this.selectedCharacters.includes(characterId)) {
+            this.selectedCharacters.push(characterId);
+        }
     }
 
-    remove(characterId) {
+    remove(characterId: number): void {
         this.selectedCharacters = this.selectedCharacters.filter(item => characterId !== item);
     }
 
-    clear() {
+    clear(): void {
         this.selectedCharacters.length = 0;
     }
 
-    toggleCharactersInRange(currentCharacter, select, { containerId, characterClass, onToggle }) {
+    toggleCharactersInRange(currentCharacter: Element, select: boolean, { containerId, characterClass, onToggle }: ToggleRangeOptions): void {
         const currentCharacterId = Number(currentCharacter.getAttribute('data-chid'));
         const characters = Array.from(document.querySelectorAll('#' + containerId + ' .' + characterClass));
 
         const startIndex = characters.findIndex(c => Number(c.getAttribute('data-chid')) === Number(this.lastSelected.characterId));
         const endIndex = characters.findIndex(c => Number(c.getAttribute('data-chid')) === currentCharacterId);
+        if (startIndex === -1 || endIndex === -1) return;
 
         for (let i = Math.min(startIndex, endIndex); i <= Math.max(startIndex, endIndex); i++) {
             const character = characters[i];

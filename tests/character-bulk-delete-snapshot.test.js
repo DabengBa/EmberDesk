@@ -36,7 +36,7 @@ vi.doMock('../app/lib/utils/index.ts', () => ({
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[char]),
 }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
-vi.doMock('../app/lib/tags/index.js', () => ({
+vi.doMock('../app/lib/tags/index.ts', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
@@ -46,7 +46,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({
     translate: text => text,
 }));
 
-const { BulkEditOverlay } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.js');
+const { BulkEditOverlay } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.ts');
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const { resolveCharacterAvatarsByIds } = await import('../app/lib/characters/list-state.ts');
 const overlay = new BulkEditOverlay();

@@ -1,7 +1,9 @@
 // Loaded once when the tag manager opens. The row owns the saved color;
 // the inputs keep only the current edit (including an incomplete hex value).
+if (typeof customElements !== 'undefined' && !customElements.get('tag-color-picker')) {
 customElements.define('tag-color-picker', class extends HTMLElement {
     static observedAttributes = ['color'];
+    swatch: HTMLButtonElement;
 
     constructor() {
         super();
@@ -41,9 +43,10 @@ customElements.define('tag-color-picker', class extends HTMLElement {
         root.append(style, this.swatch, panel);
 
         const close = () => panel.hidePopover();
-        panel.addEventListener('beforetoggle', event => {
+        panel.addEventListener('beforetoggle', (event: Event) => {
+            const toggleEvent = event as ToggleEvent;
             const list = this.closest('.popup-content');
-            if (event.newState !== 'open') {
+            if (toggleEvent.newState !== 'open') {
                 list?.removeEventListener('scroll', close);
                 return;
             }
@@ -53,7 +56,7 @@ customElements.define('tag-color-picker', class extends HTMLElement {
             const below = rect.bottom < window.innerHeight / 2;
             panel.style.top = below ? `${rect.bottom + 4}px` : 'auto';
             panel.style.bottom = below ? 'auto' : `${window.innerHeight - rect.top + 4}px`;
-            const [r, g, b, opacity = 1] = getComputedStyle(this.swatch).backgroundColor.match(/[\d.]+/g).map(Number);
+            const [r = 0, g = 0, b = 0, opacity = 1] = (getComputedStyle(this.swatch).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
             hex.value = [r, g, b].map(byte => byte.toString(16).padStart(2, '0')).join('');
             color.value = `#${hex.value}`;
             alpha.value = String(opacity * 100);
@@ -65,13 +68,16 @@ customElements.define('tag-color-picker', class extends HTMLElement {
             } else if (event.target === color) {
                 hex.value = color.value.slice(1);
             }
-            const rgb = color.value.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+            const rgb = (color.value.slice(1).match(/../g) ?? ['00', '00', '00']).map(pair => parseInt(pair, 16));
             const rgba = `rgba(${rgb.join(', ')}, ${alpha.valueAsNumber / 100})`;
             this.dispatchEvent(new CustomEvent('change', { detail: { rgba }, bubbles: true }));
         });
     }
 
-    attributeChangedCallback(name, previous, value) {
-        this.swatch.style.backgroundColor = value;
+    attributeChangedCallback(_name: string, _previous: string | null, value: string | null): void {
+        this.swatch.style.backgroundColor = value ?? '';
     }
 });
+}
+
+export {};

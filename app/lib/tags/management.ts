@@ -4,7 +4,7 @@ import { download, parseJsonFile, getFreeName } from '../utils/index.ts';
 import { renderTemplateFragment } from '../templates.ts';
 import { t, translate } from '../i18n/runtime.ts';
 
-import { requireCharacterTagsShellContext } from './shell-context.js';
+import { requireCharacterTagsShellContext } from './shell-context.ts';
 import {
     tags,
     tag_map,
@@ -15,8 +15,8 @@ import {
     createTagRuntime,
     getTagViews,
     sortTags,
-} from './core.js';
-import { importTags } from './import.js';
+} from './core.ts';
+import { importTags } from './import.ts';
 
 function getShellPowerUser() {
     return requireCharacterTagsShellContext().state.power_user;
@@ -25,7 +25,7 @@ function getShellPopup() {
     return requireCharacterTagsShellContext();
 }
 
-function onTagsBackupClick() {
+function onTagsBackupClick(): void {
     const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, '');
     const filename = `tags_${timestamp}.json`;
     const data = {
@@ -36,13 +36,13 @@ function onTagsBackupClick() {
     download(blob, filename, 'application/json');
 }
 
-async function deleteTag(id) {
+async function deleteTag(id: string): Promise<void> {
     const tag = tags.find(item => item.id === id);
     if (!tag) return;
     const otherTags = sortTags(tags.filter(item => item.id !== id).map(item => ({ id: item.id, name: item.name })));
     const popupContent = document.createElement('div');
     popupContent.append(await renderTemplateFragment('deleteTag', { otherTags }));
-    const mergeSelect = popupContent.querySelector('#merge_tag_select');
+    const mergeSelect = popupContent.querySelector<HTMLSelectElement>('#merge_tag_select');
     const preview = document.querySelector('#tag_template .tag')?.cloneNode(true);
     if (preview instanceof HTMLElement) {
         preview.id = tag.id;
@@ -50,35 +50,39 @@ async function deleteTag(id) {
         if (tag.color2 != null) preview.style.color = tag.color2;
         const name = preview.querySelector('.tag_name');
         if (name) name.textContent = tag.name;
-        if (tag.class) preview.classList.add(...tag.class.split(/\s+/).filter(Boolean));
-        if (tag.title) preview.setAttribute('title', tag.title);
+        if (tag.class) preview.classList.add(...String(tag.class).split(/\s+/).filter(Boolean));
+        if (tag.title) preview.setAttribute('title', String(tag.title));
         if (tag.icon && name) {
             name.textContent = '';
             name.setAttribute('title', `${translate(tag.name)} ${tag.title || ''}`.trim());
-            name.classList.add(...tag.icon.split(/\s+/).filter(Boolean));
+            name.classList.add(...String(tag.icon).split(/\s+/).filter(Boolean));
             preview.classList.add('actionable');
         }
         const remove = preview.querySelector('.tag_remove');
         if (remove instanceof HTMLElement) remove.style.display = 'none';
         popupContent.querySelector('#tag_to_delete')?.append(preview);
     }
-    let mergeId = null;
+    let mergeId: string | null = null;
     const result = await callDeletePopup(popupContent, mergeSelect, value => { mergeId = value; });
     if (result !== getShellPopup().POPUP_RESULT.AFFIRMATIVE || !tags.includes(tag)) return;
     characterTagsService.deleteTag(id, mergeId ? String(mergeId) : null);
 }
 
-async function callDeletePopup(popupContent, mergeSelect, captureMergeId) {
+async function callDeletePopup(
+    popupContent: HTMLElement,
+    mergeSelect: HTMLSelectElement | null,
+    captureMergeId: (value: string | null) => void,
+): Promise<any> {
     return getShellPopup().callGenericPopup(popupContent, getShellPopup().POPUP_TYPE.CONFIRM, '', {
-        onClosing: popup => {
+        onClosing: (popup: any) => {
             if (popup.result === getShellPopup().POPUP_RESULT.AFFIRMATIVE) captureMergeId(mergeSelect?.value || null);
             return true;
         },
     });
 }
 
-async function restoreTags(file) {
-    const data = await parseJsonFile(file);
+async function restoreTags(file: File): Promise<void> {
+    const data = await parseJsonFile(file) as { tags?: unknown; tag_map?: unknown } | null;
     if (!data || !Array.isArray(data.tags) || !data.tag_map || typeof data.tag_map !== 'object') {
         toastr.warning('Invalid file format', 'Tag Restore'); return;
     }
@@ -91,12 +95,12 @@ async function restoreTags(file) {
     if (!result.valid) { toastr.warning('Invalid file format', 'Tag Restore'); return; }
     if (result.warnings.length) {
         const warnings = result.warnings;
-        toastr.warning('Tags restored with warnings. Check console or click on this message for details.', 'Tag Restore', { timeOut: toastr.options.timeOut * 2, onclick: () => getShellPopup().Popup.show.text('Tag Restore Warnings', `<samp class="justifyLeft">${DOMPurify.sanitize(warnings.join('\n'))}<samp>`, { allowVerticalScrolling: true }) });
+        toastr.warning('Tags restored with warnings. Check console or click on this message for details.', 'Tag Restore', { timeOut: (toastr.options.timeOut ?? 5000) * 2, onclick: () => getShellPopup().Popup.show.text('Tag Restore Warnings', `<samp class="justifyLeft">${DOMPurify.sanitize(warnings.join('\n'))}<samp>`, { allowVerticalScrolling: true }) });
         console.warn(`TAG RESTORE REPORT\n====================\n${warnings.join('\n')}`);
     } else toastr.success('Tags restored successfully.', 'Tag Restore');
 }
 
-async function pruneTags() {
+async function pruneTags(): Promise<void> {
     const assigned = new Set(Object.values(tag_map).flat());
     const unused = tags.filter(tag => !assigned.has(tag.id));
     const avatars = new Set(requireCharacterTagsShellContext().state.characters.map(character => String(character.avatar)));
@@ -110,28 +114,34 @@ async function pruneTags() {
 
 function createManagementCommands() {
     return {
-        createTag(name) {
+        createTag(name?: string) {
             const value = name?.trim() || getFreeName('New Tag', tags.map(tag => tag.name));
             return characterTagsService.create(value).id;
         },
-        renameTag(id, name) {
+        renameTag(id: string, name: string) {
             return characterTagsService.rename(id, name);
         },
         deleteTag,
-        setTagColor(id, field, value) {
+        setTagColor(id: string, field: string, value: string) {
             if (field === 'color' || field === 'color2') characterTagsService.setProperty(id, field, value);
         },
-        cycleTagFolder(id) {
+        cycleTagFolder(id: string) {
             const tag = tags.find(item => item.id === id);
-            if (tag) { const types = Object.keys(TAG_FOLDER_TYPES); characterTagsService.setProperty(id, 'folder_type', types[(types.indexOf(tag.folder_type) + 1) % types.length]); }
+            if (tag) {
+                const types = Object.keys(TAG_FOLDER_TYPES);
+                characterTagsService.setProperty(id, 'folder_type', types[(types.indexOf(tag.folder_type ?? '') + 1) % types.length]);
+            }
         },
-        toggleTagHidden(id) { const tag = tags.find(item => item.id === id); if (tag) characterTagsService.setProperty(id, 'is_hidden_on_character_card', !tag.is_hidden_on_character_card); },
-        setSortMode(mode) {
-            if (!Object.values(tag_sort_mode).includes(mode) || mode === getShellPowerUser().tag_sort_mode) return;
+        toggleTagHidden(id: string) {
+            const tag = tags.find(item => item.id === id);
+            if (tag) characterTagsService.setProperty(id, 'is_hidden_on_character_card', !tag.is_hidden_on_character_card);
+        },
+        setSortMode(mode: string) {
+            if (!(Object.values(tag_sort_mode) as string[]).includes(mode) || mode === getShellPowerUser().tag_sort_mode) return;
             getShellPowerUser().tag_sort_mode = mode;
             characterTagsService.notify(false);
         },
-        reorderTags(ids) {
+        reorderTags(ids: string[]) {
             getShellPowerUser().tag_sort_mode = tag_sort_mode.MANUAL;
             characterTagsService.reorder(ids);
         },
@@ -145,17 +155,16 @@ export function createTagManagementRuntime() {
     return createTagRuntime(() => ({ tags: getTagViews(), sortMode: getShellPowerUser().tag_sort_mode }), createManagementCommands());
 }
 
-/** @param {string[]} avatarKeys */
-export function createBulkTagEditorRuntime(avatarKeys) {
+export function createBulkTagEditorRuntime(avatarKeys: string[]) {
     const keys = [...new Set(avatarKeys)];
     const commands = {
-        addTag: id => characterTagsService.assign(keys, [id]),
-        createAndAddTag: name => {
+        addTag: (id: string) => characterTagsService.assign(keys, [id]),
+        createAndAddTag: (name: string) => {
             if (!name.trim()) return;
             const tag = characterTagsService.create(name.trim());
             characterTagsService.assign(keys, [tag.id]);
         },
-        removeTag: id => characterTagsService.remove(keys, [id]),
+        removeTag: (id: string) => characterTagsService.remove(keys, [id]),
         async resetTags() {
             if (await getShellPopup().Popup.show.confirm(t`Remove all tags from ${keys.length} character(s)?`, t`Every tag will be removed from each selected character. This cannot be undone.`, { defaultResult: getShellPopup().POPUP_RESULT.NEGATIVE })) {
                 characterTagsService.reset(keys);

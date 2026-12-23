@@ -11,33 +11,22 @@ import {
     buildCharacterNameTags,
     createDeleteConfirmationOptions,
     stopGenerationAndWait,
-} from './delete-dialog.js';
-import { BulkTagPopupHandler } from './tag-popup.js';
-import { BulkEditOverlaySelection } from './selection.js';
-import { BulkEditOverlayMenu } from './menu.js';
-import { CharacterContextMenu } from './context-menu.js';
+} from './delete-dialog.ts';
+import { BulkTagPopupHandler } from './tag-popup.ts';
+import { BulkEditOverlaySelection, type LastSelectedState } from './selection.ts';
+import { BulkEditOverlayMenu } from './menu.ts';
+import { CharacterContextMenu } from './context-menu.ts';
 
 class BulkEditOverlayState {
-    /**
-     *
-     * @type {number}
-     */
     static browse = 0;
-
-    /**
-     *
-     * @type {number}
-     */
     static select = 1;
 }
 
 /**
  * Implement a SingletonPattern, allowing access to the group overlay instance
  * from everywhere via (new CharacterGroupOverlay())
- *
- * @type {Readonly<BulkEditOverlay>}
  */
-let bulkEditOverlayInstance = null;
+let bulkEditOverlayInstance: Readonly<BulkEditOverlay> | null = null;
 class BulkEditOverlay {
     static containerId = 'rm_print_characters_block';
     static contextMenuId = 'character_context_menu';
@@ -54,97 +43,86 @@ class BulkEditOverlay {
     #selection = new BulkEditOverlaySelection();
     #bulkTagPopupHandler = new BulkTagPopupHandler();
 
-    /**
-     * @typedef {object} LastSelected - An object noting the last selected character and its state.
-     * @property {number} [characterId] - The character id of the last selected character.
-     * @property {boolean} [select] - The selected state of the last selected character. <c>true</c> if it was selected, <c>false</c> if it was deselected.
-     */
+    get lastSelected(): LastSelectedState {
+        return this.#selection.lastSelected;
+    }
 
-    /**
-     * @type {LastSelected} - An object noting the last selected character and its state.
-     */
-    lastSelected = { characterId: undefined, select: undefined };
+    set lastSelected(value: LastSelectedState) {
+        this.#selection.lastSelected = value;
+    }
 
     /**
      * Resolved lazily: #rm_print_characters_block is React-mounted after
      * module eval, so a constructor capture would freeze null.
-     * @type HTMLElement
      */
-    get container() {
+    get container(): HTMLElement | null {
         return document.getElementById(BulkEditOverlay.containerId);
     }
 
-    get state() {
+    get state(): number {
         return this.#selection.state;
     }
 
-    /** @returns {BulkEditOverlaySelection} */
-    get selection() {
+    get selection(): BulkEditOverlaySelection {
         return this.#selection;
     }
 
-    get contextMenuOpen() {
+    get contextMenuOpen(): boolean {
         return this.#selection.contextMenuOpen;
     }
 
-    set contextMenuOpen(value) {
+    set contextMenuOpen(value: boolean) {
         this.#selection.contextMenuOpen = value;
     }
 
-    get contextMenu() {
+    get contextMenu(): typeof CharacterContextMenu {
         return CharacterContextMenu;
     }
 
-    get contextMenuId() {
+    get contextMenuId(): string {
         return BulkEditOverlay.contextMenuId;
     }
 
-    get longPressDelay() {
+    get longPressDelay(): number {
         return BulkEditOverlay.longPressDelay;
     }
 
-    set state(newState) {
+    set state(newState: number) {
         this.#selection.state = newState;
     }
 
-    get isRealtimeRefreshBlocked() {
+    get isRealtimeRefreshBlocked(): boolean {
         return this.#selection.state === BulkEditOverlayState.select
             || this.#selection.pendingState === BulkEditOverlayState.select
             || this.#bulkTagPopupHandler.isBusy;
     }
 
-    get isLongPress() {
+    get isLongPress(): boolean {
         return this.#selection.isLongPress;
     }
 
-    set isLongPress(longPress) {
+    set isLongPress(longPress: boolean) {
         this.#selection.isLongPress = longPress;
     }
 
-    get stateChangeCallbacks() {
+    get stateChangeCallbacks(): Array<(state: number) => void> {
         return this.#selection.stateChangeCallbacks;
     }
 
-    /**
-     *
-     * @returns {number[]}
-     */
-    get selectedCharacters() {
+    get selectedCharacters(): number[] {
         return this.#selection.selectedCharacters;
     }
 
     /**
      * The instance of the bulk tag popup handler that handles tagging of all selected characters
-     *
-     * @returns {BulkTagPopupHandler}
      */
-    get bulkTagPopupHandler() {
+    get bulkTagPopupHandler(): BulkTagPopupHandler {
         return this.#bulkTagPopupHandler;
     }
 
     constructor() {
         if (bulkEditOverlayInstance instanceof BulkEditOverlay)
-            return bulkEditOverlayInstance;
+            return bulkEditOverlayInstance as BulkEditOverlay;
 
         eventSource.on(event_types.CHARACTER_GROUP_OVERLAY_STATE_CHANGE_AFTER, this.handleStateChange);
         bulkEditOverlayInstance = Object.freeze(this);
@@ -153,24 +131,24 @@ class BulkEditOverlay {
     /**
      * Set the overlay to browse mode
      */
-    browseState = () => this.state = BulkEditOverlayState.browse;
+    browseState = (): number => this.state = BulkEditOverlayState.browse;
 
     /**
      * Set the overlay to select mode
      */
-    selectState = () => this.state = BulkEditOverlayState.select;
+    selectState = (): number => this.state = BulkEditOverlayState.select;
 
     /**
      * Set up a Sortable grid for the loaded page
      */
-    onPageLoad = () => {
+    onPageLoad = (): void => {
         if (this.state !== BulkEditOverlayState.select) {
             this.browseState();
         }
 
         const elements = this.#getEnabledElements();
-        elements.forEach(element => element.addEventListener('touchstart', this.handleHold));
-        elements.forEach(element => element.addEventListener('mousedown', this.handleHold));
+        elements.forEach(element => element.addEventListener('touchstart', this.handleHold as EventListener));
+        elements.forEach(element => element.addEventListener('mousedown', this.handleHold as EventListener));
         elements.forEach(element => element.addEventListener('contextmenu', this.handleDefaultContextMenu));
 
         elements.forEach(element => element.addEventListener('touchend', this.handleLongPressEnd));
@@ -182,21 +160,15 @@ class BulkEditOverlay {
             this.#disableClickEventsForCharacters();
             this.updateSelectedCount();
         }
-
-        // Cohee: It only triggers when clicking on a margin between the elements?
-        // Feel free to fix or remove this, I'm not sure how to.
-        //this.container.addEventListener('click', this.handleCancelClick);
     };
 
     /**
      * Handle state changes
-     *
-     *
      */
-    handleStateChange = () => {
+    handleStateChange = (): void => {
         switch (this.state) {
             case BulkEditOverlayState.browse:
-                this.container.classList.remove(BulkEditOverlay.selectModeClass);
+                this.container?.classList.remove(BulkEditOverlay.selectModeClass);
                 this.#selection.contextMenuOpen = false;
                 this.#enableClickEventsForCharacters();
                 this.clearSelectedCharacters();
@@ -205,7 +177,7 @@ class BulkEditOverlay {
                 this.closeContextMenu();
                 break;
             case BulkEditOverlayState.select:
-                this.container.classList.add(BulkEditOverlay.selectModeClass);
+                this.container?.classList.add(BulkEditOverlay.selectModeClass);
                 this.#disableClickEventsForCharacters();
                 this.enableContextMenu();
                 this.#enableBulkEditButtonHighlight();
@@ -219,8 +191,8 @@ class BulkEditOverlay {
      * Block the browsers native context menu and
      * set a click event to hide the custom context menu.
      */
-    enableContextMenu = () => {
-        this.container.addEventListener('contextmenu', this.handleContextMenuShow);
+    enableContextMenu = (): void => {
+        this.container?.addEventListener('contextmenu', this.handleContextMenuShow as EventListener);
         document.addEventListener('click', this.handleContextMenuHide);
     };
 
@@ -228,75 +200,62 @@ class BulkEditOverlay {
      * Remove event listeners, allowing the native browser context
      * menu to be opened.
      */
-    disableContextMenu = () => {
-        this.container.removeEventListener('contextmenu', this.handleContextMenuShow);
+    disableContextMenu = (): void => {
+        this.container?.removeEventListener('contextmenu', this.handleContextMenuShow as EventListener);
         document.removeEventListener('click', this.handleContextMenuHide);
     };
 
     /**
      * Opens menu on long-press.
-     *
-     * @param event - Pointer event
      */
-    handleHold = event => BulkEditOverlayMenu.handleHold(this, event, BulkEditOverlayState);
+    handleHold = (event: MouseEvent | TouchEvent): void => BulkEditOverlayMenu.handleHold(this, event, BulkEditOverlayState);
 
-    handleLongPressEnd = event => BulkEditOverlayMenu.handleLongPressEnd(this, event);
+    handleLongPressEnd = (event: Event): void => BulkEditOverlayMenu.handleLongPressEnd(this, event);
 
-    handleDefaultContextMenu = event => BulkEditOverlayMenu.handleDefaultContextMenu(this, event);
+    handleDefaultContextMenu = (event: Event): boolean | undefined => BulkEditOverlayMenu.handleDefaultContextMenu(this, event);
 
-    handleContextMenuShow = event => BulkEditOverlayMenu.handleShow(this, event);
+    handleContextMenuShow = (event: MouseEvent | TouchEvent): void => BulkEditOverlayMenu.handleShow(this, event);
 
-    handleContextMenuHide = event => BulkEditOverlayMenu.handleHide(this, event);
+    handleContextMenuHide = (event: Event): void => BulkEditOverlayMenu.handleHide(this, event);
 
-    closeContextMenu = () => BulkEditOverlayMenu.close(this);
+    closeContextMenu = (): void => BulkEditOverlayMenu.close(this);
 
-    handleCancelClick = () => BulkEditOverlayMenu.handleCancelClick(this);
+    handleCancelClick = (): void => BulkEditOverlayMenu.handleCancelClick(this);
 
-    #enableClickEventsForCharacters = () => this.#getEnabledElements().forEach(element => element.removeEventListener('click', this.toggleCharacterSelected));
+    #enableClickEventsForCharacters = (): void => this.#getEnabledElements().forEach(element => element.removeEventListener('click', this.toggleCharacterSelected as EventListener));
 
-    #disableClickEventsForCharacters = () => this.#getEnabledElements().forEach(element => element.addEventListener('click', this.toggleCharacterSelected));
+    #disableClickEventsForCharacters = (): void => this.#getEnabledElements().forEach(element => element.addEventListener('click', this.toggleCharacterSelected as EventListener));
 
-    #enableBulkEditButtonHighlight = () => BulkEditOverlayMenu.enableButtonHighlight();
+    #enableBulkEditButtonHighlight = (): void => BulkEditOverlayMenu.enableButtonHighlight();
 
-    #disableBulkEditButtonHighlight = () => BulkEditOverlayMenu.disableButtonHighlight();
+    #disableBulkEditButtonHighlight = (): void => BulkEditOverlayMenu.disableButtonHighlight();
 
-    #getEnabledElements = () => BulkEditOverlayMenu.getEnabledElements(this.container, BulkEditOverlay.characterClass);
+    #getEnabledElements = (): Element[] => BulkEditOverlayMenu.getEnabledElements(this.container, BulkEditOverlay.characterClass);
 
-    toggleCharacterSelected = event => BulkEditOverlayMenu.toggleSelected(this, event, {
-        onToggle: (character, options) => this.toggleSingleCharacter(character, options),
+    toggleCharacterSelected = (event: MouseEvent): void => BulkEditOverlayMenu.toggleSelected(this, event, {
+        onToggle: (character: Element, options?: { markState?: boolean }) => this.toggleSingleCharacter(character, options),
     });
 
-    handleShiftClick = character => BulkEditOverlayMenu.handleShiftClick(this, character, {
+    handleShiftClick = (character: Element): void => BulkEditOverlayMenu.handleShiftClick(this, character, {
         containerId: BulkEditOverlay.containerId,
         characterClass: BulkEditOverlay.characterClass,
-        onToggle: (target, options) => this.toggleSingleCharacter(target, options),
+        onToggle: (target: HTMLElement, options?: { markState?: boolean }) => this.toggleSingleCharacter(target, options),
     });
 
-    toggleSingleCharacter = (character, options) => BulkEditOverlayMenu.toggleSingle(this, character, options);
+    toggleSingleCharacter = (character: Element, options?: { markState?: boolean }): void => BulkEditOverlayMenu.toggleSingle(this, character, options);
 
     /**
      * Updates the selected count element with the current count
-     *
-     * @param {number} [countOverride] - optional override for a manual number to set
      */
-    updateSelectedCount = () => {
+    updateSelectedCount = (_countOverride?: number): void => {
         void requireCharacterLifecycleShellContext().syncReactCharacterLibraryToolbarState();
     };
 
     /**
-     * Toggles the selection of characters in a given range.
-     * The range is provided by the given character and the last selected one remembered in the selection state.
-     *
-     * @param {HTMLElement} currentCharacter - The html element of the currently toggled character
-     * @param {boolean} select - <c>true</c> if the characters in the range are to be selected, <c>false</c> if deselected
-     */
-    /**
      * Concurrently handle character favorite requests.
-     *
-     * @returns {Promise<void>}
      */
-    handleContextMenuFavorite = async () => {
-        const promises = [];
+    handleContextMenuFavorite = async (): Promise<void> => {
+        const promises: Promise<void>[] = [];
 
         for (const characterId of this.selectedCharacters) {
             promises.push(CharacterContextMenu.favorite(characterId));
@@ -310,14 +269,17 @@ class BulkEditOverlay {
 
     /**
      * Concurrently handle character duplicate requests.
-     *
-     * @returns {Promise<number>}
      */
-    handleContextMenuDuplicate = () => Promise.all(this.selectedCharacters.map(async characterId => CharacterContextMenu.duplicate(characterId)))
+    handleContextMenuDuplicate = (): Promise<number> => Promise.all(this.selectedCharacters.map(async characterId => CharacterContextMenu.duplicate(characterId)))
         .then(() => requireCharacterLifecycleShellContext().getCharacters())
         .then(() => this.browseState());
 
-    static #buildDeleteDialogHtml = ({ count, nameTagsHtml, inTempChat, cascadeHtml }) => {
+    static #buildDeleteDialogHtml = ({ count, nameTagsHtml, inTempChat, cascadeHtml }: {
+        count: number;
+        nameTagsHtml: string;
+        inTempChat: boolean;
+        cascadeHtml: string;
+    }): string => {
         let html = `
             <h3>${t`Delete ${count} characters?`}</h3>
             <div class="delete-dialog-names">${nameTagsHtml}</div>
@@ -343,14 +305,12 @@ class BulkEditOverlay {
     /**
      * Shows a unified delete confirmation dialog with character names,
      * inline info banners, and optional world info cascade section.
-     *
-     * @returns {Promise<void>}
      */
-    handleContextMenuDelete = async () => {
+    handleContextMenuDelete = async (): Promise<void> => {
         const snapshot = this.selectedCharacters
             .map(id => requireCharacterLifecycleShellContext().state.characters[id])
             .filter(character => typeof character?.avatar === 'string' && character.avatar.length > 0)
-            .map(character => ({ avatar: character.avatar, name: character.name }));
+            .map(character => ({ avatar: character.avatar as string, name: character.name as string }));
         const avatarList = snapshot.map(character => character.avatar);
         const count = avatarList.length;
         if (count === 0) {
@@ -399,19 +359,19 @@ class BulkEditOverlay {
         }
     };
 
-    handleContextMenuTag = () => BulkEditOverlayMenu.tag(this, this.selectedCharacters);
+    handleContextMenuTag = (): void => BulkEditOverlayMenu.tag(this, this.selectedCharacters);
 
-    addStateChangeCallback = callback => this.stateChangeCallbacks.push(callback);
+    addStateChangeCallback = (callback: (state: number) => void): number => this.stateChangeCallbacks.push(callback);
 
-    clearSelectedCharacters = () => {
+    clearSelectedCharacters = (): void => {
         this.#selection.clear();
         void requireCharacterLifecycleShellContext().syncReactCharacterLibraryToolbarState();
     };
 }
 
-export let characterGroupOverlay;
+export let characterGroupOverlay: BulkEditOverlay | undefined;
 
-export function initializeCharacterGroupOverlay() {
+export function initializeCharacterGroupOverlay(): BulkEditOverlay {
     return characterGroupOverlay ??= new BulkEditOverlay();
 }
 

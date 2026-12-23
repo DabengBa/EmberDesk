@@ -10,7 +10,7 @@ const characters = [
 let reference;
 const storage = { getItem: vi.fn(() => 'true'), setItem: vi.fn() };
 vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: storage }));
-vi.doMock('../app/lib/tags/index.js', () => ({ tag_import_setting: {} }));
+vi.doMock('../app/lib/tags/index.ts', () => ({ tag_import_setting: {} }));
 vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
 const notifications = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() };
 vi.doMock('../app/lib/notifications.ts', () => ({ default: notifications }));
@@ -20,8 +20,8 @@ vi.doMock('../app/lib/generation/prompt-runtime.js', () => ({
     renderWorkspaceMarkdown: text => text,
 }));
 const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
-const { registerImportConfirmPorts } = await import('../app/lib/characters/import-confirm/shell-context.js');
-const { applyImportChoices } = await import('../app/lib/characters/import-confirm/dialog.js');
+const { registerImportConfirmPorts } = await import('../app/lib/characters/import-confirm/shell-context.ts');
+const { applyImportChoices } = await import('../app/lib/characters/import-confirm/dialog.ts');
 const { convertCharacterBook } = await import('../app/lib/world-info/world-info-converters.js');
 registerImportConfirmPorts({
     callGenericPopup: vi.fn(), POPUP_RESULT: {}, POPUP_TYPE: {},

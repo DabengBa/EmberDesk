@@ -17,14 +17,14 @@ vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 
 vi.doMock('../app/lib/dom/action-loader.ts', () => ({ loader: {}, ToastMode: {} }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ waitUntilCondition: vi.fn() }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
-vi.doMock('../app/lib/tags/index.js', () => ({
+vi.doMock('../app/lib/tags/index.ts', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
 }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: text => text }));
 
-const { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.js');
+const { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.ts');
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const overlay = new BulkEditOverlay();
 const character = (name, avatar, fav = false) => ({ name, avatar, fav, canonical_card_version: `${avatar}-version`, data: { extensions: { fav } } });
