@@ -114,7 +114,7 @@ export function collectGenericReactDispatchViolations(root = repoRoot) {
         );
     }
 
-    const hostControllerRelativePath = 'app/lib/workspace/panel-host.js';
+    const hostControllerRelativePath = 'app/lib/workspace/panel-host.ts';
     const hostControllerSource = fs.readFileSync(path.join(root, hostControllerRelativePath), 'utf8');
     violations.push(
         ...collectPatternViolations(

@@ -116,7 +116,7 @@ captureWorkspaceInitialRouteTarget();
 activateWorkspaceRouteRuntime();
 installWorkspaceRouteTargetHandler(applyWorkspaceRouteTargetFromRuntime);
 const [{ installWorkspacePanelsModule }, workspacePanels] = await Promise.all([
-    import('../../lib/workspace/panels-bridge.js'),
+    import('../../lib/workspace/panels-bridge.ts'),
     import('../../workspace-panels'),
 ]);
 installWorkspacePanelsModule({ ...workspacePanels });

@@ -1,4 +1,4 @@
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';

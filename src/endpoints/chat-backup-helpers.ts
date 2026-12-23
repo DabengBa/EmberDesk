@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 type ChatBackupPlanOptions = {
     directory: string;

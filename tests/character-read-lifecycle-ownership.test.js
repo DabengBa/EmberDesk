@@ -9,7 +9,7 @@ const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 
 vi.doMock('../app/lib/notifications.js', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/characters/external-media-authorization.ts', () => ({

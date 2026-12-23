@@ -1,9 +1,11 @@
 export class AbortReason {
-    constructor(reason) {
+    reason: string;
+
+    constructor(reason: string) {
         this.reason = reason;
     }
 
-    toString() {
+    toString(): string {
         return this.reason;
     }
 }

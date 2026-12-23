@@ -1,4 +1,9 @@
-import type { Options } from 'yargs';
+export type CliOptionDefinition = {
+    type: 'boolean' | 'string' | 'number' | 'array';
+    default?: null;
+    describe?: string;
+    hidden?: boolean;
+};
 
 export const CLI_DEFINITIONS = {
     'global': {
@@ -135,4 +140,4 @@ export const CLI_DEFINITIONS = {
         default: null,
         describe: 'Interval in seconds to write a heartbeat file. 0 to disable.',
     },
-} as const satisfies Record<string, Options>;
+} as const satisfies Record<string, CliOptionDefinition>;

@@ -6,7 +6,7 @@
  */
 
 import { WORLD_INFO_POSITION } from '../constants.ts';
-import { StructuredCloneMap } from '../utils/StructuredCloneMap.js';
+import { StructuredCloneMap } from '../utils/StructuredCloneMap.ts';
 
 export const world_info_insertion_strategy = {
     evenly: 0,

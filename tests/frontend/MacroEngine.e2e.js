@@ -698,7 +698,7 @@ test.describe('MacroEngine', () => {
             await page.evaluate(async () => {
                 /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
                 const { MacroRegistry, MacroCategory } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
-                /** @type {import('../../app/lib/utils/utils.js')} */
+                /** @type {import('../../app/lib/utils/utils.ts')} */
                 const { getStringHash } = await window.__emberDeskTest.load('utils');
                 /** @type {import('../../app/stores/chat-store.ts')} */
                 const { chat_metadata } = await window.__emberDeskTest.load('chat-state');

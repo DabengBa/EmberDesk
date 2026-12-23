@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { getUniqueName } from '../util.ts';
 import { createCharacterCard } from './character-write-service.ts';

@@ -102,7 +102,7 @@ describe('validation gate selector', () => {
             'src/user-auth.ts',
             'app/lib/shared-libs.ts',
             '.docs/db/pages/chat-workspace.md',
-            'app/lib/workspace/panel-host.js',
+            'app/lib/workspace/panel-host.ts',
             'app/workspace-panels.tsx',
         ]);
 

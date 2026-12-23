@@ -2,7 +2,7 @@ import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RequestHandler } from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import mime from 'mime-types';
 import type { UserDirectoryList } from '../user-types.ts';
 import { mutateJsonString } from '../util.ts';

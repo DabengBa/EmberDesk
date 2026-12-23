@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Buffer } from 'node:buffer';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { write } from '../character-card-parser.ts';
 import { serverDirectory } from '../server-directory.ts';

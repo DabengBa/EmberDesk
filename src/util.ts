@@ -249,7 +249,7 @@ export function getUniqueName(baseName: string, exists: (name: string) => boolea
 }
 
 /**
- * Provides safe replacements for characters in filenames. Intended for use with sanitize() from the sanitize-filename package.
+ * Provides safe replacements for characters in filenames. Intended for use with sanitizeFilename() from ./util-filename.ts.
  * @param {string} _char Character to sanitize
  * @returns {string} Safe replacement character
  */

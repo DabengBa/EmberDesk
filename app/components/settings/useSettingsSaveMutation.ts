@@ -10,7 +10,7 @@ import {
     saveSettingsToRuntime,
 } from '@/lib/settings-helpers.js';
 import { settingsChanges } from '../../lib/settings/document-changes';
-import { withWorkspaceTabHeader } from '../../lib/realtime/workspace-realtime.js';
+import { withWorkspaceTabHeader } from '../../lib/realtime/workspace-realtime.ts';
 import { MessageError } from './SettingsSurfaceHelpers';
 import { SettingsRevisionConflictError } from './settings-surface-errors';
 import type { SettingsFormValues } from './settings-surface-schema';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { Request, RequestHandler, Response, Router } from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import validateAvatarUrlMiddleware from '../middleware/validateFileName.ts';
 import { isPathUnderParent } from '../util.ts';

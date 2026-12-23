@@ -1,7 +1,10 @@
+import type { AudioPlayer, AudioPlayerElements } from './audio-player.ts';
+
 // DOM discovery, observers, event wiring and teardown
 // Responsibility-focused method bundle for AudioPlayer; methods are assigned to the prototype.
 export const methods = {
-    init: function () {
+    init: function (this: AudioPlayer): void {
+        if (!this.audio || !this.options) return;
         this.findElements();
         this.bindEvents();
         this.setupDOMObserver();
@@ -25,7 +28,8 @@ export const methods = {
         this.updateTimeDisplays();
     },
 
-    findElements: function () {
+    findElements: function (this: AudioPlayer): void {
+        if (!this.container) return;
         this.elements = {
             title: this.container.querySelector('.audio-player-title'),
             playPauseBtn: this.container.querySelector('.audio-player-play-pause'),
@@ -37,7 +41,14 @@ export const methods = {
         };
 
         // Validate required elements
-        const requiredElements = ['playPauseBtn', 'currentTime', 'totalTime', 'progress', 'progressBar', 'volumeBtn'];
+        const requiredElements: Array<keyof AudioPlayerElements> = [
+            'playPauseBtn',
+            'currentTime',
+            'totalTime',
+            'progress',
+            'progressBar',
+            'volumeBtn',
+        ];
         for (const key of requiredElements) {
             if (!this.elements[key]) {
                 console.warn(`AudioPlayer: Required element .audio-player-${key.replace(/([A-Z])/g, '-$1').toLowerCase()} not found`);
@@ -45,7 +56,8 @@ export const methods = {
         }
     },
 
-    setupDOMObserver: function () {
+    setupDOMObserver: function (this: AudioPlayer): void {
+        if (!this.audio) return;
         // Watch for removal of audio or container from DOM
         this.observer = new MutationObserver((mutations) => {
             for (const mutation of mutations) {
@@ -67,7 +79,8 @@ export const methods = {
         }
     },
 
-    bindEvents: function () {
+    bindEvents: function (this: AudioPlayer): void {
+        if (!this.audio || !this.boundHandlers || !this.elements) return;
         // Audio events
         this.audio.addEventListener('loadedmetadata', this.boundHandlers.audioLoadedMetadata);
         this.audio.addEventListener('timeupdate', this.boundHandlers.audioTimeUpdate);
@@ -90,7 +103,8 @@ export const methods = {
         }
     },
 
-    unbindEvents: function () {
+    unbindEvents: function (this: AudioPlayer): void {
+        if (!this.audio || !this.boundHandlers || !this.elements) return;
         // Audio events
         this.audio.removeEventListener('loadedmetadata', this.boundHandlers.audioLoadedMetadata);
         this.audio.removeEventListener('timeupdate', this.boundHandlers.audioTimeUpdate);
@@ -117,7 +131,7 @@ export const methods = {
         document.removeEventListener('mouseup', this.boundHandlers.documentMouseUp);
     },
 
-    destroy: function () {
+    destroy: function (this: AudioPlayer): void {
         if (this.isDestroyed) return;
         this.isDestroyed = true;
 
@@ -128,8 +142,12 @@ export const methods = {
         }
 
         // Pause and clear audio
-        this.pause();
-        this.audio.src = '';
+        if (this.audio) {
+            if (!this.audio.paused) {
+                this.audio.pause();
+            }
+            this.audio.src = '';
+        }
 
         // Remove all event listeners
         this.unbindEvents();

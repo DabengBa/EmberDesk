@@ -2,7 +2,7 @@ import fs, { promises as fsPromises } from 'node:fs';
 import path from 'node:path';
 
 import yaml from 'yaml';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { DEFAULT_AVATAR_PATH } from '../constants.ts';
 import { humanizedDateTime, getUniqueName, clientRelativePath, sanitizeSafeCharacterReplacements } from '../util.ts';

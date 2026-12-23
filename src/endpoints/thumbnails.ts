@@ -5,7 +5,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import type { UserDirectoryList } from '../user-types.ts';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { thumbnailImage } from '../image-processing.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { imageSize as sizeOf } from 'image-size';

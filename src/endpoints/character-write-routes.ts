@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { tryParse } from '../util.ts';
 import { createCharacterCard, deleteCharacterCard, editCharacterCard, renameCharacterCard } from './character-write-service.ts';
 import type { DeleteCharacterOptions, CharacterWriteDependencies } from './character-write-service.ts';

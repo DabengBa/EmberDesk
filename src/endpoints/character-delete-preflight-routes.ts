@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Request, RequestHandler } from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { getCanonicalWorldInfoBook, normalizeCanonicalWorldInfoName } from './world-info-store.ts';
 
 const DELETE_PREFLIGHT_AVATAR_LIMIT = 500;

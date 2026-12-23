@@ -3,14 +3,125 @@ import { isIPv4, isIPv6 } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import yargs from 'yargs/yargs';
-import { hideBin } from 'yargs/helpers';
 import { color, getConfigValue, stringToBool } from './util.ts';
 import { initConfig } from './config-init.ts';
 import { defaultConfigPath } from './config-file.ts';
-import { CLI_DEFINITIONS } from './command-line-definitions.ts';
+import { CLI_DEFINITIONS, type CliOptionDefinition } from './command-line-definitions.ts';
 
 import type { ServerStartupResult } from './server-startup.ts';
+
+type CliOptionKey = keyof typeof CLI_DEFINITIONS;
+
+function camelToKebab(name: string): string {
+    return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+}
+
+const CLI_OPTION_LOOKUP = new Map<string, CliOptionKey>();
+for (const key of Object.keys(CLI_DEFINITIONS) as CliOptionKey[]) {
+    CLI_OPTION_LOOKUP.set(key, key);
+    CLI_OPTION_LOOKUP.set(camelToKebab(key), key);
+}
+
+function formatCliHelp(): string {
+    const lines = [
+        'Usage: <your-start-script> [options]',
+        'Options that are not provided will be filled with config values.',
+        '',
+        'Options:',
+    ];
+    for (const [key, def] of Object.entries(CLI_DEFINITIONS) as [CliOptionKey, CliOptionDefinition][]) {
+        if (def.hidden) continue;
+        lines.push(`  --${key}  [${def.type}]${def.describe ? `  ${def.describe.replace(/\n/g, '\n    ')}` : ''}`);
+    }
+    return lines.join('\n');
+}
+
+function parseBooleanValue(raw: string): boolean {
+    const lower = raw.toLowerCase();
+    if (lower === 'false' || lower === '0') return false;
+    return true;
+}
+
+function parseCliTokens(tokens: string[]): Record<string, unknown> {
+    const values: Record<string, unknown> = {};
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+        if (token === '--') break;
+        if (token === '--help' || token === '-h') {
+            console.log(formatCliHelp());
+            process.exit(0);
+        }
+        if (!token.startsWith('--')) continue;
+
+        const eqIdx = token.indexOf('=');
+        const rawFlag = eqIdx === -1 ? token.slice(2) : token.slice(2, eqIdx);
+        const inlineValue = eqIdx === -1 ? undefined : token.slice(eqIdx + 1);
+
+        let isNegated = false;
+        let resolvedKey = CLI_OPTION_LOOKUP.get(rawFlag);
+        if (!resolvedKey && rawFlag.startsWith('no-')) {
+            const candidate = CLI_OPTION_LOOKUP.get(rawFlag.slice(3));
+            if (candidate && CLI_DEFINITIONS[candidate].type === 'boolean') {
+                resolvedKey = candidate;
+                isNegated = true;
+            }
+        }
+        if (!resolvedKey) continue;
+
+        const def: CliOptionDefinition = CLI_DEFINITIONS[resolvedKey];
+        if (def.type === 'boolean') {
+            if (isNegated) {
+                values[resolvedKey] = false;
+            } else if (inlineValue !== undefined) {
+                values[resolvedKey] = parseBooleanValue(inlineValue);
+            } else if (i + 1 < tokens.length && /^(?:true|false)$/i.test(tokens[i + 1])) {
+                values[resolvedKey] = parseBooleanValue(tokens[++i]);
+            } else {
+                values[resolvedKey] = true;
+            }
+            continue;
+        }
+
+        if (def.type === 'array') {
+            const list = Array.isArray(values[resolvedKey]) ? (values[resolvedKey] as string[]) : [];
+            if (inlineValue !== undefined) {
+                list.push(inlineValue);
+            } else {
+                while (i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
+                    list.push(tokens[++i]);
+                }
+            }
+            values[resolvedKey] = list;
+            continue;
+        }
+
+        let rawValue: string | undefined;
+        if (inlineValue !== undefined) {
+            rawValue = inlineValue;
+        } else if (i + 1 < tokens.length) {
+            const nextToken = tokens[i + 1];
+            const isConsumable = def.type === 'number'
+                ? (!nextToken.startsWith('-') || /^-?\d+(?:\.\d+)?$/.test(nextToken))
+                : !nextToken.startsWith('--');
+            if (isConsumable) {
+                rawValue = tokens[++i];
+            }
+        }
+        if (rawValue === undefined) continue;
+
+        if (def.type === 'number') {
+            if (rawValue.trim() === '') {
+                values[resolvedKey] = null;
+            } else {
+                const parsed = Number(rawValue);
+                values[resolvedKey] = Number.isNaN(parsed) ? null : parsed;
+            }
+        } else {
+            values[resolvedKey] = rawValue;
+        }
+    }
+    return values;
+}
 
 
 export type ParsedArgv = {
@@ -40,12 +151,9 @@ export type CommandLineArguments = {
  * @returns {ParsedArgv} Raw CLI arguments
  */
 export function parseArgv(args: string[]): ParsedArgv {
-    const cliArguments = yargs(hideBin(args))
-        .usage('Usage: <your-start-script> [options]\nOptions that are not provided will be filled with config values.')
-        .options(CLI_DEFINITIONS)
-        .parseSync();
+    const cliArguments = parseCliTokens(args.slice(2));
 
-    const isGlobal = cliArguments.global ?? false;
+    const isGlobal = (cliArguments.global as boolean | undefined) ?? false;
     const defaultConfig = CommandLineParser.prototype.getDefaultConfig(isGlobal);
 
     if (isGlobal && cliArguments.configPath) {
@@ -58,35 +166,35 @@ export function parseArgv(args: string[]): ParsedArgv {
 
     const configPath = isGlobal
         ? defaultConfig.configPath
-        : (cliArguments.configPath ?? defaultConfig.configPath);
+        : ((cliArguments.configPath as string | undefined) ?? defaultConfig.configPath);
 
     return {
         isGlobal,
         configPath,
-        dataRoot: cliArguments.dataRoot ?? null,
-        port: cliArguments.port ?? null,
-        listen: cliArguments.listen ?? null,
-        listenAddressIPv6: cliArguments.listenAddressIPv6 ?? null,
-        listenAddressIPv4: cliArguments.listenAddressIPv4 ?? null,
-        enableIPv4: cliArguments.enableIPv4 ?? null,
-        enableIPv6: cliArguments.enableIPv6 ?? null,
-        dnsPreferIPv6: cliArguments.dnsPreferIPv6 ?? null,
-        heartbeatInterval: cliArguments.heartbeatInterval ?? null,
-        browserLaunchEnabled: cliArguments.browserLaunchEnabled ?? null,
-        browserLaunchHostname: cliArguments.browserLaunchHostname ?? null,
-        browserLaunchPort: cliArguments.browserLaunchPort ?? null,
-        browserLaunchAvoidLocalhost: cliArguments.browserLaunchAvoidLocalhost ?? null,
-        enableCorsProxy: cliArguments.corsProxy ?? null,
-        disableCsrf: cliArguments.disableCsrf ?? null,
-        ssl: cliArguments.ssl ?? null,
-        certPath: cliArguments.certPath ?? null,
-        keyPath: cliArguments.keyPath ?? null,
-        keyPassphrase: cliArguments.keyPassphrase ?? null,
-        whitelistMode: cliArguments.whitelist ?? null,
-        basicAuthMode: cliArguments.basicAuthMode ?? null,
-        enableKeepAlive: cliArguments.enableKeepAlive ?? null,
-        requestProxyEnabled: cliArguments.requestProxyEnabled ?? null,
-        requestProxyUrl: cliArguments.requestProxyUrl ?? null,
+        dataRoot: (cliArguments.dataRoot as string | undefined) ?? null,
+        port: (cliArguments.port as number | null | undefined) ?? null,
+        listen: (cliArguments.listen as boolean | undefined) ?? null,
+        listenAddressIPv6: (cliArguments.listenAddressIPv6 as string | undefined) ?? null,
+        listenAddressIPv4: (cliArguments.listenAddressIPv4 as string | undefined) ?? null,
+        enableIPv4: (cliArguments.enableIPv4 as string | undefined) ?? null,
+        enableIPv6: (cliArguments.enableIPv6 as string | undefined) ?? null,
+        dnsPreferIPv6: (cliArguments.dnsPreferIPv6 as boolean | undefined) ?? null,
+        heartbeatInterval: (cliArguments.heartbeatInterval as number | null | undefined) ?? null,
+        browserLaunchEnabled: (cliArguments.browserLaunchEnabled as boolean | undefined) ?? null,
+        browserLaunchHostname: (cliArguments.browserLaunchHostname as string | undefined) ?? null,
+        browserLaunchPort: (cliArguments.browserLaunchPort as number | null | undefined) ?? null,
+        browserLaunchAvoidLocalhost: (cliArguments.browserLaunchAvoidLocalhost as boolean | undefined) ?? null,
+        enableCorsProxy: (cliArguments.corsProxy as boolean | undefined) ?? null,
+        disableCsrf: (cliArguments.disableCsrf as boolean | undefined) ?? null,
+        ssl: (cliArguments.ssl as boolean | undefined) ?? null,
+        certPath: (cliArguments.certPath as string | undefined) ?? null,
+        keyPath: (cliArguments.keyPath as string | undefined) ?? null,
+        keyPassphrase: (cliArguments.keyPassphrase as string | undefined) ?? null,
+        whitelistMode: (cliArguments.whitelist as boolean | undefined) ?? null,
+        basicAuthMode: (cliArguments.basicAuthMode as boolean | undefined) ?? null,
+        enableKeepAlive: (cliArguments.enableKeepAlive as boolean | undefined) ?? null,
+        requestProxyEnabled: (cliArguments.requestProxyEnabled as boolean | undefined) ?? null,
+        requestProxyUrl: (cliArguments.requestProxyUrl as string | undefined) ?? null,
         requestProxyBypass: (cliArguments.requestProxyBypass as string[] | undefined) ?? null,
     };
 }

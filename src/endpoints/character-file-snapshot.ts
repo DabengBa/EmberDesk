@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import type { UserDirectoryList } from '../user-types.ts';
 
 type SnapshotPayload = Record<string, unknown> & {

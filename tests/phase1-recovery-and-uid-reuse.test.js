@@ -1,7 +1,7 @@
 import { describe, expect, vi, test } from 'vitest';
 import { getMessageUid, preserveMessageUid } from '../app/lib/chat/messages/message-uid.js';
 import { fetchWithCsrfRecovery, loadCsrfToken } from '../app/lib/request-context.ts';
-import { createWorkspaceConnectivityController } from '../app/lib/realtime/workspace-connectivity.js';
+import { createWorkspaceConnectivityController } from '../app/lib/realtime/workspace-connectivity.ts';
 
 vi.doMock('../app/lib/notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));

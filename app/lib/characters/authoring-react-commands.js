@@ -20,7 +20,7 @@ import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import { t } from '../i18n/runtime.ts';
 import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
 import { createCharacterAuthoringDraft } from './authoring-model.js';
-import { createWorkspacePanelCommandPort } from '../workspace/panel-host.js';
+import { createWorkspacePanelCommandPort } from '../workspace/panel-host.ts';
 registerWorldInfoUiPorts({ createWorkspacePanelCommandPort });
 import {
     saveCharacterAuthoringFromPayload,

@@ -6,7 +6,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import type { UserDirectoryList } from '../user-types.ts';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { setImportedWorldInfoPositions } from '../../app/lib/world-info/world-info-import-placement.js';
 import { invalidateDirectory } from './settings-cache.ts';

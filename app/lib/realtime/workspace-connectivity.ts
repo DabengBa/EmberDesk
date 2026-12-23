@@ -6,20 +6,21 @@
  * drops, or OS sleep/backgrounding without requiring a page reload.
  */
 
-/**
- * Create the connectivity recovery controller with injected shell/network ports.
- * @param {object} ports
- * @param {(signal?: AbortSignal) => Promise<boolean>} ports.ping
- * @param {() => Promise<unknown>} [ports.refreshCsrf]
- * @param {() => Promise<unknown>} [ports.resyncGeneration]
- * @param {() => Promise<unknown>} [ports.retryPendingChats]
- * @param {() => boolean} [ports.isGenerationReconnecting]
- * @param {(state: 'online' | 'offline' | 'reconnecting') => void} [ports.onStatusChange]
- * @param {number} [ports.hiddenThresholdMs=5000]
- * @param {number} [ports.pingTimeoutMs=5000]
- * @param {number} [ports.retryBaseDelayMs=2000]
- * @param {number} [ports.retryMaxDelayMs=15000]
- */
+export type WorkspaceConnectivityState = 'online' | 'offline' | 'reconnecting';
+
+export type WorkspaceConnectivityPorts = {
+    ping: (signal?: AbortSignal) => Promise<boolean> | boolean;
+    refreshCsrf?: () => Promise<unknown> | unknown;
+    resyncGeneration?: () => Promise<unknown> | unknown;
+    retryPendingChats?: () => Promise<unknown> | unknown;
+    isGenerationReconnecting?: () => boolean;
+    onStatusChange?: (state: WorkspaceConnectivityState) => void;
+    hiddenThresholdMs?: number;
+    pingTimeoutMs?: number;
+    retryBaseDelayMs?: number;
+    retryMaxDelayMs?: number;
+};
+
 export function createWorkspaceConnectivityController({
     ping,
     refreshCsrf = async () => {},
@@ -31,17 +32,15 @@ export function createWorkspaceConnectivityController({
     pingTimeoutMs = 5000,
     retryBaseDelayMs = 2000,
     retryMaxDelayMs = 15000,
-} = {}) {
-    /** @type {'online' | 'offline' | 'reconnecting'} */
-    let state = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online';
+}: Partial<WorkspaceConnectivityPorts> = {}) {
+    let state: WorkspaceConnectivityState = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online';
     let started = false;
     let hiddenAt = 0;
-    let retryTimer;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let retryAttempt = 0;
-    /** @type {Promise<boolean> | null} */
-    let activeRecovery = null;
+    let activeRecovery: Promise<boolean> | null = null;
 
-    function setState(nextState) {
+    function setState(nextState: WorkspaceConnectivityState) {
         if (state === nextState) return;
         state = nextState;
         onStatusChange(state);
@@ -54,11 +53,11 @@ export function createWorkspaceConnectivityController({
         }
     }
 
-    async function probeServer() {
+    async function probeServer(): Promise<boolean> {
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         const timeout = controller ? setTimeout(() => controller.abort(), pingTimeoutMs) : undefined;
         try {
-            return Boolean(await ping(controller?.signal));
+            return Boolean(await ping?.(controller?.signal));
         } catch {
             return false;
         } finally {
@@ -81,7 +80,7 @@ export function createWorkspaceConnectivityController({
      * Probe server reachability and run ordered session recovery once reachable.
      * Concurrent triggers share the active single-flight recovery promise.
      */
-    function triggerRecovery(_reason = 'manual') {
+    function triggerRecovery(_reason = 'manual'): Promise<boolean> {
         if (activeRecovery) return activeRecovery;
         clearRetryTimer();
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -138,7 +137,7 @@ export function createWorkspaceConnectivityController({
         void triggerRecovery('online');
     }
 
-    function onPageShow(event) {
+    function onPageShow(event: PageTransitionEvent) {
         if (event?.persisted) {
             void triggerRecovery('pageshow');
         }

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { UNSAFE_EXTENSIONS } from '../constants.ts';
 

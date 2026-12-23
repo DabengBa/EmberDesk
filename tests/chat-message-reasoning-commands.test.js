@@ -172,7 +172,7 @@ describe('reasoning row event ownership', () => {
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
         mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
         mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: {}, getChatCompletionModel: vi.fn(), oai_settings: {} }));
-        mock('../app/lib/utils/utils.js', () => ({ escapeRegex: x => x, setDatasetProperty: vi.fn(), trimSpaces: x => x }));
+        mock('../app/lib/utils/utils.ts', () => ({ escapeRegex: x => x, setDatasetProperty: vi.fn(), trimSpaces: x => x }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;
         const previousElement = globalThis.Element;

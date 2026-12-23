@@ -25,7 +25,7 @@ import {
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
-} from '../../lib/workspace/panel-host.js';
+} from '../../lib/workspace/panel-host.ts';
 import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
 
 import {
@@ -167,9 +167,15 @@ const mainChatRuntimeProjection = createMainChatRuntimeProjection({
     t,
 });
 
+export let reactMainChatProjectionCleared = mainChatRuntimeProjection.reactMainChatProjectionCleared;
+
+export function writeReactMainChatProjectionCleared(value: boolean) {
+    const result = mainChatRuntimeProjection.writeReactMainChatProjectionCleared(value);
+    reactMainChatProjectionCleared = mainChatRuntimeProjection.reactMainChatProjectionCleared;
+    return result;
+}
+
 const {
-    reactMainChatProjectionCleared,
-    writeReactMainChatProjectionCleared,
     mainChatMessageUiState,
     getMainChatMessageUiStateById,
     setMainChatMessageUiState,
@@ -389,8 +395,6 @@ export {
     getMainChatDistanceFromEnd,
     persistMainChatMessageListScrollSnapshotBeforeClear,
     getMainChatReactVisibleWindow,
-    reactMainChatProjectionCleared,
-    writeReactMainChatProjectionCleared,
     getSlideToggleOptions,
     getWorkspaceReactFeatures,
     closeWorkspaceChildSlotHost,

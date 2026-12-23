@@ -1,8 +1,71 @@
-import ipaddr from 'ipaddr.js';
+import { isIP } from 'node:net';
 import ipMatching from 'ip-matching';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Request, Response } from 'express';
 import { getConfigValue } from './util.ts';
+
+/**
+ * Expands a valid IPv6 address (including dotted IPv4-embedded tails) into 8 16-bit groups.
+ */
+function expandIpv6Groups(addr: string): number[] | null {
+    if (isIP(addr) !== 6) {
+        return null;
+    }
+    const lower = addr.toLowerCase();
+    const parts = lower.split('::');
+    if (parts.length > 2) {
+        return null;
+    }
+
+    const parseSegment = (segment: string): number[] | null => {
+        if (!segment) return [];
+        const groups: number[] = [];
+        for (const token of segment.split(':')) {
+            if (token.includes('.')) {
+                if (isIP(token) !== 4) return null;
+                const octets = token.split('.').map(Number);
+                groups.push((octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]);
+            } else {
+                const value = Number.parseInt(token, 16);
+                if (Number.isNaN(value) || value < 0 || value > 0xffff) return null;
+                groups.push(value);
+            }
+        }
+        return groups;
+    };
+
+    const left = parseSegment(parts[0]);
+    const right = parts.length === 2 ? parseSegment(parts[1]) : [];
+    if (!left || !right) return null;
+
+    if (parts.length === 1) {
+        return left.length === 8 ? left : null;
+    }
+    const missing = 8 - (left.length + right.length);
+    if (missing < 0) return null;
+    return [...left, ...Array.from<number>({ length: missing }).fill(0), ...right];
+}
+
+/**
+ * Normalizes a client IP string, unwrapping IPv4-mapped IPv6 addresses
+ * (e.g. `::ffff:127.0.0.1` or `0:0:0:0:0:ffff:7f00:0001` -> `127.0.0.1`).
+ */
+export function normalizeClientIp(rawIp: string): string {
+    const trimmed = rawIp.trim();
+    const zoneIndex = trimmed.includes(':') ? trimmed.indexOf('%') : -1;
+    const addr = zoneIndex === -1 ? trimmed : trimmed.slice(0, zoneIndex);
+    const groups = expandIpv6Groups(addr);
+    if (
+        groups
+        && groups[0] === 0 && groups[1] === 0 && groups[2] === 0
+        && groups[3] === 0 && groups[4] === 0 && groups[5] === 0xffff
+    ) {
+        const hi = groups[6];
+        const lo = groups[7];
+        return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+    }
+    return addr.toLowerCase();
+}
 
 /**
  * Gets the IP address of the client from the request object.
@@ -10,19 +73,11 @@ import { getConfigValue } from './util.ts';
  * @returns {string} IP address of the client
  */
 export function getIpFromRequest(req: Request): string {
-    let clientIp = req.socket.remoteAddress;
+    const clientIp = req.socket.remoteAddress;
     if (!clientIp) {
         return 'unknown';
     }
-    let ip = ipaddr.parse(clientIp);
-    // Check if the IP address is IPv4-mapped IPv6 address
-    if (ip.kind() === 'ipv6' && ip instanceof ipaddr.IPv6 && ip.isIPv4MappedAddress()) {
-        const ipv4 = ip.toIPv4Address().toString();
-        clientIp = ipv4;
-    } else {
-        clientIp = ip.toString();
-    }
-    return clientIp;
+    return normalizeClientIp(clientIp);
 }
 
 /**

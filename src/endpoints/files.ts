@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 import express from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { validateAssetFileName } from './assets.ts';
 import { clientRelativePath } from '../util.ts';

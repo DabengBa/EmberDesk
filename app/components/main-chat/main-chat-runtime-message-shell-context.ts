@@ -26,7 +26,7 @@ import { t } from '../../lib/i18n/runtime.ts';
 import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';
 import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '../../lib/chat/style-tags.ts';
 import { PromptReasoning, updateReasoningUI } from '../../lib/chat/reasoning/reasoning.js';
-import { AudioPlayer } from '../../lib/audio/audio-player.js';
+import { AudioPlayer } from '../../lib/audio/audio-player.ts';
 import {
     itemizedPrompts,
     getGeneratingApi,

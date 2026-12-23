@@ -1,4 +1,4 @@
-import { SimpleMutex } from '../utils/SimpleMutex.js';
+import { SimpleMutex } from '../utils/SimpleMutex.ts';
 
 export { createGenerationCallerService } from './caller.ts';
 export { createGenerationDispatch } from './dispatch.js';

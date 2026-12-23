@@ -17,7 +17,7 @@ import { t } from '../i18n/runtime.ts';
 import { getComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 import { chat } from '../../stores/chat-store.ts';
 import { getChat, getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
-import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
+import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { getMainChatDistanceFromEnd, reactMainChatProjectionCleared } from '../../components/main-chat/main-chat-runtime.ts';
 import { syncWorkspaceConnectivityBanner, workspaceConnectivity } from '../workspace-connectivity-runtime.js';
