@@ -31,7 +31,7 @@ export interface RegexShellContext {
     saveSettingsStrict?: (...args: any[]) => Promise<any>;
     getToolBindingsBridge?: () => any;
     callGenericPopup?: (...args: any[]) => Promise<any>;
-    Popup?: any;
+    Popup?: RegexPopupConstructor | null;
     POPUP_TYPE?: Record<string, any>;
     POPUP_RESULT?: Record<string, any>;
     messageFormatting?: (...args: any[]) => string;
@@ -66,7 +66,7 @@ export function registerRegexShellContext(ctx: RegexShellContext | null | undefi
     if ('saveSettingsStrict' in ctx && ctx.saveSettingsStrict !== undefined) saveSettingsStrict = ctx.saveSettingsStrict;
     if ('getToolBindingsBridge' in ctx && ctx.getToolBindingsBridge !== undefined) getToolBindingsBridge = ctx.getToolBindingsBridge;
     if ('callGenericPopup' in ctx && ctx.callGenericPopup !== undefined) callGenericPopup = ctx.callGenericPopup;
-    if ('Popup' in ctx) Popup = ctx.Popup;
+    if ('Popup' in ctx && ctx.Popup !== undefined) Popup = ctx.Popup as RegexPopupConstructor;
     if ('POPUP_TYPE' in ctx && ctx.POPUP_TYPE !== undefined) POPUP_TYPE = ctx.POPUP_TYPE;
     if ('POPUP_RESULT' in ctx && ctx.POPUP_RESULT !== undefined) POPUP_RESULT = ctx.POPUP_RESULT;
     if ('messageFormatting' in ctx && ctx.messageFormatting !== undefined) messageFormatting = ctx.messageFormatting;

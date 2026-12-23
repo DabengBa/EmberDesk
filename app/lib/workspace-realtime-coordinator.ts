@@ -40,10 +40,10 @@ export function createWorkspaceRealtimeCoordinator(ports: WorkspaceRealtimeCoord
         if (chatSyncInFlight || ports.isChatSaving() || ports.hasUnresolvedChatWrite() || ports.isGenerationBusy()) return;
         const target = ports.getChatTarget();
         if (!target?.avatar_url || !target?.file_name || event.avatar !== target.avatar_url || event.chat !== target.file_name) return;
-        if (event.version && target.version === event.version) return;
+        if (event.version != null && String(event.version) !== '' && target.version === String(event.version)) return;
         chatSyncInFlight = true;
         try {
-            await ports.reloadChat({ strictReload: true, reconciledChatVersion: event.version !== undefined ? String(event.version) : undefined });
+            await ports.reloadChat({ strictReload: true, reconciledChatVersion: event.version != null ? String(event.version) : undefined });
         } catch {
             // Ignore concurrent/aborted remote chat refreshes.
         } finally {

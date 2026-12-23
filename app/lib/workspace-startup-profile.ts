@@ -59,7 +59,9 @@ export function createWorkspaceStartupProfile(
             pushStartupStage(name, startTimeMs, now());
             return result;
         } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error && typeof error === 'object' && 'message' in error && (error as { message?: unknown }).message != null
+                ? String((error as { message: unknown }).message)
+                : String(error);
             pushStartupStage(name, startTimeMs, now(), message);
             throw error;
         }

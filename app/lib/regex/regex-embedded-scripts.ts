@@ -132,7 +132,10 @@ function onPresetRenamed(d: RegexEmbeddedScriptsDeps, { apiId, oldName, newName 
 }
 
 export function createRegexEmbeddedScripts(d: RegexEmbeddedScriptsDeps) {
-    const bound = Object.fromEntries(DEPS.map(key => [key, d[key]])) as RegexEmbeddedScriptsDeps;
+    const bound = Object.defineProperties(
+        {},
+        Object.fromEntries(DEPS.map(key => [key, { enumerable: true, get: () => d[key] }])),
+    ) as RegexEmbeddedScriptsDeps;
     return {
         purgeEmbeddedRegexScripts: (payload: { character?: { avatar?: string } }) => purgeEmbeddedRegexScripts(bound, payload),
         purgePresetEmbeddedRegexScripts: (payload: { apiId: string; name: string }) => purgePresetEmbeddedRegexScripts(bound, payload),

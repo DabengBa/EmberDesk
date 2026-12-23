@@ -197,7 +197,7 @@ async function onRegexDebuggerOpenClick(): Promise<void> {
             openStepsPopup: (html: string) => callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true }),
             openFinalPopup: ({ text, html }: { text?: string; html?: string }) => {
                 const content = html !== undefined ? html : document.createElement('pre');
-                if (typeof content !== 'string') content.textContent = text ?? '';
+                if (html === undefined && typeof content !== 'string') content.textContent = text ?? '';
                 return callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true });
             },
         },
@@ -306,7 +306,7 @@ const regexToolbar = {
         return feature_settings?.regex_global_disabled !== true;
     },
     get scopedAllowed(): boolean {
-        const currentCharacter = this_chid !== undefined ? characters?.[Number(this_chid)] : undefined;
+        const currentCharacter = this_chid != null && this_chid !== '' ? characters?.[Number(this_chid)] : undefined;
         return isScopedScriptsAllowed(currentCharacter);
     },
     get presetAllowed(): boolean {
@@ -316,7 +316,7 @@ const regexToolbar = {
         return getCurrentPresetName() ?? undefined;
     },
     get characterName(): string | undefined {
-        return this_chid !== undefined ? characters[Number(this_chid)]?.name : undefined;
+        return this_chid != null && this_chid !== '' ? characters[Number(this_chid)]?.name : undefined;
     },
     onError: (message: string) => toastr.error(message, t`Not saved`),
 };

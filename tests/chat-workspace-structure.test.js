@@ -334,7 +334,7 @@ describe('chat workspace structure', () => {
 
         // Retired four-field cleanup: separate fallback URL/key, enable toggle, and
         // the cost warning are gone from the React surface; fallback reuses the
-        // primary URL and key. (settings-helpers.js still names the retired keys
+        // primary URL and key. (settings-helpers.ts still names the retired keys
         // inside the load/save-time migration blocks that fold or strip them.)
         for (const marker of [
             'fallback_provider_enabled',

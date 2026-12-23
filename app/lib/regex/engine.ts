@@ -70,7 +70,7 @@ export function getScriptsByType(scriptType: number, { allowedOnly }: GetRegexSc
             if (allowedOnly && feature_settings?.regex_global_disabled === true) return [];
             return feature_settings.regex ?? [];
         case SCRIPT_TYPES.SCOPED: {
-            const currentChar = this_chid !== undefined ? characters?.[Number(this_chid)] : undefined;
+            const currentChar = this_chid != null && this_chid !== '' ? characters?.[Number(this_chid)] : undefined;
             if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(currentChar?.avatar)) {
                 return [];
             }
@@ -102,7 +102,7 @@ let globalRegexScopeWriteRevision = 0;
 export function captureRegexTarget(scriptType: number): RegexTarget {
     if (scriptType === SCRIPT_TYPES.GLOBAL) return { type: scriptType };
     if (scriptType === SCRIPT_TYPES.SCOPED) {
-        const character = this_chid !== undefined ? characters[Number(this_chid)] : undefined;
+        const character = this_chid != null && this_chid !== '' ? characters[Number(this_chid)] : undefined;
         if (!character?.avatar) throw new Error('Character not available');
         return { type: scriptType, avatar: character.avatar, character };
     }

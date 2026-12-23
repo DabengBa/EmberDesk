@@ -87,7 +87,7 @@ function startRealtime(): void {
         hasUnresolvedChatWrite,
         isGenerationBusy: () => workspaceGeneration.busy(),
         getChatTarget: getCurrentChatGenerationTarget,
-        reloadChat: options => (getChat as (opts: any) => Promise<unknown>)(options),
+        reloadChat: options => (getChat as (opts: { strictReload?: boolean; reconciledChatVersion?: string }) => Promise<unknown>)(options),
     });
     const stop = () => workspaceRealtime?.stop();
     const resume = () => {
@@ -118,7 +118,7 @@ async function reconcileResumedChat(): Promise<void> {
         const current = getCurrentChatGenerationTarget();
         if (!response.ok || !version || version === target.version || isChatSaving || hasUnresolvedChatWrite() || workspaceGeneration.busy()) return;
         if (current?.avatar_url !== target.avatar_url || current?.file_name !== target.file_name || current?.version !== target.version) return;
-        await (getChat as (opts: any) => Promise<unknown>)({ strictReload: true, reconciledChatVersion: version });
+        await (getChat as (opts: { strictReload?: boolean; reconciledChatVersion?: string }) => Promise<unknown>)({ strictReload: true, reconciledChatVersion: version });
     } catch {
         // The connectivity controller retries synchronization when back online.
     }
