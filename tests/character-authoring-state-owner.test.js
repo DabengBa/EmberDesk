@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const compatPath = path.join(repoRoot, 'app', 'lib', 'characters', 'workspace-characters.ts');
-const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
+const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.ts');
 
 // The compat entry is TypeScript with browser-graph collaborators. Resolve
 // every relative specifier against its real location, stub the collaborators
@@ -98,13 +98,13 @@ test('compat entry is the single owner of authoring state and identity', () => {
     expect(compat).toMatch(/^export let create_save = authoringOwner\.getCreateSave\(\);/m);
     expect(compat).not.toMatch(/^let characterWorldDraftIdentity = /m);
     expect(compat).toMatch(/const authoringOwner = getAuthoringOwner\(\);/);
-    expect(lifecycle).toMatch(/export function setMenuType\(value\) \{[\s\S]*?authoringOwner\.setMenuType\(value\);[\s\S]*?\}/);
-    expect(lifecycle).toMatch(/export function setCharacterId\(value\) \{[\s\S]*?if \(previousId !== this_chid\) authoringOwner\.invalidateAuthoringDraft\(\);[\s\S]*?\}/);
+    expect(lifecycle).toMatch(/export function setMenuType\(value\b[^)]*\) \{[\s\S]*?authoringOwner\.setMenuType\(value\);[\s\S]*?\}/);
+    expect(lifecycle).toMatch(/export function setCharacterId\(value\b[^)]*\) \{[\s\S]*?if \(previousId !== this_chid\) authoringOwner\.invalidateAuthoringDraft\(\);[\s\S]*?\}/);
 });
 
 test('shell menu adapter writes the DOM attribute synchronously', () => {
     const source = fs.readFileSync(lifecyclePortsPath, 'utf8');
-    const setMenuType = source.match(/export function setMenuType\(value\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+    const setMenuType = source.match(/export function setMenuType\(value\b[^)]*\) \{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(setMenuType).toContain('authoringOwner.setMenuType(value)');
-    expect(setMenuType).toContain('document.getElementById(\'right-nav-panel\').dataset.menuType = menu_type;');
+    expect(setMenuType).toMatch(/const rightNav = document\.getElementById\('right-nav-panel'\);\s*if \(rightNav\) rightNav\.dataset\.menuType = menu_type;/);
 });

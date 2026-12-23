@@ -1,16 +1,17 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
+import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.ts';
 
 vi.doMock('../app/lib/notifications.ts', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
-vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.ts');
 
 test('real create-mode hide and selection visibility preserve inline and stylesheet display across repeated switches', () => {
     const option = { nodeName: 'OPTION', style: { display: '' }, cssHidden: true, isConnected: true };
@@ -25,7 +26,7 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     doc.querySelectorAll = selector => matches[selector] ?? [];
     doc.getElementById = () => null;
     globalThis.document = doc;
-    const source = readFileSync(new URL('../app/lib/characters/authoring-selection.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-selection.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('function select_rm_create('), end = source.indexOf('export function updateFavButtonState(', start);
     expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);
     const chain = new Proxy({}, { get: () => () => chain });

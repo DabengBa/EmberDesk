@@ -113,8 +113,8 @@ import {
     setMainChatMessageUiFlag,
 } from '../../components/main-chat/main-chat-runtime.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
-import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
-import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.ts';
+import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.ts';
 
 function createLiveState(resolveChatRoot) {
     return {

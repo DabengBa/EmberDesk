@@ -19,7 +19,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
 
     test('panel styles are built with the SPA rather than injected by the loader', () => {
         const bridge = readRepoFile('app/lib/workspace/panels-bridge.ts');
-        const library = readRepoFile('app/lib/characters/library-runtime.js');
+        const library = readRepoFile('app/lib/characters/library-runtime.ts');
         const root = readRepoFile('app/routes/__root.tsx');
 
         expect(root).toContain('import \'@astryxdesign/core/astryx.css\'');
@@ -115,7 +115,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('keeps protected character-list and extension contracts untouched', () => {
-        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/components/character-library/CharacterLibraryCharacterRow.tsx'));
+        const library = (readRepoFile('app/lib/characters/library-runtime.ts') + readRepoFile('app/components/character-library/CharacterLibraryCharacterRow.tsx'));
         const legacyCss = readPublicOrRepoStyle() + readRepoFile('app/styles/character-contract.styles.ts');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 

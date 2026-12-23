@@ -8,13 +8,13 @@ vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: 
 const emit = vi.fn(async () => {});
 const event_types = { CHARACTER_EDITED: 'edited', CHARACTER_DUPLICATED: 'duplicated' };
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types }));
-vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: () => true }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
-const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.ts');
 lifecycle.installCharacterLifecycleEvents((event, ...args) => emit(event_types[event], ...args));
 let state, shell, identity;
 
@@ -105,10 +105,7 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ canonical_card_version: next }) })
         .mockResolvedValueOnce({ ok: false, status: 409 });
-    const source = stripTypeScriptTypes(
-        readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8'),
-        { mode: 'strip' },
-    );
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('export async function updateRemoteChatName(');
     const updateRemoteChatName = runInNewContext(`(${source.slice(start + 'export '.length, source.indexOf('\n}', start) + 2)})`, {
         state: { characters: state.characters }, fetch, getRequestHeaders: () => ({}),
@@ -156,7 +153,7 @@ test('acknowledged favorite is carried into the next legacy full write', async (
 });
 
 test('new-chat reselection uses the committed card after an authoring projection error', async () => {
-    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.ts');
     const savedVersion = JSON.stringify({ description: 'saved description' });
     state.create_save = {};
     Object.assign(shell, {
@@ -193,7 +190,7 @@ test.each([
     ['authoring write based on another snapshot', 'alice.png', 'other-version', false, false],
     ['authoring write for another avatar', 'bob.png', 'form-version', false, false],
 ])('%s only rebases the corresponding legacy form', async (_label, avatar, expectedCardJson, projectionFailed, advances) => {
-    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.ts');
     const savedVersion = JSON.stringify({ description: 'saved description', data: { extensions: { regex_scripts: [] } } });
     const jsonField = { value: '{"description":"old description"}' };
     const getElement = document.getElementById;
@@ -253,7 +250,7 @@ test('leaving and reopening the same character invalidates an earlier edit compl
 });
 
 test('authoring reads legacy fallback fields without jQuery before issuing the write', async () => {
-    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.ts');
     const oldDocument = globalThis.document, oldDollar = globalThis.$;
     const fields = {
         selected_chat_pole: { value: 'chat-legacy' }, create_date_pole: { value: 'date-legacy' },
@@ -279,7 +276,7 @@ test('authoring reads legacy fallback fields without jQuery before issuing the w
 });
 
 test('conditional edit advances its version and reports a committed projection failure', async () => {
-    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData } = await import('../app/lib/characters/authoring-model.ts');
     state.create_save = {};
     shell.getCurrentCharacterAuthoringMode = () => 'edit';
     shell.getCurrentCharacterAuthoringSource = () => ({ avatar: 'alice.png' });
@@ -399,7 +396,7 @@ test('authoring does not save a shallow character without a version', async () =
 });
 
 test('authoring returns the version from the committed write', async () => {
-    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.ts');
     state.create_save = {};
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
@@ -419,7 +416,7 @@ test('authoring returns the version from the committed write', async () => {
 });
 
 test('authoring forwards its snapshot and surfaces a conflict without refreshing the draft source', async () => {
-    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.ts');
     const readCharacter = installReadPorts();
     state.create_save = {};
     Object.assign(shell, {
@@ -446,7 +443,7 @@ test('authoring forwards its snapshot and surfaces a conflict without refreshing
     }
 });
 test('payload edit does not attach or clear the confirmed creation upload', async () => {
-    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.js');
+    const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../app/lib/characters/authoring-model.ts');
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' });
     const upload = { file, crop: { x: 4 } };
     state.create_save = { avatar: upload };

@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
+import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.ts';
 
 function cropHarness(show, mode = 'create') {
 

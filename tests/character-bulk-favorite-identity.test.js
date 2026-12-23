@@ -12,7 +12,7 @@ const acknowledgeLegacyCharacterWrite = vi.fn();
 
 
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), emit }, event_types: {} }));
-vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.ts', () => ({ acknowledgeLegacyCharacterWrite }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
 vi.doMock('../app/lib/dom/action-loader.ts', () => ({ loader: {}, ToastMode: {} }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ waitUntilCondition: vi.fn() }));

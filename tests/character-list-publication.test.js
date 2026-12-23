@@ -2,8 +2,8 @@ import { expect, vi, test } from 'vitest';
 import {
     createCharacterListPublication,
     createCharacterListEntities,
-} from '../app/lib/characters/character-list-publication.js';
-import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.js';
+} from '../app/lib/characters/character-list-publication.ts';
+import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.ts';
 
 function setup({
     storedPageSize = null,

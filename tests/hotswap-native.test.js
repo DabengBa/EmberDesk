@@ -2,11 +2,11 @@ import { afterEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
-import { createCharacterListEntities } from '../app/lib/characters/character-list-publication.js';
-import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.js';
+import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.ts';
+import { createCharacterListEntities } from '../app/lib/characters/character-list-publication.ts';
+import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.ts';
 import { installSharedHotswapPorts } from '../app/lib/characters/hotswap-ports.ts';
-import { buildHotswapAvatarList } from '../app/lib/characters/hotswap-operations.js';
+import { buildHotswapAvatarList } from '../app/lib/characters/hotswap-operations.ts';
 
 const portRestorers = [];
 afterEach(() => {

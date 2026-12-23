@@ -5,7 +5,7 @@ import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-contex
 import { eventSource, event_types } from '../../events.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { getCharacterPatchVersion } from '../version.ts';
-import { acknowledgeLegacyCharacterWrite } from '../character-lifecycle-service.js';
+import { acknowledgeLegacyCharacterWrite } from '../character-lifecycle-service.ts';
 
 export function duplicateCharacter(characterId: number): Promise<void> {
     const character = requireCharacterLifecycleShellContext().state.characters[characterId] ?? null;

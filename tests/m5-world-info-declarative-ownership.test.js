@@ -30,7 +30,7 @@ test('native World Info publishes ordered snapshots instead of mounting a second
     expect(readRepoFile('app/components/workspace/workspace-entry.ts')).toContain('clearWorldInfoProps: clearWorldInfoPanelProps');
     expect(script).toContain('const publishReactWorldInfoPanelSnapshot = createWorldInfoMountScheduler(async () => {');
     expect(script).toContain('await getWorldInfoReactPanelState();');
-    expect(readRepoFile('app/lib/characters/world-info-runtime.js')).not.toContain('function getWorldInfoReactCommands()');
+    expect(readRepoFile('app/lib/characters/world-info-runtime.ts')).not.toContain('function getWorldInfoReactCommands()');
     expect(script).toContain('publishWorldInfoPanelProps({');
     expect(script).toContain('commands: getWorldInfoReactCommands()');
     expect(script).not.toContain('mountWorkspacePanelHost({\n        kind: \'worldInfo\'');

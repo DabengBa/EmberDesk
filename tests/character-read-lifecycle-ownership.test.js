@@ -10,7 +10,7 @@ vi.doMock('../app/lib/notifications.ts', () => ({ default: { error: vi.fn(), war
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
-vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/characters/external-media-authorization.ts', () => ({
     captureCharacterAuthorizationClock: vi.fn(),
@@ -32,7 +32,7 @@ const {
     getCharacters,
     getOneCharacter,
     unshallowCharacter,
-} = await import('../app/lib/characters/character-lifecycle-service.js');
+} = await import('../app/lib/characters/character-lifecycle-service.ts');
 
 function installReadPorts({ onRead, refreshCharacters } = {}) {
     const records = shell.state.characters;
@@ -91,7 +91,7 @@ test('getCharacters delegates to the installed refresh port', async () => {
 });
 
 test('character read/refresh implementations live in the lifecycle owner', () => {
-    const lifecycleSource = read('app/lib/characters/character-lifecycle-context.js');
+    const lifecycleSource = read('app/lib/characters/character-lifecycle-context.ts');
     expect(lifecycleSource).toContain('installCharacterReadPorts');
     expect(lifecycleSource).toContain('export async function getOneCharacter(');
     expect(lifecycleSource).toContain('export function getCharacters(');

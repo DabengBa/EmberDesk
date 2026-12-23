@@ -13,11 +13,11 @@ function read(relativePath) {
 
 describe('character library React sole owner', () => {
     test('always enables the React character library owner without a product flag branch', () => {
-        const librarySource = read('app/lib/characters/library-runtime.js');
-        const navigationOwner = read('app/lib/characters/character-lifecycle-workspace.js');
+        const librarySource = read('app/lib/characters/library-runtime.ts');
+        const navigationOwner = read('app/lib/characters/character-lifecycle-workspace.ts');
         expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(\'characterLibrary\', true);');
         expect(librarySource).toContain('publishPanelProps: publishCharacterLibraryPanelProps');
-        expect(read('app/lib/characters/library-runtime-dom.js')).toContain('ports.publishPanelProps(');
+        expect(read('app/lib/characters/library-runtime-dom.ts')).toContain('ports.publishPanelProps(');
     });
 
     test('renders React-owned character rows instead of LegacyElementHost list rows', () => {

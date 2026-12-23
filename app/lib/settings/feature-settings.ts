@@ -12,7 +12,7 @@ import { getRequestHeaders } from '../request-context.ts';
 import { deleteValueByPath, setValueByPath } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
 import { getCharacterPatchVersion } from '../characters/version.ts';
-import { acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
+import { acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.ts';
 import type { RegexScriptData } from '../characters/char-data.ts';
 import type { ToolBinding } from '../tool-bindings-core.ts';
 

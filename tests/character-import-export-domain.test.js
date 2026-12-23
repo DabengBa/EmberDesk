@@ -1,21 +1,22 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 
 
 function loadNamedFunctions(relPath, names, extraContext = {}) {
-    const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL(relPath, import.meta.url), 'utf8'), { mode: 'strip' });
     const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null }, ...extraContext };
     return runInNewContext(`${source.replace(/^import .*$/gm, '').replace(/^export /gm, '')}; ({ ${names.join(', ')} })`, context);
 }
 
 function loadModule(relPath, factoryName, extraContext = {}) {
-    const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL(relPath, import.meta.url), 'utf8'), { mode: 'strip' });
     const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null, createElement: () => ({ style: {} }), appendChild: () => {}, body: {}, querySelectorAll: () => [], activeElement: null }, ...extraContext };
     if (factoryName === 'createCharacterImportExportOperations') {
         const base = '../app/lib/characters/';
-        for (const [file, name] of [['character-import-request.js', 'createCharacterImportRequestOperations'], ['character-import-tags.js', 'createCharacterImportTagOperations'], ['character-import-core.js', 'createCharacterImportOperation'], ['character-import-flows.js', 'createCharacterImportFlowOperations']]) {
+        for (const [file, name] of [['character-import-request.ts', 'createCharacterImportRequestOperations'], ['character-import-tags.ts', 'createCharacterImportTagOperations'], ['character-import-core.ts', 'createCharacterImportOperation'], ['character-import-flows.ts', 'createCharacterImportFlowOperations']]) {
             Object.assign(context, loadNamedFunctions(base + file, [name], context));
         }
     }
@@ -58,7 +59,7 @@ function makeImportExportPorts(extra = {}) {
 
 test('import-export operations import files, unify follow-up, and select the last import', async () => {
     const toastr = makeToastr();
-    const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
+    const ops = loadModule('../app/lib/characters/import-export.ts', 'createCharacterImportExportOperations', makeImportExportPorts({
         toastr,
         fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
@@ -72,7 +73,7 @@ test('import-export operations import files, unify follow-up, and select the las
 test('external character import dispatches through the installed character owner', async () => {
     const utilsSource = read('../app/lib/utils/utils.ts');
     const install = await import('../app/lib/characters/external-import.ts');
-    const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
+    const ops = loadModule('../app/lib/characters/import-export.ts', 'createCharacterImportExportOperations', makeImportExportPorts({
         fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
     const processDroppedFiles = vi.fn(async () => ['Seraphina.png']);
@@ -103,7 +104,7 @@ test('character export uses the currently selected avatar and preserves the pres
     const exportCharacter = vi.fn(async () => true);
     const closeCharacterExportPopup = vi.fn();
     const createOrEditCharacter = vi.fn(async () => true);
-    const runExport = loadModule('../app/lib/characters/card-operations.js', 'createCharacterExportCommand', {
+    const runExport = loadModule('../app/lib/characters/card-operations.ts', 'createCharacterExportCommand', {
         toastr,
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
         closeCharacterExportPopup,
@@ -129,7 +130,7 @@ test('replacement picker cancellation clears its captured target before any late
     const listeners = {};
     const input = { addEventListener: (name, callback) => { listeners[name] = callback; }, click: vi.fn() };
     const replaceCharacterCard = vi.fn();
-    const ops = loadModule('../app/lib/characters/card-operations.js', 'createCharacterCardOperations', {
+    const ops = loadModule('../app/lib/characters/card-operations.ts', 'createCharacterCardOperations', {
         document: { getElementById: () => input },
         t: (parts, ...values) => String.raw({ raw: parts }, ...values), escapeHtml: value => value,
         POPUP_RESULT: { CUSTOM1: 6, CUSTOM2: 7 }, Popup: { show: { confirm: async () => 7 } },
@@ -148,7 +149,7 @@ test('replacement picker cancellation clears its captured target before any late
 });
 
 test('React and native character controls share the character file owner', () => {
-    const lifecycle = read('../app/lib/characters/character-lifecycle-files.js');
+    const lifecycle = read('../app/lib/characters/character-lifecycle-files.ts');
     const startup = read('../app/lib/workspace-startup-orchestrator.ts');
     const entry = read('../app/components/workspace/workspace-entry.ts');
     expect(lifecycle).toContain('const imports = createCharacterImportExportOperations({');
@@ -158,12 +159,12 @@ test('React and native character controls share the character file owner', () =>
     expect(startup).toContain('const characterFiles = installCharacterFileOperations(');
     expect(startup).toContain('...getCharacterPreparationCommands()');
     expect(entry).toContain('const { importSelectedCharacterFiles, replaceCharacterFromFile } = characterFiles;');
-    const authoringSource = read('../app/lib/characters/authoring-runtime.js');
-    const authoringBridge = read('../app/lib/characters/authoring-runtime.js');
-    const fileSource = read('../app/lib/characters/card-operations.js');
-    const librarySource = read('../app/lib/characters/library-runtime.js');
-    const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.js');
-    const worldInfoSource = read('../app/lib/characters/world-info-runtime.js');
+    const authoringSource = read('../app/lib/characters/authoring-runtime.ts');
+    const authoringBridge = read('../app/lib/characters/authoring-runtime.ts');
+    const fileSource = read('../app/lib/characters/card-operations.ts');
+    const librarySource = read('../app/lib/characters/library-runtime.ts');
+    const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.ts');
+    const worldInfoSource = read('../app/lib/characters/world-info-runtime.ts');
     expect(authoringSource).toContain('createAuthoringCharacterOperations({');
     expect(fileSource).toContain('export function createCharacterCardOperations(');
     for (const marker of [
@@ -186,5 +187,5 @@ test('React and native character controls share the character file owner', () =>
 test('workspace startup supplies the export command from the character owner', () => {
     expect(read('../app/components/workspace/workspace-entry.ts')).toContain('exportCharacter: characterExport');
     expect(read('../app/lib/workspace-startup-orchestrator.ts')).toContain('createCharacterExportCommand({');
-    expect(read('../app/lib/characters/card-operations.js')).toContain('runCharacterExportCommand');
+    expect(read('../app/lib/characters/card-operations.ts')).toContain('runCharacterExportCommand');
 });

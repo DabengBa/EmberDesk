@@ -1,6 +1,6 @@
 import toastr from '../notifications.ts';
 import { getRequestHeaders, state, publishChatEvent, compressRequest, equalsIgnoreCaseAndAccents, getCurrentChatId, t } from './chat-ops-shell.ts';
-import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
+import { createOrEditCharacter } from '../characters/character-lifecycle-service.ts';
 import { renameComposerDraftContext } from '../../stores/composer-store.ts';
 import { reloadCurrentChat } from './chat-ops-service.ts';
 import { chatSessionVersion, chatVersions, chatSaveKey } from './chat-ops-session.ts';

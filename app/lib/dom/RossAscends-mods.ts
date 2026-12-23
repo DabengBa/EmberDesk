@@ -24,7 +24,7 @@ import {
 import { power_user } from '../settings/power-user.ts';
 import { debounce, getStringHash, isValidUrl } from '../utils/utils.ts';
 import { Popup } from '../dialogs/popup.ts';
-import { selectCharacterById } from '../characters/character-lifecycle-service.js';
+import { selectCharacterById } from '../characters/character-lifecycle-service.ts';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.ts';
 import { getHotkeyManager } from '@tanstack/react-hotkeys';
 import { processWorkspaceHotkeys } from './RossAscends-hotkeys.ts';

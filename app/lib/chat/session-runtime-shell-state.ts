@@ -1,7 +1,7 @@
 import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
 import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
 import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../characters/workspace-characters.ts';
-import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
+import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.ts';
 import { power_user, applyStylePins } from '../settings/power-user.ts';
 import {
     delay,
@@ -31,7 +31,7 @@ import {
 import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest } from '../generation/request-compression.js';
-import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.ts';
 import { openCharacterChatLegacy } from './chat-ops-service.ts';
 import {
     mainChatVisibleStartIndices,
@@ -51,7 +51,7 @@ import {
 } from '../../components/main-chat/main-chat-runtime.ts';
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.ts';
-import { select_rm_characters } from '../characters/library-runtime.js';
+import { select_rm_characters } from '../characters/library-runtime.ts';
 import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
 import { getLastMessageId } from '../macros/legacy-macros.js';
 import { humanizedDateTime } from '../dom/RossAscends-mods.ts';
@@ -88,7 +88,7 @@ function createShellState(ports: ChatOpsShellStatePortsInput) {
     return {
         set chat_metadata(value: typeof chat_metadata) { setChatMetadata(value); },
         set extension_prompts(value: Record<string, unknown>) { setExtensionPrompts(value); },
-        set selected_button(value: unknown) { writeSelectedButton(value); },
+        set selected_button(value: unknown) { writeSelectedButton(String(value ?? '')); },
         set this_edit_mes_id(value: Parameters<typeof setEditedMessageId>[0]) { setEditedMessageId(value); },
         get characters() { return characters; },
         get chat() { return chat; },

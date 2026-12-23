@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createCharacterCompatibilityBindings } from '../app/lib/characters/authoring-ops.js';
+import { createCharacterCompatibilityBindings } from '../app/lib/characters/authoring-ops.ts';
 
 test('drop delegates URL only for empty files and retains the same files array', async () => {
     let drop;

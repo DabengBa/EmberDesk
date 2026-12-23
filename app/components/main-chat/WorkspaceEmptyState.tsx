@@ -78,12 +78,12 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
     const recentChats = recentChatsQuery.data ?? [];
 
     const handleChooseCharacter = () => {
-        void import('../../lib/characters/character-lifecycle-service.js')
+        void import('../../lib/characters/character-lifecycle-service.ts')
             .then(mod => mod.openWorkspaceShellCharacterLibrary());
     };
 
     const handleNewCharacter = () => {
-        void import('../../lib/characters/character-lifecycle-service.js')
+        void import('../../lib/characters/character-lifecycle-service.ts')
             .then(mod => mod.openWorkspaceShellCharacterAuthoring());
     };
 

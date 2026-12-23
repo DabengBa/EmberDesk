@@ -12,7 +12,7 @@ const shell = {
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
 vi.doMock('../app/lib/constants.ts', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
-vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.ts', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/chat/messages/message-service.ts', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
 vi.doMock('../app/lib/characters/delete-preflight.ts', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
 vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));

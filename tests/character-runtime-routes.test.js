@@ -273,9 +273,9 @@ function expectNoCharacterReadEnvelope(payload) {
 vi.setConfig({ testTimeout: 20000 });
 
 test('frontend getCharacters refresh owner uses /api/characters/all to preserve eager payload mode', () => {
-    const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js'), 'utf8');
+    const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.ts'), 'utf8');
     const listSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'list-state.ts'), 'utf8');
-    const querySource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'character-queries.js'), 'utf8');
+    const querySource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'character-queries.ts'), 'utf8');
     const fetchAllCharactersDataOnlyStart = querySource.indexOf('async function fetchAllCharactersDataOnly()');
 
     expect(fetchAllCharactersDataOnlyStart).toBeGreaterThanOrEqual(0);
@@ -285,7 +285,7 @@ test('frontend getCharacters refresh owner uses /api/characters/all to preserve 
     expect(fetchAllCharactersDataOnlyBody).toContain('post(\'/api/characters/all\'');
     expect(fetchAllCharactersDataOnlyBody).not.toContain('post(\'/api/characters/list\'');
     expect(scriptSource).toContain('fetchSnapshot: fetchAllCharactersDataOnly');
-    expect(scriptSource).toContain('refreshCharacters: (...args) => characterListLifecycle.refresh(...args)');
+    expect(scriptSource).toMatch(/refreshCharacters:\s*\(\.\.\.args(?::\s*any\[\])?\)\s*=>\s*characterListLifecycle\.refresh\(\.\.\.args\)/);
     expect(listSource).toContain('await deps.fetchSnapshot()');
 });
 

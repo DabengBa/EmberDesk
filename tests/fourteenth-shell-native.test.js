@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import * as authoring from '../app/lib/characters/authoring-ops.js';
+import * as authoring from '../app/lib/characters/authoring-ops.ts';
 
 test('shell handler source has no jQuery or synthetic-event trust substitution', () => {
     const effects = readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.ts', import.meta.url), 'utf8');

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { stripTypeScriptTypes } from 'node:module';
 
 import { ZipArchive } from 'archiver';
 import express from 'express';
@@ -213,10 +214,11 @@ async function callCardImport(directories, uploadName) {
 
 function sliceImportCharacterOps(context) {
     const operations = ['character-import-tags', 'character-import-request', 'character-import-core', 'character-import-flows']
-        .map(name => fs.readFileSync(path.join(repoRoot, 'app/lib/characters', name + '.js'), 'utf8'))
+        .map(name => stripTypeScriptTypes(fs.readFileSync(path.join(repoRoot, 'app/lib/characters', name + '.ts'), 'utf8'), { mode: 'strip' }))
         .join('\n').replace(/^import .*;$/gm, '').replace(/^export /gm, '');
-    const source = fs.readFileSync(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
-    const start = source.indexOf('export function createCharacterImportExportOperations(ports)');
+    const source = stripTypeScriptTypes(fs.readFileSync(path.join(repoRoot, 'app/lib/characters/import-export.ts'), 'utf8'), { mode: 'strip' });
+    const start = source.indexOf('export function createCharacterImportExportOperations(');
+    if (start < 0) throw new Error('createCharacterImportExportOperations not found');
     const end = source.length;
     const create = runInNewContext(`${operations};(${source.slice(start, end).replace(/^export /, '').replace(/\n$/, '')})`, context);
     return create({

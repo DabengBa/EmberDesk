@@ -13,7 +13,7 @@ test('World Info drawer/holder geometry lives in StyleX and keeps native ownersh
     expect(panel).toContain('stylex.props(worldInfoDrawerGeometryStyles.holder, dragDropStyles.target)');
     expect(panel).toMatch(/<div id="wi-holder" .*className=\{`margin5 wi-workbench /);
 
-    const owner = readRepoFile('app/lib/characters/world-info-owner.js');
+    const owner = readRepoFile('app/lib/characters/world-info-owner.ts');
     expect(worldInfo).toContain('hideLegacyWorkbench(true)');
     expect(owner).toContain('workbench.classList.toggle(\'wi-workbench-react-owned\', hidden)');
     expect(owner).toContain('workbench.dataset.worldInfoVisibleOwner = hidden ? \'react\' : \'legacy\'');

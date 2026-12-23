@@ -1,7 +1,7 @@
 import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from './workspace-startup-profile.ts';
-import { deleteCharacter, openWorkspaceShellCharacterLibrary } from './characters/character-lifecycle-service.js';
+import { deleteCharacter, openWorkspaceShellCharacterLibrary } from './characters/character-lifecycle-service.ts';
 import { getPastCharacterChats } from './chat/chat-ops-service.ts';
-import { printCharacters, resetCharacterLibraryPanelForPerf, measureCharacterSearchForPerf } from './characters/library-runtime.js';
+import { printCharacters, resetCharacterLibraryPanelForPerf, measureCharacterSearchForPerf } from './characters/library-runtime.ts';
 
 interface EmberDeskPerfTrace {
     metrics: Record<string, number>;

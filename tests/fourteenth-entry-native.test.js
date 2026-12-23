@@ -4,15 +4,15 @@ import { readFileSync, readFileSync as fsRead } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCharacterAuthoringMirror, createCharacterSaveScheduler } from '../app/lib/characters/authoring-ops.js';
+import { createCharacterAuthoringMirror, createCharacterSaveScheduler } from '../app/lib/characters/authoring-ops.ts';
 import { createGenerationControls } from '../app/lib/generation/shared-state.ts';
 import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.ts';
-import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.js';
+import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.ts';
 import { createHistoryPanelRuntime, createPastChatsPresenter } from '../app/lib/chat/history-ops.ts';
 import { createDialogueController, createLegacyDialogueRuntime } from '../app/lib/dialogue-service.ts';
 import { createChatViewCommands } from '../app/lib/chat/view-commands.ts';
-import { createCharacterImportExportOperations } from '../app/lib/characters/import-export.js';
-import { createCharacterLibrarySearchPerf } from '../app/lib/characters/library-search-perf.js';
+import { createCharacterImportExportOperations } from '../app/lib/characters/import-export.ts';
+import { createCharacterLibrarySearchPerf } from '../app/lib/characters/library-search-perf.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function probe(expression) {
@@ -26,9 +26,9 @@ function probe(expression) {
 const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
 const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.ts', import.meta.url), 'utf8');
 const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.ts', import.meta.url), 'utf8');
-const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+const authoringBridgeSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.ts', import.meta.url), 'utf8');
-const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+const authoringRuntimeSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 
 test('authoring mirror emits a bubbling native input while suppressing edit saves', () => {
@@ -267,8 +267,8 @@ test('authoring mode and generation progress use native state', () => {
 });
 
 test('settings override popup keeps draft edits until affirmative confirmation', async () => {
-    const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops.js'), 'utf8');
-    const start = moduleSource.indexOf('export function createAuthoringCharacterOperations(ports)');
+    const moduleSource = stripTypeScriptTypes(fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops.ts'), 'utf8'), { mode: 'strip' });
+    const start = moduleSource.indexOf('export function createAuthoringCharacterOperations(ports');
     const end = moduleSource.length;
     const fields = { '.chat_scenario': {}, '.chat_system_prompt': {}, '.remove_scenario_override': {} };
     for (const field of Object.values(fields)) field.addEventListener = (type, handler) => { field[type] = handler; };
@@ -282,8 +282,8 @@ test('settings override popup keeps draft edits until affirmative confirmation',
         expect(metadata.scenario).toBe('old');
         return 0;
     });
-    const avatarListSource = fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops-avatar-list.js'), 'utf8');
-    const createCharacterAvatarListRenderer = new Function('document', `return ${avatarListSource.replace(/^export /, '').replace(/;\s*$/, '')}`)({ createElement: () => wrapper });
+    const avatarListSource = stripTypeScriptTypes(fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops-avatar-list.ts'), 'utf8'), { mode: 'strip' });
+    const createCharacterAvatarListRenderer = new Function('document', `${avatarListSource.replace(/^export /gm, '')}; return createCharacterAvatarListRenderer;`)({ createElement: () => wrapper });
     const create = new Function('document', 'createCharacterAvatarListRenderer', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ createElement: () => wrapper }, () => createCharacterAvatarListRenderer({ document: { createElement: () => wrapper }, default_avatar: '', getThumbnailUrl: () => '', INTERACTABLE_CONTROL_CLASS: '' }));
     const run = create({
         toastr: { warn: vi.fn() },
@@ -325,7 +325,7 @@ test('debounced save invokes createOrEditCharacter', () => {
 });
 
 test('performance search uses visible native input and clears busy state', async () => {
-    const librarySearchPerfSource = readFileSync(new URL('../app/lib/characters/library-search-perf.js', import.meta.url), 'utf8');
+    const librarySearchPerfSource = readFileSync(new URL('../app/lib/characters/library-search-perf.ts', import.meta.url), 'utf8');
     const start = librarySearchPerfSource.indexOf('async function measureCharacterSearchForPerf(');
     let braceDepth = 0;
     let end = -1;
@@ -473,8 +473,8 @@ test('closing a chat clears the direct character heading and emits chat change',
 });
 
 test('character import normalizes the native file type and sends matching multipart field', async () => {
-    const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
-    const start = moduleSource.indexOf('export function createCharacterImportExportOperations(ports)');
+    const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/import-export.ts'), 'utf8');
+    const start = moduleSource.indexOf('export function createCharacterImportExportOperations(ports');
     const input = { value: '' };
     const fields = [];
     class FormData { append(...args) { fields.push(args); } }

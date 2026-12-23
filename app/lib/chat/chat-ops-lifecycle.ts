@@ -1,7 +1,7 @@
 import toastr from '../notifications.ts';
 import { debounce_timeout } from '../constants.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, getCurrentChatId, humanizedDateTime, select_rm_characters, setActiveCharacter, setCharacterId, setCharacterName, t, waitUntilCondition } from './chat-ops-shell.ts';
-import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
+import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.ts';
 import { getCharacterPatchVersion } from '../characters/version.ts';
 import { runDeleteCharacterClosePreflight } from '../characters/delete-preflight.ts';
 import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.ts';

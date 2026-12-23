@@ -1,4 +1,4 @@
-import { FILTER_TYPES, FILTER_STATES, DEFAULT_FILTER_STATE, isFilterState } from '../characters/filters.js';
+import { FILTER_TYPES, FILTER_STATES, DEFAULT_FILTER_STATE, isFilterState } from '../characters/filters.ts';
 import { accountStorage } from '../account-storage.ts';
 import { requireCharacterTagsShellContext } from './shell-context.ts';
 import {

@@ -5,7 +5,7 @@ import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
 import * as chatDomain from './index.ts';
 import { createChatPublicationAccessors } from './index.ts';
 import { chatHistoryOperations, pastChatsPresenter, displayPastChats } from './history-runtime.ts';
-import { charactersOwner, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
+import { charactersOwner, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.ts';
 import { humanizedDateTime, getMessageTimeStamp } from '../dom/RossAscends-mods.ts';
 import { applyResetChatState } from './runtime/chat-state-reset.ts';
 import { createChatImportOperation } from './runtime/chat-import-protocol.ts';
@@ -26,7 +26,7 @@ import { buildGreetingOptions } from './greetings.ts';
 import { SAFETY_CHAT, sendSystemMessage, system_message_types } from './messages/system-messages.ts';
 import { event_types, eventSource } from '../events.ts';
 import { configureWorkspaceChatRecovery } from './runtime/chat-recovery-coordinator.ts';
-import { getCharacters, select_selected_character } from '../characters/character-lifecycle-service.js';
+import { getCharacters, select_selected_character } from '../characters/character-lifecycle-service.ts';
 import { addOneMessage } from './messages/message-service.ts';
 import {
     clearChat,
@@ -48,7 +48,7 @@ import {
     mainChatMessageUiState,
 } from '../../components/main-chat/main-chat-runtime.ts';
 import { workspaceGeneration, removeMacros } from '../generation/runtime.js';
-import { saveCharacterDebounced } from '../characters/authoring-runtime.js';
+import { saveCharacterDebounced } from '../characters/authoring-runtime.ts';
 
 interface CharacterChatRecord {
     file_name: string;

@@ -137,7 +137,7 @@ const settings = await import('../../lib/settings/runtime.ts');
 settings.installSettingsDrawer();
 const perf = await import('../../lib/workspace-perf-hooks.ts');
 perf.installWorkspacePerfHooks();
-const worldInfo = await import('../../lib/characters/world-info-runtime.js');
+const worldInfo = await import('../../lib/characters/world-info-runtime.ts');
 worldInfo.installWorldInfoRuntime();
 const generation = await import('../../lib/generation/runtime.js');
 generation.installGenerationContext();
@@ -145,14 +145,14 @@ const history = await import('../../lib/chat/history-runtime.ts');
 history.installHistoryCommands();
 const chat = await import('../../lib/chat/session-runtime.ts');
 chat.installChatSessionRuntime();
-const library = await import('../../lib/characters/library-runtime.js');
+const library = await import('../../lib/characters/library-runtime.ts');
 library.installCharacterTags();
-const character = await import('../../lib/characters/lifecycle-ports.js');
+const character = await import('../../lib/characters/lifecycle-ports.ts');
 character.installCharacterLifecycle();
 const mainChat = await import('../main-chat/main-chat-runtime.ts');
 mainChat.installMessageRuntime();
 mainChat.installMainChatPresentation();
-const authoring = await import('../../lib/characters/authoring-runtime.js');
+const authoring = await import('../../lib/characters/authoring-runtime.ts');
 authoring.installCharacterAuthoringEvents();
 perf.markWorkspaceDomainStartup();
 const notifications = await import('../../lib/workspace-toast-lifecycle.ts');
@@ -172,7 +172,7 @@ history.installChatHistoryRuntime();
 const routes = await import('../../lib/workspace-route-owners.ts');
 routes.installWorkspaceRoutes();
 const { deleteMessagesFrom } = await import('../../lib/chat/chat-ops-service.ts');
-const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import('../../lib/characters/character-lifecycle-service.js');
+const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import('../../lib/characters/character-lifecycle-service.ts');
 await installFrontendFrameRuntime();
 const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../lib/workspace-startup-orchestrator');
 const { stopStreamingOnWorkspaceUnload } = await import('../../lib/generation/shared-state');
@@ -278,8 +278,8 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
                             onNavigate: runCharacterNavigation,
                             onFieldInput: handleInput,
                             onToggleFavorite: toggleCharacterFormFavorite,
-                            importSelectedCharacterFiles,
-                            replaceCharacterFromFile,
+                            importSelectedCharacterFiles: async (files: File[]) => { await importSelectedCharacterFiles(files); },
+                            replaceCharacterFromFile: async (file?: File) => { await replaceCharacterFromFile(file); },
                             onExport: getCharacterExportPopup().toggleCharacterExportPopup,
                         },
                         exportCharacter: characterExport,
