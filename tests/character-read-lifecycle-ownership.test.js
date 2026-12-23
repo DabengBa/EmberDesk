@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));

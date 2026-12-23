@@ -1,7 +1,7 @@
 import { t, translate } from '../i18n/runtime.ts';
 import { delay, escapeHtml, isValidUrl, equalsIgnoreCaseAndAccents, debounce } from './index.ts';
 import { getRequestHeaders } from '../request-context.ts';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { applyFontIconPickerPresentation } from '../dom/font-icon-picker-presentation.ts';
 import { this_chid, characters, getTagsList, importWorldInfo } from '../characters/workspace-characters.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.ts';

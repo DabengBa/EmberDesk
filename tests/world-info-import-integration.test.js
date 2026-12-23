@@ -5,7 +5,7 @@ const message = { setAttribute: vi.fn() };
 const toastNode = { querySelector: selector => ({ '.toast-message': message, '.toast-title': {}, '.toast-progress': { style: {} }, '.world-info-batch-cancel': button })[selector] };
 const toast = [toastNode];
 const notify = { info: vi.fn(() => toast), clear: vi.fn(), warning: vi.fn(), success: vi.fn(), error: vi.fn() };
-vi.doMock('../app/lib/notifications.js', () => ({ default: notify, setNotificationHtml: vi.fn() }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: notify, setNotificationHtml: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
 

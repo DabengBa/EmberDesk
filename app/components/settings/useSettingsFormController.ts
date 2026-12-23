@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { translate } from '../../lib/i18n/index.ts';
-import { buildSettingsFormDefaults, defaultSettingsFormValues } from '@/lib/settings-helpers.js';
+import { buildSettingsFormDefaults, defaultSettingsFormValues } from '@/lib/settings-helpers.ts';
 import { getSchemaErrorMessage } from './SettingsSurfaceHelpers';
 import { SettingsRevisionConflictError } from './settings-surface-errors';
 import { settingsSchema, toSettingsFormValidator } from './settings-surface-schema';

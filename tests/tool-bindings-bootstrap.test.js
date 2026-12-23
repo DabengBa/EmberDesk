@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 const settings = { tool_bindings: [] };
 const tools = [];

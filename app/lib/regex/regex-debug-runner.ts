@@ -1,25 +1,49 @@
 // Turns debug groups into rendered transformation steps. Panel-facing only.
 import { escapeHtml } from '../utils/string.ts';
-import { messageFormatting } from './shell-context.js';
-import { executeRegexScriptForDebugging } from './regex-debug-executor.js';
+import { messageFormatting } from './shell-context.ts';
+import { executeRegexScriptForDebugging } from './regex-debug-executor.ts';
+
+export interface RegexDebugGroup {
+    key: string;
+    type?: number;
+    rules: Array<{ id: string; name: string; enabled?: boolean }>;
+}
+
+export interface RegexDebugRunOptions {
+    displayMode: 'replace' | 'highlight';
+    renderMode: 'text' | 'message';
+}
+
+export interface RegexDebugStep {
+    label: string;
+    html: string;
+    id: string;
+}
+
+export interface RegexDebugRunResult {
+    steps: RegexDebugStep[];
+    final: string;
+    finalHtml: string;
+}
 
 /**
  * Executes enabled rules across the given groups in order and reports each
  * transformation step plus the final output.
- * @param {{key:string,type?:number,rules:{id:string,name:string,enabled?:boolean}[]}[]} groups Debug groups
- * @param {string} input Test input
- * @param {{displayMode:'replace'|'highlight',renderMode:'text'|'message'}} options Display options
- * @param {{getScriptsByType:Function}} deps Live script lookup
- * @returns {{steps:{label:string,html:string,id:string}[],final:string,finalHtml:string}}
  */
-export function runForDebug(groups, input, { displayMode, renderMode }, { getScriptsByType }) {
+export function runForDebug(
+    groups: RegexDebugGroup[],
+    input: string,
+    { displayMode, renderMode }: RegexDebugRunOptions,
+    { getScriptsByType }: { getScriptsByType: (type: number) => any[] },
+): RegexDebugRunResult {
     let textForNextStep = input;
     let totalCaptured = 0;
     let totalAdded = 0;
     let totalRemoved = 0;
-    const steps = [];
+    const steps: RegexDebugStep[] = [];
 
     for (const group of groups) {
+        if (group.type === undefined) continue;
         const live = getScriptsByType(group.type);
         for (const rule of group.rules) {
             const script = live.find(entry => entry.id === rule.id);

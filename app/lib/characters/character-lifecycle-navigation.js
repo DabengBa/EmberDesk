@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../workspace-session-scope.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import {

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setConfigFilePath } from '../src/util.ts';
-import { rebaseChatCompletionSettings } from '../app/lib/settings-helpers.js';
+import { rebaseChatCompletionSettings } from '../app/lib/settings-helpers.ts';
 
 function readSettingsSurface(root) {
     return [
@@ -147,7 +147,7 @@ describe('settings React route flag', () => {
         const settingsStylePartsSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part1.ts'), 'utf8') + fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part2.ts'), 'utf8');
         const publicStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'workspace-effects.css'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
 
         expect(routeSource).not.toContain('waifuMode');
         expect(helperModule.settingsFormFieldPaths.some(path => path.startsWith('userInterface.'))).toBe(false);
@@ -511,7 +511,7 @@ describe('settings React route flag', () => {
 
     test('keeps generation-default fields out of the React surface while provider field bindings stay intact', async () => {
         const routeSource = readSettingsSurface(repoRoot);
-        const helperModule = await import('../app/lib/settings-helpers.js');
+        const helperModule = await import('../app/lib/settings-helpers.ts');
         const panelSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'ai-config', 'AiConfigPanel.tsx'), 'utf8');
 
         expect(routeSource).not.toContain('name="general.');
@@ -536,7 +536,7 @@ describe('settings React route flag', () => {
     });
 
     test('sends React settings saves through the injected runtime command port', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const routeSource = readSettingsSurface(repoRoot);
         const savedSettings = [];
         const runtime = {
@@ -561,7 +561,7 @@ describe('settings React route flag', () => {
     });
 
     test('coerces string numeric enums into form numbers for lossless save validation', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const defaults = helperModule.buildSettingsFormDefaults({
             power_user: {
                 chat_display: '2',
@@ -573,7 +573,7 @@ describe('settings React route flag', () => {
     });
 
     test('owner inventory covers drawer fields with lossless single-field save round-trip', async () => {
-        const helperModule = await import('../app/lib/settings-helpers.js');
+        const helperModule = await import('../app/lib/settings-helpers.ts');
 
         // No legacy-owned settings drawers remain: the user-settings-block
         // Frontend Frames fields merged into the providers tab as bound fields.
@@ -709,7 +709,7 @@ describe('settings React route flag', () => {
     });
 
     test('downgrades legacy Vertex AI source to OpenAI and keeps advanced reasoning effort values saveable', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const parsed = helperModule.parseSettingsPayload({
             settings: JSON.stringify({
                 untouched: { keep: true },
@@ -734,7 +734,7 @@ describe('settings React route flag', () => {
     });
 
     test('normalizes retired Claude source to OpenAI and preserves legacy keys', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const parsed = helperModule.parseSettingsPayload({
             settings: JSON.stringify({
                 untouched: { keep: true },
@@ -755,7 +755,7 @@ describe('settings React route flag', () => {
     });
 
     test('saves only changed fields from a minimal settings document', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const fixture = {
             untouched: { keep: true },
         };
@@ -778,7 +778,7 @@ describe('settings React route flag', () => {
 
 
     test('retired instruct and context template keys are stripped on settings save', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const routeSource = readSettingsSurface(repoRoot);
         expect(routeSource).toContain('settings-workspace-link');
         expect(routeSource).toContain('emberdesk-settings-saved-at');
@@ -815,7 +815,7 @@ describe('settings React route flag', () => {
     });
 
     test('stale frame streaming and blob preferences never survive a settings save', async () => {
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const fixture = {
             power_user: {
                 frontend_frames: {
@@ -845,7 +845,7 @@ describe('settings React route flag', () => {
 
     test('keeps secrets out of settings JSON and retires the connection-profile picker', async () => {
         const routeSource = readSettingsSurface(repoRoot);
-        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.ts'));
         const secretHelpers = (vi.resetModules(), await import('../app/lib/generation/provider-secret-field-state.js'));
 
         expect(routeSource).not.toContain('vertexai_service_account_json');
@@ -900,7 +900,7 @@ describe('settings React route flag', () => {
 
     test('settings surface hosts merged Frontend Frames fields with no drawer links left', () => {
         const routeSource = readSettingsSurface(repoRoot);
-        const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings-helpers.js'), 'utf8');
+        const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings-helpers.ts'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime-port.ts'), 'utf8');
         const providerSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'react-runtime-provider.ts'), 'utf8');

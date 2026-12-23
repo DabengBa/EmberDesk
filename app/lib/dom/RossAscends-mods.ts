@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { DOMPurify } from '../shared-libs.ts';
 import { eventSource, event_types } from '../events.ts';
 import { getTokenCountAsync } from '../tokenizers/index.ts';

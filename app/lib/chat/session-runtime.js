@@ -1,5 +1,5 @@
 import { substituteParams, name1 } from '../generation/prompt-runtime.js';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { characters, this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
 import * as chatDomain from './index.js';
@@ -11,7 +11,7 @@ import { applyResetChatState } from './runtime/chat-state-reset.js';
 import { createChatImportOperation } from './runtime/chat-import-protocol.js';
 import { sortMoments, timestampToMoment, uuidv4 } from '../utils/index.ts';
 import { systemUserName } from '../constants.ts';
-import { getRegexedString, regex_placement } from '../regex/engine.js';
+import { getRegexedString, regex_placement } from '../regex/engine.ts';
 import { t } from '../i18n/runtime.ts';
 import { populateFileAttachment } from './runtime/chats.js';
 import { preserveNeutralChat, restoreNeutralChat } from './neutral-state.ts';

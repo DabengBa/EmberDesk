@@ -1,4 +1,4 @@
-import notificationOwner from '../notifications.js';
+import notificationOwner from '../notifications.ts';
 import { world_info, world_names } from './world-info-state.js';
 import { updateWorldInfoLinks as runUpdateWorldInfoLinks } from './world-info-book-commands-links.js';
 import { moveWorldInfoEntry as runMoveWorldInfoEntry } from './world-info-book-commands-entries.js';

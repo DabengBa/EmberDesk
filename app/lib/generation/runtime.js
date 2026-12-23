@@ -18,7 +18,7 @@ import {
     buildRawGenerationPrompt,
     installGenerationCompatFacade,
 } from './facade.js';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { updateOptionsMenuState } from '../../components/options-menu/options-menu-state.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';

@@ -11,7 +11,7 @@ import { SettingsTabs } from '@/components/settings/SettingsTabs';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { readStoredUiLocale } from '../../lib/i18n/ui-locale.ts';
 import type { RuntimePort } from '@/lib/settings/runtime-port';
-import { parseSettingsPayload, providerSecretKeyBySource, settingsTabDefinitions } from '@/lib/settings-helpers.js';
+import { parseSettingsPayload, providerSecretKeyBySource, settingsTabDefinitions } from '@/lib/settings-helpers.ts';
 import { SAVE_STATUS_TIMEOUT_MS } from './settings-surface-constants';
 import { standaloneSettingsWriteOwner, useSettingsCsrfToken } from './SettingsSurfaceHelpers';
 import { useProviderSecretActions } from './useProviderSecretActions';

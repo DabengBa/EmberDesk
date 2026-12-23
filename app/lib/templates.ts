@@ -305,7 +305,7 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
 };
 
 function notifyTemplateError(): void {
-    void import('./notifications.js').then(({ default: toastr }) => {
+    void import('./notifications.ts').then(({ default: toastr }) => {
         toastr.error('Check the DevTools console for more information.', 'Error rendering template');
     }).catch(() => {});
 }

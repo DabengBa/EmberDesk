@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defaultSettingsFormValues } from '@/lib/settings-helpers.js';
+import { defaultSettingsFormValues } from '@/lib/settings-helpers.ts';
 
 // Zod `z.coerce.*` fields widen the StandardSchema `input` to `unknown`, which TS 7
 // strictly rejects against the form's number-typed default values. The runtime coercion

@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
-import { settingsCoverage, settingsTabDefinitions } from '@/lib/settings-helpers.js';
+import { settingsCoverage, settingsTabDefinitions } from '@/lib/settings-helpers.ts';
 
 type PayloadSummary = { label: string; value: string | number }[];
 const t = (key: string) => translate(key, null);

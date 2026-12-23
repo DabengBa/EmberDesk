@@ -215,7 +215,7 @@ describe('character list structure', () => {
         const hookSource = extractFunctionSource(read('app/lib/characters/library-search-perf.js'), 'measureCharacterSearchForPerf');
         const resetSource = extractFunctionSource(librarySource, 'resetCharacterLibraryPanelForPerf');
 
-        expect(read('app/lib/workspace-perf-hooks.js')).toMatch(/globalThis\.__emberDeskPerf = \{[\s\S]*measureCharacterSearchForPerf,[\s\S]*openCharacterLibraryForPerf: openWorkspaceShellCharacterLibrary,[\s\S]*resetCharacterLibraryPanelForPerf,[\s\S]*printCharacters,/);
+        expect(read('app/lib/workspace-perf-hooks.ts')).toMatch(/globalThis\.__emberDeskPerf = \{[\s\S]*measureCharacterSearchForPerf,[\s\S]*openCharacterLibraryForPerf: openWorkspaceShellCharacterLibrary,[\s\S]*resetCharacterLibraryPanelForPerf,[\s\S]*printCharacters,/);
         expect(hookSource).toContain('const timer = ports.timerFunctions.setTimeout(() => {');
         expect(hookSource).toContain('resolve(null);');
         expect(hookSource).toContain('pageLoaded: pageLoadedAt !== null');

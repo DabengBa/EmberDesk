@@ -1,5 +1,5 @@
 import { loadWorkspacePanelsModule } from '../workspace/panels-bridge.ts';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import {
     Popup,
     POPUP_TYPE,

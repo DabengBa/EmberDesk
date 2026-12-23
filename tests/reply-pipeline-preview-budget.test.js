@@ -12,7 +12,7 @@ vi.doMock('../app/lib/generation/shared-state.ts', async importOriginal => ({
     createGenerationCommandPlan: vi.fn(),
     createGenerationRequestEnvelope: vi.fn(),
 }));
-vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: {} }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));

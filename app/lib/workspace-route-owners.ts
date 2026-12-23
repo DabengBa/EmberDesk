@@ -5,23 +5,22 @@ import { selectCharacterById as selectCharacterInLifecycle } from './characters/
 import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.js';
 import { setActiveCharacter } from './settings/runtime.ts';
 
-export function installWorkspaceRoutes() {
+export function installWorkspaceRoutes(): void {
     installWorkspaceRouteDomainOwners({
         charactersOwner: {
             getCharacters: () => charactersOwner.getCharacters(),
             getCharacterId: () => this_chid,
-            setCharacterId: value => setCharacterId(value),
-            setActiveCharacter: entityOrKey => setActiveCharacter(entityOrKey),
+            setCharacterId: (value: any) => setCharacterId(value),
+            setActiveCharacter: (entityOrKey: unknown) => setActiveCharacter(entityOrKey),
         },
         chatStateOwner: {
-            getCurrentChatId: (cards, characterId) => getCurrentChatId(cards, characterId),
+            getCurrentChatId: () => getCurrentChatId(),
         },
         chatOperationsOwner: {
-            closeCurrentChat: (...args) => closeCurrentChatService(...args),
-            selectCharacterById: (...args) => selectCharacterInLifecycle(...args),
-            getPastCharacterChats: (...args) => getPastCharacterChats(...args),
-            openCharacterChat: (...args) => openCharacterChatLegacy(...args),
+            closeCurrentChat: () => closeCurrentChatService(),
+            selectCharacterById: (...args: any[]) => selectCharacterInLifecycle(...args),
+            getPastCharacterChats: (...args: any[]) => getPastCharacterChats(...args),
+            openCharacterChat: (...args: any[]) => openCharacterChatLegacy(...args),
         },
-
     });
 }

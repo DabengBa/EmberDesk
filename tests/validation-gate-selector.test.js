@@ -95,7 +95,7 @@ describe('validation gate selector', () => {
 
     test('maps high-risk touched paths to focused validation gates with local rule sources', () => {
         const result = selectValidationGates([
-            'app/lib/regex/engine.js',
+            'app/lib/regex/engine.ts',
             'src/endpoints/characters.ts',
             'src/canonical-sqlite-operator.ts',
             'src/command-line.ts',
@@ -159,7 +159,7 @@ describe('validation gate selector', () => {
 
     test('deduplicates overlapping surfaces without recommending bun test as a Jest replacement', () => {
         const commands = commandsFor([
-            'app/lib/regex/engine.js',
+            'app/lib/regex/engine.ts',
             'regex',
         ]);
 
@@ -242,7 +242,7 @@ describe('validation gate selector', () => {
     test('CLI accepts path arguments and prints advisory gates without mutating files', () => {
         const output = execFileSync('node', [
             path.join(repoRoot, 'scripts/validation-gate-selector.mjs'),
-            'app/lib/regex/engine.js',
+            'app/lib/regex/engine.ts',
             '.docs/db/pages/chat-workspace.md',
         ], {
             cwd: repoRoot,

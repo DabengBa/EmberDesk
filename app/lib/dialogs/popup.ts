@@ -1,5 +1,5 @@
 import type { PopupRuntime, PopupRuntimeFactory } from '../../components/local-dialogs/PopupRuntime.tsx';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { shouldSendOnEnter } from '../dom/RossAscends-mods.ts';
 import { translate } from '../i18n/runtime.ts';
 import { toastPositionClasses } from '../settings/power-user.ts';

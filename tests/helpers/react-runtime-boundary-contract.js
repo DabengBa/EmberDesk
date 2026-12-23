@@ -20,7 +20,7 @@ const NATIVE_DOMAIN_OWNERS = new Set([
     'app/lib/generation/runtime-shell-context.js',
     'app/lib/settings/react-runtime-provider.ts',
     'app/lib/settings/runtime.ts',
-    'app/lib/workspace-connectivity-runtime.js',
+    'app/lib/workspace-connectivity-runtime.ts',
     'app/lib/workspace-startup-orchestrator.ts',
     'app/lib/workspace-test-bridge.ts',
 ]);

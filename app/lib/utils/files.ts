@@ -253,7 +253,7 @@ export async function getSanitizedFilename(fileName: string): Promise<string> {
         const responseData = await result.json();
         return responseData.fileName;
     } catch (error) {
-        void import('../notifications.js').then(({ default: toastr }) => {
+        void import('../notifications.ts').then(({ default: toastr }) => {
             toastr.error(String(error), 'Could not sanitize fileName');
         }).catch(() => {});
         console.error('Could not sanitize fileName', error);

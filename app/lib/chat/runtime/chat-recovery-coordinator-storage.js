@@ -1,5 +1,5 @@
 import { createIndexedDbKvStore } from '../../indexeddb-kv.ts';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { getCurrentUserHandle } from '../../user.ts';
 import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '../../chat-recovery-drafts.ts';

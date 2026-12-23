@@ -1,5 +1,5 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.js';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { getCurrentChatId, name2 } from '../../characters/workspace-characters.ts';

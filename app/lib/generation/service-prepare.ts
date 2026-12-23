@@ -1,5 +1,5 @@
 import type { GenerationState } from './service';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { t } from '../i18n/runtime.ts';
 import { getComposerSnapshot, clearComposerValue } from '../../stores/composer-store';
 import { resolvePipelineModel, resolvePreviewPipelineModel } from './pipeline/reply-pipeline.js';

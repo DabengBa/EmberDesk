@@ -100,7 +100,7 @@ import {
     select_rm_characters,
     removeCharacterFromUI,
 } from './library-runtime.js';
-import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
+import { markPerfInteractionMetric } from '../workspace-perf-hooks.ts';
 import {
     neutralCharacterName,
     reloadCurrentChat,

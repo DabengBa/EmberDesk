@@ -2,7 +2,7 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const emit = vi.fn(async () => {});
 const event_types = { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' };

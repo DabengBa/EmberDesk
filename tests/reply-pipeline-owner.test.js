@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const worldInfo = vi.fn(() => { throw new Error('WI must not be re-evaluated'); });
 const attempts = vi.fn(async () => undefined);

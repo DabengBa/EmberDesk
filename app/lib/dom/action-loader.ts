@@ -4,7 +4,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { actionLoaderStyles } from '@/styles/action-loader.styles';
 
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { t } from '../i18n/runtime.ts';
 import { stopGeneration } from '../generation/facade.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.ts';

@@ -3,4 +3,4 @@ export {
     getSetupErrorMessage,
     getSetupPasswordVisibilityState,
     setupMessages,
-} from './auth-messages.js';
+} from './auth-messages.ts';

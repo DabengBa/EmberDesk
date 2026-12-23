@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { validateStoryString } from './power-user-story-validation.ts';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.ts';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.ts';

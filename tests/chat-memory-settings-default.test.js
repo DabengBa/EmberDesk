@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildSettingsFormDefaults } from '../app/lib/settings-helpers.js';
+import { buildSettingsFormDefaults } from '../app/lib/settings-helpers.ts';
 
 test('settings default to enabling chat memory without overriding an explicit disabled choice', () => {
     expect(buildSettingsFormDefaults({}).memory.enabled).toBe(true);

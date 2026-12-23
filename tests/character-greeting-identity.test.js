@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: vi.fn(), chat: [], chat_metadata: {} };
 const shell = {

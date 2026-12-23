@@ -2,7 +2,7 @@ import { REASONING_PREFIX, REASONING_SUFFIX } from '../../constants.ts';
 
 import { requireMessageShellContext } from '../message-shell-context.ts';
 import { eventSource, event_types } from '../../events.ts';
-import { getRegexedString, regex_placement } from '../../regex/engine.js';
+import { getRegexedString, regex_placement } from '../../regex/engine.ts';
 import { trimSpaces } from '../../utils/index.ts';
 import { ReasoningState, ReasoningType, isHiddenReasoningModel } from './reasoning-base.js';
 /**

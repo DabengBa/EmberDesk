@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { Readability, isProbablyReaderable } from '@mozilla/readability';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { eventSource, event_types } from '../../events.ts';

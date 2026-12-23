@@ -1,10 +1,10 @@
 // Saved-document normalization owned by the settings-helpers payload builder.
 // Retired UI surfaces must never be resurrected by a form save.
-export function normalizeRetiredSettings(nextSettings) {
+export function normalizeRetiredSettings(nextSettings: Record<string, any>): void {
 // Retired provider contract: the settings form owns exactly one URL, one key,
 // one model, and one fallback model. Strip legacy routing keys so a save cannot
 // resurrect them, and fold the retired reverse-proxy URL into custom_url.
-    const oaiSettings = nextSettings.oai_settings;
+    const oaiSettings = nextSettings.oai_settings as Record<string, any> | undefined;
     if (oaiSettings && typeof oaiSettings === 'object') {
         if (oaiSettings.reverse_proxy && !oaiSettings.custom_url) {
             oaiSettings.custom_url = oaiSettings.reverse_proxy;
@@ -29,7 +29,7 @@ export function normalizeRetiredSettings(nextSettings) {
     // Retired power_user contract: the settings surface no longer owns these
     // keys. Strip them on save so legacy values cannot linger forever; code
     // paths that still honor a fixed behavior use constants, not this store.
-    const powerUser = nextSettings.power_user;
+    const powerUser = nextSettings.power_user as Record<string, any> | undefined;
     if (powerUser && typeof powerUser === 'object') {
         for (const key of [
             'toastr_position', 'avatar_style', 'timer_enabled', 'timestamp_model_icon',

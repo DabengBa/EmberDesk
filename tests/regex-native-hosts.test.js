@@ -1,9 +1,10 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 // Exercise the production popup consumers with no jQuery global.
-const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/regex/index.ts', import.meta.url), 'utf8'));
 function extract(start, end, context) {
     const from = source.indexOf(start);
     return runInNewContext(`(${source.slice(from, source.indexOf(end, from)).replace('export ', '')})`, context);

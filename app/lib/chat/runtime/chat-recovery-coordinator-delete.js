@@ -1,5 +1,5 @@
 import { eventSource, event_types } from '../../events.ts';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 
 export async function deleteRecoveryChat(chatfile, { getSelectedCharacter, getCurrentUserHandle, getChatSessionVersion, suspendCurrentChatSaveForDelete, conditionalHistoryDelete, pendingChatRecovery, beginChatRecovery, deleteHistoryChatConditional, replaceCurrentChat }) {
     const avatar = getSelectedCharacter().avatar;

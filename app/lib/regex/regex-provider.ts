@@ -4,19 +4,15 @@ import { regexFromString } from '../utils/string.ts';
  * Manages the compiled regex cache with LRU eviction.
  */
 export class RegexProvider {
-    /** @type {Map<string, RegExp>} */
-    #cache = new Map();
-    /** @type {number} */
+    #cache = new Map<string, RegExp>();
     #maxSize = 1000;
 
     static instance = new RegexProvider();
 
     /**
      * Gets a regex instance by its string representation.
-     * @param {string} regexString The regex string to retrieve
-     * @returns {RegExp?} Compiled regex or null if invalid
      */
-    get(regexString) {
+    get(regexString: string): RegExp | null {
         const isCached = this.#cache.has(regexString);
         const regex = isCached
             ? this.#cache.get(regexString)
@@ -34,7 +30,9 @@ export class RegexProvider {
             // Evict oldest if at capacity
             if (this.#cache.size >= this.#maxSize) {
                 const firstKey = this.#cache.keys().next().value;
-                this.#cache.delete(firstKey);
+                if (firstKey !== undefined) {
+                    this.#cache.delete(firstKey);
+                }
             }
             this.#cache.set(regexString, regex);
         }
@@ -50,7 +48,7 @@ export class RegexProvider {
     /**
      * Clears the entire cache.
      */
-    clear() {
+    clear(): void {
         this.#cache.clear();
     }
 }

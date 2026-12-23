@@ -12,9 +12,9 @@ import { characters, this_chid, getCurrentChatId } from '../../lib/characters/wo
 import { createMainChatScrollWindow } from '../../lib/chat/index.js';
 import { trimSpaces, copyText } from '../../lib/utils/index.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
-import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
+import { getRegexedString, regex_placement } from '../../lib/regex/engine.ts';
 import { t, translate } from '../../lib/i18n/runtime.ts';
-import toastr from '../../lib/notifications.js';
+import toastr from '../../lib/notifications.ts';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
 import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';

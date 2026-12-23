@@ -1,4 +1,4 @@
-import { createWorkspaceRealtimeCoordinator } from './workspace-realtime-coordinator.js';
+import { createWorkspaceRealtimeCoordinator, type WorkspaceRealtimeClientHandle } from './workspace-realtime-coordinator.ts';
 
 import { t } from './i18n/runtime.ts';
 import { getCurrentUserHandle } from './user.ts';
@@ -14,13 +14,13 @@ import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.t
 
 import { usesWorkspaceGeneration, workspaceGeneration } from './generation/runtime.js';
 
-function syncWorkspaceConnectivityBanner() {
+function syncWorkspaceConnectivityBanner(): void {
     const actions = document.getElementById('chat_reply_actions');
     if (!actions) return;
     const status = workspaceConnectivity.getState();
     const reconnecting = workspaceGeneration.reconnecting();
     const visible = status !== 'online' || reconnecting;
-    let badge = /** @type {HTMLOutputElement | null} */ (document.getElementById('workspace_connectivity_status'));
+    let badge = document.getElementById('workspace_connectivity_status') as HTMLOutputElement | null;
     if (!visible) {
         if (badge) badge.hidden = true;
         return;
@@ -37,7 +37,7 @@ function syncWorkspaceConnectivityBanner() {
     badge.hidden = false;
 }
 
-let workspaceRealtime = null;
+let workspaceRealtime: WorkspaceRealtimeClientHandle | null = null;
 
 let lastWorkspaceConnectivityState = 'online';
 
@@ -62,15 +62,15 @@ const workspaceConnectivity = createWorkspaceConnectivityController({
     },
 });
 
-export function startWorkspaceConnectivity() {
+export function startWorkspaceConnectivity(): void {
     workspaceConnectivity.start();
 }
 
-export function installWorkspaceRealtime() {
+export function installWorkspaceRealtime(): void {
     eventSource.once(event_types.SETTINGS_LOADED, startRealtime);
 }
 
-function startRealtime() {
+function startRealtime(): void {
     const account = getCurrentUserHandle();
     workspaceRealtime = createWorkspaceRealtimeCoordinator({
         createClient: options => createWorkspaceRealtimeClient({
@@ -87,13 +87,12 @@ function startRealtime() {
         hasUnresolvedChatWrite,
         isGenerationBusy: () => workspaceGeneration.busy(),
         getChatTarget: getCurrentChatGenerationTarget,
-        reloadChat: options => getChat(options),
-
+        reloadChat: options => (getChat as (opts: any) => Promise<unknown>)(options),
     });
-    const stop = () => workspaceRealtime.stop();
+    const stop = () => workspaceRealtime?.stop();
     const resume = () => {
-        workspaceRealtime.start();
-        void settingsLifecycle.syncRemoteSettingsRevision();
+        workspaceRealtime?.start();
+        void settingsLifecycle.syncRemoteSettingsRevision(undefined);
         void reconcileResumedChat();
     };
     window.addEventListener('pagehide', stop);
@@ -107,7 +106,7 @@ export {
     workspaceConnectivity,
 };
 
-async function reconcileResumedChat() {
+async function reconcileResumedChat(): Promise<void> {
     const target = getCurrentChatGenerationTarget();
     if (!target?.version || workspaceGeneration.busy()) return;
     try {
@@ -118,8 +117,8 @@ async function reconcileResumedChat() {
         await response.body?.cancel();
         const current = getCurrentChatGenerationTarget();
         if (!response.ok || !version || version === target.version || isChatSaving || hasUnresolvedChatWrite() || workspaceGeneration.busy()) return;
-        if (current?.avatar_url !== target.avatar_url || current.file_name !== target.file_name || current.version !== target.version) return;
-        await getChat({ strictReload: true, reconciledChatVersion: version });
+        if (current?.avatar_url !== target.avatar_url || current?.file_name !== target.file_name || current?.version !== target.version) return;
+        await (getChat as (opts: any) => Promise<unknown>)({ strictReload: true, reconciledChatVersion: version });
     } catch {
         // The connectivity controller retries synchronization when back online.
     }

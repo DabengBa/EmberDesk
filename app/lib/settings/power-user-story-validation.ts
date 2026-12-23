@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { accountStorage } from './workspace-settings.ts';
 import { getStringHash } from '../utils/index.ts';
 

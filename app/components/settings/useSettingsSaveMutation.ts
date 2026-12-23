@@ -8,7 +8,7 @@ import {
     parseSettingsPayload,
     rebaseChatCompletionSettings,
     saveSettingsToRuntime,
-} from '@/lib/settings-helpers.js';
+} from '@/lib/settings-helpers.ts';
 import { settingsChanges } from '../../lib/settings/document-changes';
 import { withWorkspaceTabHeader } from '../../lib/realtime/workspace-realtime.ts';
 import { MessageError } from './SettingsSurfaceHelpers';

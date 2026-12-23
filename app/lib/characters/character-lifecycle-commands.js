@@ -1,5 +1,5 @@
 import { createAlternateGreetingsEditor, createCharacterAuthoringMirror } from './authoring-ops.js';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import {
     Popup,
     POPUP_RESULT,

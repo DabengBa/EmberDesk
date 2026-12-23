@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 // The production card writer uses DOM construction; the isolated shell only
 // needs its string result, not browser layout.
@@ -12,7 +12,7 @@ vi.doMock('../app/lib/generation/ui-ports.js', () => ({
     feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] },
     Popup: {},
 }));
-vi.doMock('../app/lib/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
+vi.doMock('../app/lib/regex/engine.ts', () => ({ getRegexedString: value => value, regex_placement: {} }));
 const messageServiceMock = { updateMessageBlock: vi.fn(), addOneMessage: vi.fn() };
 vi.doMock('../app/lib/chat/messages/message-service.js', () => messageServiceMock);
 const openaiContextMock = { chat_completion_sources: { OPENAI: 'openai' }, oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'respond' }] } } };

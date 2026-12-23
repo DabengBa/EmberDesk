@@ -1,5 +1,5 @@
 import { createDeferredWorkspaceStartup } from './workspace-startup';
-import { createWorkspaceStartupProfile, getWorkspaceStartupProfile } from './workspace-startup-profile.js';
+import { createWorkspaceStartupProfile, getWorkspaceStartupProfile } from './workspace-startup-profile.ts';
 
 export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev';
 
@@ -17,7 +17,7 @@ export const deferredStartup = createDeferredWorkspaceStartup({
     },
     notifyCoreFailure: async () => {
         const [{ t }, { default: toastr }] = await Promise.all([
-            import('./i18n/runtime.ts'), import('./notifications.js'),
+            import('./i18n/runtime.ts'), import('./notifications.ts'),
         ]);
         toastr.error(t`Built-in features could not be loaded right now.`, t`Startup failed`);
     },

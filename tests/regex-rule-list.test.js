@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
+import { createRegexListBridge } from '../app/lib/regex/list-controller.ts';
 
 function setup() {
     const targets = [{ type: 0 }, { type: 2, apiId: 'openai', name: 'A' }, { type: 1, avatar: 'a.png' }];

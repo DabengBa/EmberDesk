@@ -13,7 +13,7 @@ vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: storage }));
 vi.doMock('../app/lib/tags/index.js', () => ({ tag_import_setting: {} }));
 vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
 const notifications = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() };
-vi.doMock('../app/lib/notifications.js', () => ({ default: notifications }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: notifications }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
 vi.doMock('../app/lib/generation/prompt-runtime.js', () => ({
     substituteParams: text => text,

@@ -2,7 +2,7 @@ import { createCharacterImportExportOperations } from './import-export.js';
 import { createCharacterCardOperations } from './card-operations.js';
 import { replaceCharacterCard } from './card-replacement.ts';
 import { installExternalCharacterImportProcessor } from './external-import.ts';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import {
     getCharacters,
     getCharacterCardTarget,

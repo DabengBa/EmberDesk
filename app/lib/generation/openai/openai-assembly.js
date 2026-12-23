@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { countTokensOpenAIAsync } from '../../tokenizers/index.ts';
 import { t } from '../../i18n/runtime.ts';

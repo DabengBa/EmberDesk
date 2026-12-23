@@ -1,6 +1,6 @@
 import { vi, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createWorkspaceRealtimeCoordinator } from '../app/lib/workspace-realtime-coordinator.js';
+import { createWorkspaceRealtimeCoordinator } from '../app/lib/workspace-realtime-coordinator.ts';
 
 test('realtime coordination is owned outside the composition root', () => {
     const source = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');

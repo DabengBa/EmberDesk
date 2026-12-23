@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { translate } from '../../lib/i18n/index.ts';
-import { buildSettingsFormDefaults, parseSettingsPayload } from '@/lib/settings-helpers.js';
+import { buildSettingsFormDefaults, parseSettingsPayload } from '@/lib/settings-helpers.ts';
 import type { DisplayedSettingsPayload } from './useSettingsSaveMutation';
 
 /** Translates a UI string; the key doubles as the English source text. */
