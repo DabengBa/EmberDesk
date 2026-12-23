@@ -61,7 +61,7 @@ function fakeDomForMount(sourceHtml) {
     return { mesText, iframe };
 }
 
-describe('phase 3 FrameHeightCache in frontend-frame.js', () => {
+describe('phase 3 FrameHeightCache in frontend-frame.ts', () => {
     beforeEach(() => {
         clearFrontendFrameHeightCache();
     });

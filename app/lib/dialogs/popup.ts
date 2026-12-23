@@ -46,7 +46,7 @@ export const POPUP_RESULT = {
 
 export type PopupResult = (typeof POPUP_RESULT)[keyof typeof POPUP_RESULT] | number | null;
 export type PopupValue = string | number | boolean | null | undefined;
-export type PopupContent = string | Element | { [index: number]: Element; length: number } | null | undefined;
+export type PopupContent = string | Element | null | undefined;
 
 export interface CustomPopupButton {
     text: string;
@@ -178,7 +178,7 @@ export class Popup {
         this.onOpen = options.onOpen;
         let forcePopup: Popup | undefined;
         this.#runtime = popupRuntimeFactory({
-            popup: this, content: (content ?? '') as string | Element, inputValue: inputValue ?? '', options,
+            popup: this, content: content ?? '', inputValue: inputValue ?? '', options,
             services: {
                 translate, shouldSendOnEnter, loadCropAssets,
                 afterAnimation: runAfterAnimation,
@@ -257,7 +257,7 @@ export function fixToastrForDialogs(): void {
     // Hacky way of getting toastr to actually display on top of the popup...
     const dlg = Array.from(document.querySelectorAll('dialog[open]:not([closing])')).pop();
 
-    const positionClass = (toastr.options as { positionClass?: string }).positionClass;
+    const positionClass = (toastr.options as { positionClass?: string } | undefined)?.positionClass;
     let toastContainer = document.getElementById('toast-container');
     const isAlreadyPresent = !!toastContainer;
     if (!toastContainer) {

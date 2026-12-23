@@ -17,7 +17,12 @@ const AUTHELIA_AUTH = getConfigValue('sso.autheliaAuth', false, 'boolean');
 const AUTHENTIK_AUTH = getConfigValue('sso.authentikAuth', false, 'boolean');
 
 const ANON_CSRF_SECRET = crypto.randomBytes(64).toString('base64');
-const TRUSTED_PROXIES = filterValidIpPatterns(getConfigValue('sso.trustedProxies', ['127.0.0.1', '::1']) ?? [], (entry, message) => `${color.red('Warning')}: Ignoring invalid sso.trustedProxies entry ${color.yellow(entry)} - ${message}`);
+const RAW_TRUSTED_PROXIES = getConfigValue('sso.trustedProxies', ['127.0.0.1', '::1']) ?? [];
+const TRUST_ALL_PROXIES = Array.isArray(RAW_TRUSTED_PROXIES) && RAW_TRUSTED_PROXIES.length === 1 && RAW_TRUSTED_PROXIES[0] === '*';
+const TRUSTED_PROXIES = TRUST_ALL_PROXIES
+    ? []
+    : filterValidIpPatterns(RAW_TRUSTED_PROXIES, (entry, message) => `${color.red('Warning')}: Ignoring invalid sso.trustedProxies entry ${color.yellow(entry)} - ${message}`)
+        .map(entry => ipMatching.getMatch(entry));
 
 const STORAGE_KEYS = {
     csrfSecret: 'csrfSecret',
@@ -218,7 +223,7 @@ function isRequestFromTrustedProxy(ip: string) {
     }
 
     // Bypass magic value check if the user explicitly configured
-    if (TRUSTED_PROXIES.length === 1 && TRUSTED_PROXIES[0] === '*') {
+    if (TRUST_ALL_PROXIES) {
         console.warn(color.yellow('sso.trustedProxies is set to accept all IPs. This is not recommended for production environments.'));
         return true;
     }
@@ -229,19 +234,7 @@ function isRequestFromTrustedProxy(ip: string) {
     }
 
     // At least one entry in the trusted proxies list must match the request IP for it to be considered trusted
-    for (const entry of TRUSTED_PROXIES) {
-        try {
-            // This will throw if the entry is not a valid IP or CIDR
-            const match = ipMatching.getMatch(entry);
-            if (ipMatching.matches(ip, match)) {
-                return true;
-            }
-        } catch {
-            continue;
-        }
-    }
-
-    return false;
+    return TRUSTED_PROXIES.some(match => match.matches(ip));
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
-import ipMatching, { getMatch, matches, expandIpv6Groups } from '../src/ip-matching.ts';
-import { filterValidIpPatterns } from '../src/express-common.ts';
+import ipMatching, { getMatch, matches, expandIpv6Groups, stripValidatedIpv6Zone } from '../src/ip-matching.ts';
+import { filterValidIpPatterns, normalizeClientIp } from '../src/express-common.ts';
 import { isPrivateIpAddress } from '../src/private-request-filter.ts';
 
 describe('Wave 12 native ip-matching', () => {
@@ -11,6 +11,7 @@ describe('Wave 12 native ip-matching', () => {
         expect(matches('0:0:0:0:0:0:0:1', '::1')).toBe(true);
         expect(matches('fe80::1%eth0', 'fe80::1')).toBe(true);
         expect(matches('not-an-ip', '127.0.0.1')).toBe(false);
+        expect(matches(/** @type {any} */ (null), '127.0.0.1')).toBe(false);
     });
 
     test('matches IPv4 and IPv6 CIDR ranges', () => {
@@ -34,18 +35,37 @@ describe('Wave 12 native ip-matching', () => {
         expect(matches('2001:db8::1', '::/0')).toBe(true);
     });
 
-    test('matches IPv4-mapped IPv6 against IPv4 rules and private ranges', () => {
+    test('matches IPv4-mapped IPv6 and unspecified ranges for SSRF hardening', () => {
         expect(matches('::ffff:127.0.0.1', '127.0.0.0/8')).toBe(true);
         expect(matches('0:0:0:0:0:ffff:7f00:0001', '127.0.0.1')).toBe(true);
         expect(matches('::ffff:192.168.1.5', '192.168.1.*')).toBe(true);
+        expect(matches('::ffff:192.168.1.5', '192.168.1.1-192.168.1.10')).toBe(true);
         expect(isPrivateIpAddress('::ffff:127.0.0.1')).toBe(true);
         expect(isPrivateIpAddress('::ffff:10.0.0.5')).toBe(true);
+        expect(isPrivateIpAddress('0.0.0.0')).toBe(true);
+        expect(isPrivateIpAddress('::')).toBe(true);
+        expect(isPrivateIpAddress('fe80::1%eth0')).toBe(true);
         expect(isPrivateIpAddress('::ffff:93.184.216.34')).toBe(false);
+    });
+
+    test('validates IPv6 %zone strictly and rejects malformed zones', () => {
+        expect(stripValidatedIpv6Zone('fe80::1%eth0')).toBe('fe80::1');
+        expect(stripValidatedIpv6Zone('fe80::1%')).toBeNull();
+        expect(stripValidatedIpv6Zone('::1%eth0%eth1')).toBeNull();
+        expect(stripValidatedIpv6Zone('::1%bad zone!')).toBeNull();
+        expect(stripValidatedIpv6Zone('127.0.0.1%eth0')).toBeNull();
+
+        expect(matches('fe80::1%', 'fe80::1')).toBe(false);
+        expect(matches('::1%eth0%eth1', '::1')).toBe(false);
+        expect(matches('::1%bad zone!', '::1')).toBe(false);
+        expect(() => getMatch('fe80::1%eth0/10')).toThrow();
+        expect(() => getMatch('fe80::1%')).toThrow();
     });
 
     test('matches IPv4/IPv6 ranges and trailing IPv4 wildcards', () => {
         expect(matches('192.168.1.10', '192.168.1.1-192.168.1.20')).toBe(true);
         expect(matches('192.168.1.21', '192.168.1.1-192.168.1.20')).toBe(false);
+        expect(matches('10.0.0.1', '10.0.0.1-10.0.0.1')).toBe(true);
         expect(matches('2001:db8::5', '2001:db8::1-2001:db8::ff')).toBe(true);
         expect(matches('2001:db8::100', '2001:db8::1-2001:db8::ff')).toBe(false);
 
@@ -63,9 +83,13 @@ describe('Wave 12 native ip-matching', () => {
             '127.0.0.1/33',
             '::1/129',
             '127.0.0.1/-1',
+            '127.0.0.1/+8',
             '192.168.1.20-192.168.1.10',
+            '1.1.1.1-2.2.2.2-3.3.3.3',
             '127.0.0.1-::1',
             '192.*.1.1',
+            '192.168.01.*',
+            '256.0.0.*',
             '*',
             '192.168.1',
         ];
@@ -83,11 +107,16 @@ describe('Wave 12 native ip-matching', () => {
         );
         expect(valid).toEqual(['127.0.0.1', '10.0.0.0/8', '::1']);
         expect(warnings).toHaveLength(2);
+        expect(filterValidIpPatterns(/** @type {any} */ (null), () => '')).toEqual([]);
     });
 
-    test('expandIpv6Groups handles compressed and dotted-tail forms', () => {
+    test('normalizeClientIp and expandIpv6Groups handle mapped, zoned, and invalid inputs', () => {
         expect(expandIpv6Groups('::1')).toEqual([0, 0, 0, 0, 0, 0, 0, 1]);
         expect(expandIpv6Groups('::ffff:127.0.0.1')).toEqual([0, 0, 0, 0, 0, 0xffff, 0x7f00, 0x0001]);
         expect(expandIpv6Groups('127.0.0.1')).toBeNull();
+        expect(normalizeClientIp('::ffff:127.0.0.1')).toBe('127.0.0.1');
+        expect(normalizeClientIp('0:0:0:0:0:ffff:7f00:0001')).toBe('127.0.0.1');
+        expect(normalizeClientIp('fe80::1%eth0')).toBe('fe80::1');
+        expect(normalizeClientIp(/** @type {any} */ (null))).toBe('');
     });
 });

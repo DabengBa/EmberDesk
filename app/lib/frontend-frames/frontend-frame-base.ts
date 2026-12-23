@@ -111,6 +111,9 @@ export function computeDepthEligible({
     depth = 0,
     depthIgnoreHidden = true,
 }: ComputeDepthEligibleOptions = {}): boolean {
+    if (messageId == null) {
+        return false;
+    }
     const id = String(messageId);
     const ids = Array.isArray(renderedIds) ? renderedIds.map(String) : [];
     if (!ids.includes(id)) {
@@ -152,7 +155,7 @@ export function appendPresentationClass(element: Element, className: string | un
  */
 export function unmountFrontendSlot(slot: Element): void {
     const template = slot.querySelector<HTMLTemplateElement>(':scope > template');
-    const pre = template?.content.firstElementChild;
+    const pre = template?.content?.firstElementChild;
     if (pre instanceof HTMLElement) {
         slot.replaceWith(pre);
     } else {

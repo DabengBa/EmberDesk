@@ -105,25 +105,20 @@ export default async function getWhitelistMiddleware(): Promise<RequestHandler> 
     ];
 
     await addDockerHostsToWhitelist(whitelist);
+    const compiledWhitelist = whitelist.map(entry => ipMatching.getMatch(entry));
 
     return function (req, res, next) {
         const clientIp = getIpFromRequest(req);
         const forwardedIp = enableForwardedWhitelist && getRealOrForwardedIp(req);
         const userAgent = req.headers['user-agent'];
 
-        /**
-         * Checks if an IP address matches any entry in the whitelist.
-         * @param {string[]} whitelist - The list of whitelisted IPs/CIDRs
-         * @param {string} ip - The IP address to check
-         * @returns {boolean} True if the IP matches any whitelist entry
-         */
-        function isIPInWhitelist(whitelist: string[], ip: string): boolean {
-            return whitelist.some(x => ipMatching.matches(ip, ipMatching.getMatch(x)));
+        function isIPInWhitelist(ip: string): boolean {
+            return compiledWhitelist.some(match => match.matches(ip));
         }
 
         //clientIp = req.connection.remoteAddress.split(':').pop();
-        if (!isIPInWhitelist(whitelist, clientIp)
-            || (forwardedIp && !isIPInWhitelist(whitelist, forwardedIp))
+        if (!isIPInWhitelist(clientIp)
+            || (forwardedIp && !isIPInWhitelist(forwardedIp))
         ) {
             // Log the connection attempt with real IP address
             const ipDetails = forwardedIp

@@ -130,4 +130,19 @@ describe('private request filter', () => {
         expect(mockTlsConnect).toHaveBeenCalledWith(expect.objectContaining({ host: '93.184.216.34' }));
         expect(mockNetConnect).not.toHaveBeenCalled();
     });
+
+    test('blocks zoned IPv6, bracketed IPv6, and IPv4-mapped IPv6 literals even when allowUnresolvedHosts is true', async () => {
+        const agent = initAgent({ privateAddressWhitelist: [], allowUnresolvedHosts: true });
+
+        await expect(agent.connect({}, { host: 'fe80::1%eth0', secureEndpoint: false }))
+            .rejects
+            .toThrow('Blocked request to private IP address: fe80::1%eth0');
+        await expect(agent.connect({}, { host: '[::1]', secureEndpoint: false }))
+            .rejects
+            .toThrow('Blocked request to private IP address: ::1');
+        await expect(agent.connect({}, { host: '::ffff:127.0.0.1', secureEndpoint: false }))
+            .rejects
+            .toThrow('Blocked request to private IP address: ::ffff:127.0.0.1');
+        expect(mockNetConnect).not.toHaveBeenCalled();
+    });
 });

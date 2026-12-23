@@ -4,7 +4,7 @@ import tls from 'node:tls';
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
-import ipMatch, { type IPMatch } from './ip-matching.ts';
+import ipMatch, { stripValidatedIpv6Zone, type IPMatch } from './ip-matching.ts';
 import { Agent } from 'agent-base';
 import type { AgentConnectOpts } from 'agent-base';
 import { color } from './util.ts';
@@ -22,6 +22,8 @@ type PrivateRequestAgentOptions = {
 const LOG_HEADER = '[Private Request Filter]';
 
 const privateIpRanges: IPMatch[] = [
+    // Unspecified / current network (IPv4 — routes to loopback on Linux)
+    ipMatch.getMatch('0.0.0.0/8'),
     // Loopback (IPv4)
     ipMatch.getMatch('127.0.0.0/8'),
     // Class A private network
@@ -32,6 +34,8 @@ const privateIpRanges: IPMatch[] = [
     ipMatch.getMatch('192.168.0.0/16'),
     // Link-local address (IPv4)
     ipMatch.getMatch('169.254.0.0/16'),
+    // Unspecified address (IPv6)
+    ipMatch.getMatch('::/128'),
     // Loopback (IPv6)
     ipMatch.getMatch('::1/128'),
     // Unique local address (IPv6)
@@ -191,11 +195,14 @@ export class PrivateRequestAgent extends Agent {
             return raiseError('No host specified in request options', true);
         }
 
-        // Preserve the previous literal check's alphanumeric IPv6 zone identifiers.
-        const isIp = net.isIP(host) !== 0 && (!host.includes('%') || /%[a-z0-9]+$/i.test(host));
+        // Unwrap optional brackets (e.g. `[::1]`) and validate optional IPv6 zone suffixes
+        // before calling `net.isIP`, since Node's `net.isIP` rejects brackets and `%zone`.
+        const unwrappedHost = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+        const zoneFreeHost = stripValidatedIpv6Zone(unwrappedHost);
+        const isIp = zoneFreeHost !== null && net.isIP(zoneFreeHost) !== 0;
 
         if (isIp) {
-            return validateIpAddress(host);
+            return validateIpAddress(unwrappedHost);
         } else {
             const address = await lookupHost(host);
             if (!address) {

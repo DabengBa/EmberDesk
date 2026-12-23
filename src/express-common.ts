@@ -1,4 +1,4 @@
-import { expandIpv6Groups, getMatch as getIpMatch } from './ip-matching.ts';
+import { expandIpv6Groups, getMatch as getIpMatch, stripValidatedIpv6Zone } from './ip-matching.ts';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Request, Response } from 'express';
 import { getConfigValue } from './util.ts';
@@ -8,9 +8,11 @@ import { getConfigValue } from './util.ts';
  * (e.g. `::ffff:127.0.0.1` or `0:0:0:0:0:ffff:7f00:0001` -> `127.0.0.1`).
  */
 export function normalizeClientIp(rawIp: string): string {
+    if (typeof rawIp !== 'string') {
+        return '';
+    }
     const trimmed = rawIp.trim();
-    const zoneIndex = trimmed.includes(':') ? trimmed.indexOf('%') : -1;
-    const addr = zoneIndex === -1 ? trimmed : trimmed.slice(0, zoneIndex);
+    const addr = stripValidatedIpv6Zone(trimmed) ?? trimmed;
     const groups = expandIpv6Groups(addr);
     if (
         groups

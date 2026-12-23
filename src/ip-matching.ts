@@ -11,9 +11,26 @@ type ParsedIp =
 
 const IPV4_MAX = 0xffff_ffffn;
 const IPV6_MAX = (1n << 128n) - 1n;
+const IPV6_ZONE_RE = /^([^%]+)%([a-z0-9._-]+)$/i;
 
 /**
- * Expands a valid IPv6 address (including dotted IPv4-embedded tails) into 8 16-bit groups.
+ * Validates and strips an optional IPv6 `%zone` suffix.
+ * Returns `null` if a `%` is present with an empty or malformed zone identifier.
+ */
+export function stripValidatedIpv6Zone(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (!trimmed.includes('%')) {
+        return trimmed;
+    }
+    if (!trimmed.includes(':')) {
+        return null;
+    }
+    const match = IPV6_ZONE_RE.exec(trimmed);
+    return match ? match[1] : null;
+}
+
+/**
+ * Expands a valid zone-free IPv6 address (including dotted IPv4-embedded tails) into 8 16-bit groups.
  */
 export function expandIpv6Groups(addr: string): number[] | null {
     if (net.isIP(addr) !== 6) {
@@ -54,12 +71,6 @@ export function expandIpv6Groups(addr: string): number[] | null {
     return [...left, ...Array.from<number>({ length: missing }).fill(0), ...right];
 }
 
-function stripIpv6Zone(raw: string): string {
-    const trimmed = raw.trim();
-    const zoneIndex = trimmed.includes(':') ? trimmed.indexOf('%') : -1;
-    return zoneIndex === -1 ? trimmed : trimmed.slice(0, zoneIndex);
-}
-
 function parseIpv4Value(addr: string): bigint | null {
     if (net.isIP(addr) !== 4) {
         return null;
@@ -68,11 +79,14 @@ function parseIpv4Value(addr: string): bigint | null {
     return (BigInt(parts[0]) << 24n) | (BigInt(parts[1]) << 16n) | (BigInt(parts[2]) << 8n) | BigInt(parts[3]);
 }
 
-function parseIp(raw: string): ParsedIp | null {
+function parseIp(raw: string, allowZone = true): ParsedIp | null {
     if (typeof raw !== 'string') {
         return null;
     }
-    const addr = stripIpv6Zone(raw);
+    const addr = allowZone ? stripValidatedIpv6Zone(raw) : raw.trim();
+    if (!addr || (!allowZone && addr.includes('%'))) {
+        return null;
+    }
     const v4 = parseIpv4Value(addr);
     if (v4 !== null) {
         return { version: 4, value: v4 };
@@ -94,7 +108,7 @@ function parseIp(raw: string): ParsedIp | null {
 function createRangeMatch(rawPattern: string, version: 4 | 6, min: bigint, max: bigint): IPMatch {
     return {
         matches(ip: string): boolean {
-            const parsed = parseIp(ip);
+            const parsed = parseIp(ip, true);
             if (!parsed) return false;
             if (version === 4) {
                 const candidate = parsed.version === 4 ? parsed.value : parsed.mappedIpv4;
@@ -159,7 +173,7 @@ export function getMatch(pattern: string): IPMatch {
         if (!/^\d+$/.test(prefixPart)) {
             throw new Error(`Invalid CIDR prefix length: ${pattern}`);
         }
-        const parsed = parseIp(ipPart);
+        const parsed = parseIp(ipPart, false);
         if (!parsed) {
             throw new Error(`Invalid IP address in CIDR: ${pattern}`);
         }
@@ -181,8 +195,8 @@ export function getMatch(pattern: string): IPMatch {
         if (rangeParts.length !== 2) {
             throw new Error(`Invalid IP range: ${pattern}`);
         }
-        const start = parseIp(rangeParts[0]);
-        const end = parseIp(rangeParts[1]);
+        const start = parseIp(rangeParts[0], false);
+        const end = parseIp(rangeParts[1], false);
         if (!start || !end || start.version !== end.version) {
             throw new Error(`Invalid IP range: ${pattern}`);
         }
@@ -200,7 +214,7 @@ export function getMatch(pattern: string): IPMatch {
         return wildcard;
     }
 
-    const exact = parseIp(trimmed);
+    const exact = parseIp(trimmed, true);
     if (!exact) {
         throw new Error(`Invalid IP address: ${pattern}`);
     }
