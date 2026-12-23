@@ -2,7 +2,7 @@ import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
@@ -15,7 +15,7 @@ vi.doMock('../app/lib/characters/filters.js', () => {
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
 });
 vi.doMock('../app/lib/utils/utils.ts', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
-vi.doMock('../app/lib/settings/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
+vi.doMock('../app/lib/settings/power-user.ts', () => ({ power_user: { tag_sort_mode: 'manual' } }));
 vi.doMock('../app/lib/workspace/popup-panels.ts', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
 const workspacePanelsMock = { publishTagManagementProps: vi.fn() };

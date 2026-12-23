@@ -48,7 +48,7 @@ describe('character detail sidebar structure', () => {
 
     test('export format options are real buttons for keyboard and assistive tech', () => {
         const exportFormatPopup = read('app/components/export-format/ExportFormatPopup.tsx');
-        const accessibilitySource = read('app/lib/dom/a11y.js');
+        const accessibilitySource = read('app/lib/dom/a11y.ts');
 
         expect(exportFormatPopup).toMatch(/const itemClassName = `export_format list-group-item /);
         expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);
@@ -56,7 +56,7 @@ describe('character detail sidebar structure', () => {
         const contractButton = read('app/components/contract/ContractButton.tsx');
         expect(contractButton).toContain('type = \'button\'');
         expect(contractButton).toContain('<Button');
-        expect(accessibilitySource).toContain('function isNativeInteractiveElement(element)');
+        expect(accessibilitySource).toContain('function isNativeInteractiveElement(element');
         expect(accessibilitySource).toMatch(/if \(isNativeInteractiveElement\(element\)\) \{\s+return;\s+\}\s+element\.setAttribute\('role', 'listitem'\);/);
     });
 

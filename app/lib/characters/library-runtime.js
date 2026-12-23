@@ -16,8 +16,8 @@ import {
 } from './workspace-characters.ts';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
 import DOMPurify from 'dompurify';
-import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';
-import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '../settings/power-user.js';
+import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.ts';
+import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '../settings/power-user.ts';
 import { debounce, delay, flashHighlight, cancelDebounce } from '../utils/index.ts';
 import { importFromExternalUrl, findChar } from '../utils/utils.ts';
 import { debounce_timeout, default_avatar } from '../constants.ts';
@@ -70,7 +70,7 @@ import {
 import { parseCharacterLibraryFetchResponse } from './query-helpers.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
-import { saveSettingsDebounced } from '../settings/runtime.js';
+import { saveSettingsDebounced } from '../settings/runtime.ts';
 import { resetChatStateWithOptions } from '../chat/session-runtime.js';
 import { authoringCharacterOperations, openCharacterFilePicker } from './authoring-runtime.js';
 import { createCharacterLibraryPanelBridge } from './library-toolbar-state.js';

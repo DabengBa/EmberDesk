@@ -228,7 +228,7 @@ describe('character list structure', () => {
     });
 
     test('removes retired autocomplete resize handling while retaining hotswap resizing', () => {
-        const powerUserSource = read('app/lib/settings/power-user.js');
+        const powerUserSource = read('app/lib/settings/power-user.ts');
 
         expect(powerUserSource).not.toContain('.autocomplete(');
         expect(powerUserSource).not.toContain('.ui-autocomplete-input');
@@ -452,8 +452,8 @@ describe('character list structure', () => {
         expect(showDeleteConfirmWithCascadeSource).toContain('btn.classList.add(\'popup-button-danger\');');
         expect(showDeleteConfirmWithCascadeSource).toContain('popup.okButton.classList.add(\'popup-button-danger\');');
         expect(showDeleteConfirmWithCascadeSource).toContain('const chatCb = document.getElementById(\'del_char_checkbox\');');
-        expect(showDeleteConfirmWithCascadeSource).toContain('if (chatCb) chatCb.checked = true;');
-        expect(showDeleteConfirmWithCascadeSource).toContain('document.querySelectorAll(\'.world-cascade-checkbox\').forEach((cb) => { cb.checked = true; });');
+        expect(showDeleteConfirmWithCascadeSource).toContain('if (chatCb instanceof HTMLInputElement) chatCb.checked = true;');
+        expect(showDeleteConfirmWithCascadeSource).toContain('document.querySelectorAll<HTMLInputElement>(\'.world-cascade-checkbox\').forEach((cb) => { cb.checked = true; });');
     });
 
     test('keeps selected-character navigation safe when the current character was deleted', () => {
@@ -487,7 +487,7 @@ describe('character list structure', () => {
         ].map(stylePath => read(stylePath)).join('\n');
         const stateSource = read('app/lib/characters/list-state.ts');
         const zhCnLocale = read('public/locales/zh-cn.json');
-        const powerUserSource = read('app/lib/settings/power-user.js');
+        const powerUserSource = read('app/lib/settings/power-user.ts');
         const rowSource = read('app/components/character-library/CharacterLibraryCharacterRow.tsx');
 
         const toolbarSource = read('app/components/character-library/CharacterLibraryToolbar.tsx');

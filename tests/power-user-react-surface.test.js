@@ -6,8 +6,8 @@ describe('merged message-rendering settings (former user-settings drawer)', () =
         const surface = readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsSurfaceSections.tsx');
         const helpers = readRepoFile('app/lib/settings-helpers.js');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const powerUser = readRepoFile('app/lib/settings/power-user.js');
-        const settingsRuntime = readRepoFile('app/lib/settings/runtime.js');
+        const powerUser = readRepoFile('app/lib/settings/power-user.ts');
+        const settingsRuntime = readRepoFile('app/lib/settings/runtime.ts');
 
         // Every former drawer control is now a React-bound form field on the
         // providers tab, mapped to power_user.frontend_frames.* in the doc.

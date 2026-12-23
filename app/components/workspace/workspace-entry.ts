@@ -133,7 +133,7 @@ installWorkspaceChildSlotOwner(createWorkspaceChildSlotOwner({
 installSettingsDrawerCloseGuard();
 }
 async function loadWorkspaceRuntimeModules() {
-const settings = await import('../../lib/settings/runtime.js');
+const settings = await import('../../lib/settings/runtime.ts');
 settings.installSettingsDrawer();
 const perf = await import('../../lib/workspace-perf-hooks.js');
 perf.installWorkspacePerfHooks();

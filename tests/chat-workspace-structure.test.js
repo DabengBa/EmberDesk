@@ -68,8 +68,8 @@ describe('chat workspace structure', () => {
     });
 
     test('restores both side panels through workspace slot hosts, not the retired drawer icons', () => {
-        const rossAscendsSource = readRepoFile('app/lib/dom/RossAscends-mods.js');
-        const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService, \{[^}]*\}\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+        const rossAscendsSource = readRepoFile('app/lib/dom/RossAscends-mods.ts');
+        const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService[^,]*, \{[^}]*\}[^)]*\)(?::\s*void)? \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         // The left drawer is the prompt preset panel; it opens via the
         // workspace child-slot host, never via the retired leftNavDrawerIcon.
@@ -225,7 +225,7 @@ describe('chat workspace structure', () => {
 
         ], { contractName: 'message service render delegation' });
 
-        expectContainsMarkers(readRepoFile('app/lib/settings/runtime.js'), [
+        expectContainsMarkers(readRepoFile('app/lib/settings/runtime.ts'), [
             'background: getBackgroundSettings',
         ], { contractName: 'settings runtime delegation' });
     });

@@ -2,7 +2,7 @@ import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { readFileSync } from 'node:fs';
 
-import { createReactRuntimeProvider } from '../app/lib/settings/react-runtime-provider.js';
+import { createReactRuntimeProvider } from '../app/lib/settings/react-runtime-provider.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 describe('settings write owner', () => {
@@ -29,7 +29,7 @@ describe('settings write owner', () => {
         expect(owner.rebaseForm({ ...ports, rebaseProvider: () => null })).toBeNull();
     });
     test('shell exposes the same settings owner without reading boot state', () => {
-        const shell = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
+        const shell = readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8');
         expect(shell).toContain('const runtimeSettingsConflict = createSettingsWriteOwner();');
         expect(shell).toContain('settingsWriteOwner: runtimeSettingsConflict');
         const owner = createSettingsWriteOwner();

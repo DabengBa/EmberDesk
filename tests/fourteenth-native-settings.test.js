@@ -3,25 +3,27 @@ import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'vitest';
-import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../app/lib/dom/RossAscends-drag.js';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../app/lib/dom/RossAscends-drag.ts';
 import { getHotkeyManager, HotkeyManager } from '@tanstack/react-hotkeys';
-import { processWorkspaceHotkeys } from '../app/lib/dom/RossAscends-hotkeys.js';
+import { processWorkspaceHotkeys } from '../app/lib/dom/RossAscends-hotkeys.ts';
 
 const source = name => {
-    const clean = name.replace(/^util\//, '');
-    const subdir = (clean === 'power-user.js' || clean === 'feature-settings.js') ? 'settings' : 'dom';
-    return readFileSync(new URL(`../app/lib/${subdir}/${clean}`, import.meta.url), 'utf8');
+    const clean = name.replace(/^util\//, '').replace(/\.js$/, '.ts');
+    const subdir = (clean === 'power-user.ts' || clean === 'feature-settings.ts') ? 'settings' : 'dom';
+    return stripTypeScriptTypes(readFileSync(new URL(`../app/lib/${subdir}/${clean}`, import.meta.url), 'utf8'));
 };
-const dragSource = stripTypeScriptTypes(source('util/RossAscends-drag.js'));
+const dragSource = source('util/RossAscends-drag.ts');
 function extractDragHelper(signature) {
-    const start = dragSource.indexOf(signature);
-    assert.notEqual(start, -1);
+    const prefix = `${signature.split('(')[0]}(`;
+    const start = dragSource.indexOf(prefix);
+    assert.notEqual(start, -1, `missing helper: ${signature}`);
     const end = dragSource.indexOf('\n}', start) + 2;
     return dragSource.slice(start, end).replace('export ', '');
 }
 function extract(text, signature) {
-    const start = text.indexOf(signature);
-    assert.notEqual(start, -1);
+    const prefix = `${signature.split('(')[0]}(`;
+    const start = text.indexOf(prefix);
+    assert.notEqual(start, -1, `missing function: ${signature}`);
     const end = text.indexOf('\n}', start) + 2;
     return text.slice(start, end).replace('export ', '');
 }
@@ -82,6 +84,7 @@ test('native drag moves from the header, clamps on style mutation and unbinds on
     const emitted = [];
     const helpers = [
         extractDragHelper('function getBoxEdges(axis)'),
+        extractDragHelper('function readEdgePx(style, prefix, edge)'),
         extractDragHelper('function measureContent(target, axis, adjust)'),
         extractDragHelper('function getContentSize(target, axis)'),
         extractDragHelper('function setContentSize(target, axis, value)'),

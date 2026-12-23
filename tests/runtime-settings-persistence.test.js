@@ -1,6 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
+import { stripTypeScriptTypes } from 'node:module';
+import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 function fixture() {
@@ -174,7 +175,7 @@ test('strict rollback handler belongs only to its synchronous save invocation', 
     }
 });
 test('production settings exports forward payload and strict saves to the real owner', async () => {
-    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8'));
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
     expect(start).toBeGreaterThan(-1);

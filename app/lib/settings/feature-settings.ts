@@ -13,20 +13,48 @@ import { deleteValueByPath, setValueByPath } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
 import { getCharacterPatchVersion } from '../characters/version.ts';
 import { acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
+import type { RegexScriptData } from '../characters/char-data.ts';
+import type { ToolBinding } from '../tool-bindings-core.ts';
 
-let contextReader = () => ({});
+export interface FeatureSettingsContext {
+    characterId?: number | string;
+    characters?: Record<string | number, any> & any[];
+    saveMetadata?: () => Promise<unknown> | unknown;
+}
 
-export function registerFeatureSettingsContext(reader) {
+export interface FeatureSettings {
+    regex: RegexScriptData[];
+    regex_presets: Record<string, any>[];
+    character_allowed_regex: string[];
+    preset_allowed_regex: Record<string, string[]>;
+    tool_bindings: ToolBinding[];
+    tool_choice_required: boolean;
+    variables: {
+        global: Record<string, any>;
+    };
+    [key: string]: any;
+}
+
+export interface BulkExtensionFieldResult {
+    updated: string[];
+    skipped: string[];
+    failed: string[];
+    canonical_card_versions?: Record<string, any>;
+}
+
+let contextReader: () => FeatureSettingsContext = () => ({});
+
+export function registerFeatureSettingsContext(reader: () => FeatureSettingsContext): void {
     contextReader = typeof reader === 'function' ? reader : () => ({});
 }
 
-function readFeatureSettingsContext() {
+function readFeatureSettingsContext(): FeatureSettingsContext {
     return contextReader();
 }
 
-let saveMetadataTimeout = null;
+let saveMetadataTimeout: ReturnType<typeof setTimeout> | null = null;
 
-export function cancelDebouncedMetadataSave() {
+export function cancelDebouncedMetadataSave(): void {
     if (saveMetadataTimeout) {
         console.debug('Debounced metadata save cancelled');
         clearTimeout(saveMetadataTimeout);
@@ -34,7 +62,7 @@ export function cancelDebouncedMetadataSave() {
     }
 }
 
-export function saveMetadataDebounced() {
+export function saveMetadataDebounced(): void {
     const characterId = readFeatureSettingsContext().characterId;
 
     cancelDebouncedMetadataSave();
@@ -58,16 +86,11 @@ export function saveMetadataDebounced() {
  * Feature data bag persisted in the settings document under `feature_settings`.
  * Only keys owned by surviving first-party features are kept here.
  */
-export const feature_settings = {
-    /** @type {import('../characters/char-data.ts').RegexScriptData[]} */
+export const feature_settings: FeatureSettings = {
     regex: [],
-    /** @type {import('../regex/index.js').RegexPreset[]} */
     regex_presets: [],
-    /** @type {string[]} */
     character_allowed_regex: [],
-    /** @type {Record<string, string[]>} */
     preset_allowed_regex: {},
-    /** @type {import('../tool-bindings-core.ts').ToolBinding[]} */
     tool_bindings: [],
     tool_choice_required: false,
     variables: {
@@ -83,25 +106,24 @@ export const feature_settings = {
  *
  * Using `null` as a value will set the field to `null` (the key remains).
  * Using this sentinel will delete the key from the character card.
- * @type {string}
  */
 export const UNSET_VALUE = '__@@UNSET@@__';
 
 // Track overlapping writes to the same character field, including legacy
 // writes, so an older rejection cannot undo a newer successful write.
-const extensionFieldWrites = new WeakMap();
+const extensionFieldWrites = new WeakMap<object, Map<string, object>>();
 
 /**
  * Writes a field to the character's data extensions object.
- * @param {number|string} characterId Index in the character array
- * @param {string} key Field name
- * @param {any} value Field value
- * @param {{strict?: boolean}} [options] Reject a failed or missing character write.
- * @returns {Promise<void>} When the field is written
  */
-export async function writeExtensionField(characterId, key, value, options = {}) {
+export async function writeExtensionField(
+    characterId: number | string,
+    key: string,
+    value: any,
+    options: { strict?: boolean } = {},
+): Promise<void> {
     const context = readFeatureSettingsContext();
-    const character = context?.characters?.[characterId];
+    const character = context?.characters?.[characterId as any];
     if (!character) {
         console.warn('Character not found', characterId);
         if (options.strict) throw new Error('Character not found');
@@ -110,8 +132,8 @@ export async function writeExtensionField(characterId, key, value, options = {})
     const extensionPath = `data.extensions.${key}`;
     const isUnset = value === UNSET_VALUE;
     const parts = extensionPath.split('.');
-    const leaf = parts.at(-1);
-    const parentAt = (root = character) => parts.slice(0, -1).reduce((object, part) => object?.[part], root);
+    const leaf = parts.at(-1)!;
+    const parentAt = (root: any = character) => parts.slice(0, -1).reduce((object, part) => object?.[part], root);
     const previousParent = parentAt();
     const hadPrevious = previousParent != null && Object.hasOwn(previousParent, leaf);
     const previousValue = previousParent?.[leaf];
@@ -124,10 +146,12 @@ export async function writeExtensionField(characterId, key, value, options = {})
     if (isUnset) deleteValueByPath(character, extensionPath);
     else setValueByPath(character, extensionPath, value);
     const stagedParent = parentAt();
-    const syncField = (expected, next) => {
+    const syncField = (expected: any, next: any) => {
         const live = readFeatureSettingsContext();
-        const field = live?.characters?.[live.characterId] === character ? document.getElementById('character_json_data') : null;
-        if (field?.value === expected) field.value = next;
+        const field = live?.characters?.[live.characterId as any] === character
+            ? (document.getElementById('character_json_data') as HTMLInputElement | HTMLTextAreaElement | null)
+            : null;
+        if (field && field.value === expected) field.value = next;
     };
     const stageJson = () => {
         if (!character.json_data) return;
@@ -138,10 +162,10 @@ export async function writeExtensionField(characterId, key, value, options = {})
         if (Number(characterId) === Number(context.characterId)) syncField(previousJson, character.json_data);
         return character.json_data;
     };
-    const restoreJson = (stagedJson) => {
+    const restoreJson = (stagedJson: string) => {
         try {
             const currentJson = character.json_data;
-            const [current, staged, original] = [currentJson, stagedJson, previousJson].map(JSON.parse);
+            const [current, staged, original] = [currentJson, stagedJson, previousJson].map(item => JSON.parse(item));
             const [cur, stg, org] = [current, staged, original].map(parentAt);
             if (!cur || !stg || !Object.hasOwn(cur, leaf) || JSON.stringify(cur[leaf]) !== JSON.stringify(stg[leaf])) return;
             if (org && Object.hasOwn(org, leaf)) cur[leaf] = org[leaf];
@@ -152,16 +176,16 @@ export async function writeExtensionField(characterId, key, value, options = {})
             // Preserve any newer malformed or otherwise unreadable draft.
         }
     };
-    const rollback = (stagedJson) => {
+    const rollback = (stagedJson: string | undefined) => {
         // Only undo a value we still own, including its contents: another
         // controller may have replaced or edited the array during the request.
-        if (!options.strict || isUnset || writes.get(extensionPath) !== writeToken || parentAt() !== stagedParent ||
+        if (!options.strict || isUnset || writes!.get(extensionPath) !== writeToken || parentAt() !== stagedParent ||
             stagedParent?.[leaf] !== value || JSON.stringify(value) !== stagedValue) return;
         if (hadPrevious) stagedParent[leaf] = previousValue;
         else delete stagedParent[leaf];
         if (stagedJson !== undefined) restoreJson(stagedJson);
     };
-    let stagedJson;
+    let stagedJson: string | undefined;
     try {
         stagedJson = stageJson();
         const request = { avatar: character.avatar, expected_card_json: await getCharacterPatchVersion(character), data: { extensions: { [key]: value } } };
@@ -180,43 +204,29 @@ export async function writeExtensionField(characterId, key, value, options = {})
         if (writes.get(extensionPath) === writeToken) writes.delete(extensionPath);
     }
 }
-/**
- * @typedef {object} BulkExtensionFieldResult
- * @property {string[]} updated  Avatar filenames that were successfully updated
- * @property {string[]} skipped  Avatar filenames skipped (filter didn't match or unreadable)
- * @property {string[]} failed   Avatar filenames where the update failed
- */
 
 /**
  * Writes (or deletes) an extension field for multiple characters in a single
  * bulk request. Unlike {@link writeExtensionField}, this sends one API call
  * for all characters, and the server processes them in parallel.
- *
- * When `value` is {@link UNSET_VALUE} the extension key is **deleted** from
- * each matching character card. Passing `null` sets the field to `null`
- * (the key is preserved).
- *
- * @param {string[]|null} avatars Avatar filenames to update. Pass `null` or an
- *   empty array to target **all** characters in the user's character directory.
- * @param {string} key Extension field name (e.g. "greeting_tools")
- * @param {any} value Field value, `null` to set null, or
- *   {@link UNSET_VALUE} to delete the key entirely
- * @param {object} [options={}] Optional settings
- * @param {string} [options.filterPath] Dot-path filter — the server will only
- *   update characters where this path is present and not `undefined`;
- *   `null` still counts as a match. Useful when the frontend has shallow
- *   character data and cannot pre-filter.
- *   Defaults to `data.extensions.<key>` when unsetting, so deletion requests
- *   automatically skip characters where the field is missing/`undefined`.
- * @returns {Promise<BulkExtensionFieldResult>} Summary of the bulk operation
  */
-export async function writeExtensionFieldBulk(avatars, key, value, { filterPath } = {}) {
+export async function writeExtensionFieldBulk(
+    avatars: string[] | null,
+    key: string,
+    value: any,
+    { filterPath }: { filterPath?: string } = {},
+): Promise<BulkExtensionFieldResult> {
     const context = readFeatureSettingsContext();
     const extensionPath = `data.extensions.${key}`;
     const isUnset = value === UNSET_VALUE;
 
     // Build the server request
-    const requestBody = {
+    const requestBody: {
+        avatars: string[];
+        expected_card_json_by_avatar: Record<string, any>;
+        data: { data: { extensions: Record<string, any> } };
+        filter?: { path: string };
+    } = {
         avatars: Array.isArray(avatars) && avatars.length > 0 ? avatars : [],
         expected_card_json_by_avatar: {},
         data: {
@@ -255,15 +265,14 @@ export async function writeExtensionFieldBulk(avatars, key, value, { filterPath 
         return { updated: [], skipped: [], failed: [] };
     }
 
-    /** @type {BulkExtensionFieldResult} */
-    const result = await mergeResponse.json();
+    const result: BulkExtensionFieldResult = await mergeResponse.json();
 
     // Sync in-memory character objects for successfully updated characters
     const updatedSet = new Set(result.updated);
     for (const avatar of updatedSet) {
         acknowledgeLegacyCharacterWrite(avatar, requestBody.expected_card_json_by_avatar[avatar], result.canonical_card_versions?.[avatar]);
     }
-    for (const character of context.characters) {
+    for (const character of context.characters ?? []) {
         if (!character || !updatedSet.has(character.avatar)) continue;
         character.canonical_card_version = result.canonical_card_versions?.[character.avatar];
 
@@ -288,14 +297,9 @@ export async function writeExtensionFieldBulk(avatars, key, value, { filterPath 
     return result;
 }
 
-const coreFeatureInitPromises = new Map();
+const coreFeatureInitPromises = new Map<string, Promise<void>>();
 
-/**
- * @param {string} key
- * @param {() => Promise<void>} loader
- * @returns {Promise<void>}
- */
-function initCoreFeatureOnce(key, loader) {
+function initCoreFeatureOnce(key: string, loader: () => Promise<void>): Promise<void> {
     let promise = coreFeatureInitPromises.get(key);
     if (!promise) {
         promise = loader().catch((error) => {
@@ -310,9 +314,8 @@ function initCoreFeatureOnce(key, loader) {
 /**
  * Initializes the built-in features. These are fixed product features, not
  * user-installable extensions; third-party extension loading has been removed.
- * @returns {Promise<void>}
  */
-export async function initCoreFeatures() {
+export async function initCoreFeatures(): Promise<void> {
     await initCoreFeatureOnce('regex', async () => {
         const [
             { initRegexFeature, registerRegexShellContext },

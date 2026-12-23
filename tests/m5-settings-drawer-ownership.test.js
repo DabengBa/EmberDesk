@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 test('Settings drawer is declaratively owned and activated lazily', () => {
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const owner = readRepoFile('app/components/workspace/WorkspaceSettingsPanel.tsx');
-    const script = readRepoFile('app/lib/settings/runtime.js');
+    const script = readRepoFile('app/lib/settings/runtime.ts');
     expect(host).toMatch(/<div id="SettingsPanel"[\s\S]*?<WorkspaceSettingsPanel \/>/);
     expect(owner).toContain('lazy(() => import(\'../settings/SettingsSurface\')');
     expect(script).not.toContain('mountReactSettingsPanel');

@@ -5,16 +5,13 @@ import { throttle } from '../utils/utils.ts';
  * Instead of firing wheel events, manually update both slider and input values.
  * This also makes wheel work inside Firefox.
  */
-export function bindNumericInputWheel() {
+export function bindNumericInputWheel(): void {
     const minInterval = 25; // ms
 
     /**
      * Update input and slider values based on wheel delta
-     * @param {HTMLInputElement} input The number input element
-     * @param {HTMLInputElement|null} slider The associated range input element, if any
-     * @param {number} deltaY The wheel deltaY value
      */
-    function updateValue(input, slider, deltaY) {
+    function updateValue(input: HTMLInputElement, slider: HTMLInputElement | null, deltaY: number): void {
         const currentValue = parseFloat(input.value);
         const step = parseFloat(input.step);
         const min = parseFloat(input.min);
@@ -43,12 +40,12 @@ export function bindNumericInputWheel() {
 
     const updateValueThrottled = throttle(updateValue, minInterval);
 
-    document.addEventListener('wheel', (e) => {
+    document.addEventListener('wheel', (e: WheelEvent) => {
         // Try to carefully narrow down if we even need to fire this handler
         const input = document.activeElement instanceof HTMLInputElement ? document.activeElement : null;
         if (input && input.type === 'number' && input.hasAttribute('step') && input.dataset.workspaceNumeric !== 'react') {
             const parent = input.closest('.range-block-range-and-counter') ?? input.closest('div') ?? input.parentElement;
-            const slider = /** @type {HTMLInputElement} */ (parent?.querySelector('input[type="range"]'));
+            const slider = parent?.querySelector<HTMLInputElement>('input[type="range"]') ?? null;
 
             // Stop propagation for either target
             if (e.target === input || (slider && e.target === slider)) {

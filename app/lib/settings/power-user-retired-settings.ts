@@ -1,6 +1,6 @@
 // Retired power-user settings are dropped on load so legacy saves do not
 // round-trip dead configuration back into the stored document.
-export function stripRetiredPowerUserKeys(settings) {
+export function stripRetiredPowerUserKeys(settings: Record<string, unknown>): void {
     for (const key of [
 
         'toastr_position', 'avatar_style', 'timer_enabled', 'timestamp_model_icon',

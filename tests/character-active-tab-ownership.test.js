@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const runtimeSource = fs.readFileSync(path.join(root, 'app/lib/settings/runtime.js'), 'utf8');
+const runtimeSource = fs.readFileSync(path.join(root, 'app/lib/settings/runtime.ts'), 'utf8');
 const lifecycleSource = fs.readFileSync(path.join(root, 'app/lib/settings/lifecycle.ts'), 'utf8');
 
 describe('active character tab-state ownership', () => {
     test('settings runtime keeps only a thin setActiveCharacter adapter', () => {
-        const start = runtimeSource.indexOf('export function setActiveCharacter(entityOrKey) {');
+        const start = runtimeSource.indexOf('export function setActiveCharacter(');
         expect(start).toBeGreaterThan(-1);
         const end = runtimeSource.indexOf('\n}', start);
         expect(end).toBeGreaterThan(start);

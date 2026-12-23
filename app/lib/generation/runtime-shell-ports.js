@@ -40,8 +40,8 @@ import {
 } from './facade.js';
 import { characters, this_chid, name2 } from '../characters/workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
-import { settingsOwner, pingServer } from '../settings/runtime.js';
-import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.js';
+import { settingsOwner, pingServer } from '../settings/runtime.ts';
+import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.ts';
 import {
     setOpenAIMessages,
     prepareOpenAIMessages,
@@ -61,7 +61,7 @@ import {
     shakeElement,
     createTimeout,
 } from '../utils/index.ts';
-import { feature_settings } from '../settings/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.ts';
 import { secret_state, SECRET_KEYS } from './secrets.js';
 import { getRegexedString, regex_placement } from '../regex/engine.js';
 import { t } from '../i18n/runtime.ts';

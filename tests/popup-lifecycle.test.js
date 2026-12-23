@@ -2,9 +2,9 @@ import { afterEach, expect, vi, test } from 'vitest';
 
 vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
-vi.doMock('../app/lib/dom/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
+vi.doMock('../app/lib/dom/RossAscends-mods.ts', () => ({ shouldSendOnEnter: () => true }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings.join(''), translate: text => text }));
-vi.doMock('../app/lib/settings/power-user.js', () => ({ toastPositionClasses: [] }));
+vi.doMock('../app/lib/settings/power-user.ts', () => ({ toastPositionClasses: [] }));
 vi.doMock('../app/lib/utils/index.ts', () => ({
     loadFileToDocument: vi.fn(async () => {}),
     removeFromArray: (array, item) => { const index = array.indexOf(item); if (index >= 0) array.splice(index, 1); },

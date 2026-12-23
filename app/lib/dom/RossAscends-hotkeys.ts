@@ -1,13 +1,26 @@
+export interface WorkspaceHotkeyDeps {
+    document: Document;
+    isMobile: () => boolean;
+    isVisible: (element: Element | null) => boolean;
+    drawerService: { handleEscape: (group: string) => boolean };
+    toastr: { warning: (message: string) => unknown };
+    runDialoguePopupCommand: (command: string) => unknown;
+    runHistoryRowCommand: (command: string) => unknown;
+    getWorkspaceBulkDeleteController: () => { finish: () => unknown };
+    scrollChatTo: (chat: HTMLElement, top: number) => unknown;
+    Popup: { util: { isPopupOpen: () => boolean } };
+    hotkeyTargets: { dialogue_popup_input: Element | null };
+    console?: Console;
+}
+
 /**
  * Workspace hotkey dispatcher. Keeps legacy panel Escape order unchanged.
- * @param {KeyboardEvent} event
- * @param {object} deps
  */
-export async function processWorkspaceHotkeys(event, deps) {
+export async function processWorkspaceHotkeys(event: KeyboardEvent, deps: WorkspaceHotkeyDeps): Promise<void> {
     const {
         document, isMobile, isVisible, drawerService, toastr, runDialoguePopupCommand,
         runHistoryRowCommand, getWorkspaceBulkDeleteController, scrollChatTo, Popup,
-        hotkeyTargets, console: logger,
+        hotkeyTargets,
     } = deps;
 
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
@@ -60,9 +73,9 @@ export async function processWorkspaceHotkeys(event, deps) {
             return;
         }
 
-        const cancelDelete = /** @type {HTMLButtonElement | null} */ (document.getElementById('dialogue_del_mes_cancel'));
+        const cancelDelete = document.getElementById('dialogue_del_mes_cancel') as HTMLButtonElement | null;
         if (isVisible(cancelDelete)) {
-            if (!cancelDelete.disabled) getWorkspaceBulkDeleteController().finish();
+            if (cancelDelete && !cancelDelete.disabled) getWorkspaceBulkDeleteController().finish();
             return;
         }
 
@@ -72,7 +85,7 @@ export async function processWorkspaceHotkeys(event, deps) {
         const movingDivs = Array.from(document.querySelectorAll('#movingDivs > div')).reverse();
         for (const div of movingDivs) {
             if (isVisible(div)) {
-                div.querySelectorAll('.floating_panel_close, .dragClose').forEach(button => button.click());
+                div.querySelectorAll<HTMLElement>('.floating_panel_close, .dragClose').forEach(button => button.click());
                 return;
             }
         }

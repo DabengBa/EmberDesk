@@ -8,7 +8,7 @@ import { translate } from './i18n/index.ts';
  * goes through the compat bridge so these module-level maps (used by Zod
  * schemas and TanStack Query helpers) never touch the legacy shell directly —
  * the standalone /login and /setup bundles must stay free of `public/script.js`
- * and `app/lib/settings/power-user.js`.
+ * and `app/lib/settings/power-user.ts`.
  */
 
 export const loginMessages = {

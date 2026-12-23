@@ -2,7 +2,7 @@ import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
 import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
 import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
-import { power_user, applyStylePins } from '../settings/power-user.js';
+import { power_user, applyStylePins } from '../settings/power-user.ts';
 import {
     delay,
     sortMoments,
@@ -15,10 +15,10 @@ import {
     clamp,
 } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
-import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
+import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
 import { t } from '../i18n/runtime.ts';
 import { saveTokenCache } from '../tokenizers/index.ts';
-import { loader } from '../dom/action-loader.js';
+import { loader } from '../dom/action-loader.ts';
 import {
     chat,
     chat_metadata,
@@ -50,11 +50,11 @@ import {
     closeMessageEditor,
 } from '../../components/main-chat/main-chat-runtime.ts';
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
-import { setActiveCharacter } from '../settings/runtime.js';
+import { setActiveCharacter } from '../settings/runtime.ts';
 import { select_rm_characters } from '../characters/library-runtime.js';
 import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
 import { getLastMessageId } from '../macros/legacy-macros.js';
-import { humanizedDateTime } from '../dom/RossAscends-mods.js';
+import { humanizedDateTime } from '../dom/RossAscends-mods.ts';
 import { system_message_types } from './messages/system-messages.js';
 
 function createShellState(ports) {

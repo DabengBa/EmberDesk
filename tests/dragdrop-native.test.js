@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
-import { DragAndDropHandler } from '../app/lib/dom/dragdrop.js';
+import { DragAndDropHandler } from '../app/lib/dom/dragdrop.ts';
 
 // Component-level DOM double: dispatch bubbles to the real production handler.
 class Node {

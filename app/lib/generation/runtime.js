@@ -24,8 +24,8 @@ import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store
 import { this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
-import { settingsOwner } from '../settings/runtime.js';
-import { flushEphemeralStoppingStrings } from '../settings/power-user.js';
+import { settingsOwner } from '../settings/runtime.ts';
+import { flushEphemeralStoppingStrings } from '../settings/power-user.ts';
 import {
     sendOpenAIRequest,
     oai_settings,

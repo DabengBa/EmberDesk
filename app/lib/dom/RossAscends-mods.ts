@@ -21,35 +21,32 @@ import {
     SECRET_KEYS,
     secret_state,
 } from '../generation/runtime.js';
-import { power_user } from '../settings/power-user.js';
+import { power_user } from '../settings/power-user.ts';
 import { debounce, getStringHash, isValidUrl } from '../utils/utils.ts';
 import { Popup } from '../dialogs/popup.ts';
 import { selectCharacterById } from '../characters/character-lifecycle-service.js';
-import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.js';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.ts';
 import { getHotkeyManager } from '@tanstack/react-hotkeys';
-import { processWorkspaceHotkeys } from './RossAscends-hotkeys.js';
-import { parseUserAgent } from './user-agent.ts';
+import { processWorkspaceHotkeys } from './RossAscends-hotkeys.ts';
+import { parseUserAgent, type ParsedUserAgent } from './user-agent.ts';
 
-let historyRowCommandHandler = () => false;
+let historyRowCommandHandler: (command: string) => any = () => false;
 
 /**
  * Registers the host handler for keyboard-triggered history row commands.
- * @param {(command: string) => any} handler
  */
-export function registerHistoryRowCommand(handler) {
+export function registerHistoryRowCommand(handler: (command: string) => any): void {
     historyRowCommandHandler = typeof handler === 'function' ? handler : () => false;
 }
 
-const runHistoryRowCommand = (...args) => historyRowCommandHandler(...args);
+const runHistoryRowCommand = (command: string) => historyRowCommandHandler(command);
 
+const setActiveCharacter = (entityOrKey?: any) => setHotswapActiveCharacter(entityOrKey);
+const getEntitiesList = (options?: any) => getHotswapEntitiesList(options);
+const buildAvatarList = (containers: any, entities: any, options?: any) => buildHotswapAvatarList(containers, entities, options);
+const substituteParams = (...args: any[]) => (substituteWorkspaceParams as (...a: any[]) => any)(...args);
 
-const setActiveCharacter = (...args) => setHotswapActiveCharacter(...args);
-const getEntitiesList = (...args) => getHotswapEntitiesList(...args);
-const buildAvatarList = (...args) => buildHotswapAvatarList(...args);
-const substituteParams = (...args) => substituteWorkspaceParams(...args);
-
-
-var SelectedCharacterTab = null;
+let SelectedCharacterTab: HTMLElement | null = null;
 
 let counterNonce = Date.now();
 
@@ -78,13 +75,9 @@ const observer = new MutationObserver(function (mutations) {
 
 observer.observe(document.documentElement, observerConfig);
 
+let parsedUA: ParsedUserAgent | null = null;
 
-/**
- * DON'T OPTIMIZE, don't change this to a const or let, it needs to be a var.
- */
-var parsedUA = null;
-
-export function getParsedUA() {
+export function getParsedUA(): ParsedUserAgent | null {
     if (!parsedUA) {
         try {
             parsedUA = parseUserAgent(navigator.userAgent);
@@ -98,69 +91,59 @@ export function getParsedUA() {
 
 /**
  * Checks if the device is a mobile device.
- * @returns {boolean} - True if the device is a mobile device, false otherwise.
  */
-export function isMobile() {
+export function isMobile(): boolean {
     const mobileTypes = ['mobile', 'tablet'];
 
-    return mobileTypes.includes(getParsedUA()?.platform?.type);
+    return mobileTypes.includes(getParsedUA()?.platform?.type ?? '');
 }
 
-export function shouldSendOnEnter() {
+export function shouldSendOnEnter(): boolean {
     // Enter-to-send is fixed to "automatic": enabled on desktop, off on mobile.
     return !isMobile();
 }
 
 /**
  * Gets a humanized date time string from a given timestamp.
- * @param {number} timestamp Timestamp in milliseconds
- * @returns {string} Humanized date time string in the format `YYYY-MM-DD@HHhMMmSSsMSms`
  */
-export function humanizedDateTime(timestamp = Date.now()) {
+export function humanizedDateTime(timestamp = Date.now()): string {
     const date = new Date(timestamp);
-    const dt = {
-        year: date.getFullYear(),
-        month: date.getMonth() + 1,
-        day: date.getDate(),
-        hour: date.getHours(),
-        minute: date.getMinutes(),
-        second: date.getSeconds(),
-        millisecond: date.getMilliseconds(),
+    const parts: Record<string, string> = {
+        year: String(date.getFullYear()).padStart(2, '0'),
+        month: String(date.getMonth() + 1).padStart(2, '0'),
+        day: String(date.getDate()).padStart(2, '0'),
+        hour: String(date.getHours()).padStart(2, '0'),
+        minute: String(date.getMinutes()).padStart(2, '0'),
+        second: String(date.getSeconds()).padStart(2, '0'),
+        millisecond: String(date.getMilliseconds()).padStart(3, '0'),
     };
-    for (const key in dt) {
-        const padLength = key === 'millisecond' ? 3 : 2;
-        dt[key] = dt[key].toString().padStart(padLength, '0');
-    }
-    return `${dt.year}-${dt.month}-${dt.day}@${dt.hour}h${dt.minute}m${dt.second}s${dt.millisecond}ms`;
+    return `${parts.year}-${parts.month}-${parts.day}@${parts.hour}h${parts.minute}m${parts.second}s${parts.millisecond}ms`;
 }
 
 /**
  * Gets a timestamp for messages in ISO 8601 format.
- * @param {number} timestamp - optional timestamp in milliseconds
- * @returns {string} ISO 8601 formatted timestamp
  */
-export function getMessageTimeStamp(timestamp = Date.now()) {
+export function getMessageTimeStamp(timestamp = Date.now()): string {
     const date = new Date(timestamp);
     return date.toISOString();
 }
 
-
 // triggers are bound in initRossMods: their targets are React-mounted after module eval.
-//function:
-export async function RA_CountCharTokens() {
+export async function RA_CountCharTokens(): Promise<void> {
     counterNonce = Date.now();
     const counterNonceLocal = counterNonce;
     let total_tokens = 0;
     let permanent_tokens = 0;
 
-    const tokenCounters = document.querySelectorAll('[data-token-counter]');
+    const tokenCounters = document.querySelectorAll<HTMLElement>('[data-token-counter]');
     for (const tokenCounter of tokenCounters) {
         if (counterNonceLocal !== counterNonce) {
             return;
         }
 
         const counter = tokenCounter;
-        const input = document.getElementById(counter.dataset.tokenCounter);
+        const targetId = counter.dataset.tokenCounter;
+        const input = targetId ? (document.getElementById(targetId) as HTMLInputElement | HTMLTextAreaElement | null) : null;
         const isPermanent = counter.dataset.tokenPermanent === 'true';
 
         if (!input) {
@@ -207,7 +190,8 @@ export async function RA_CountCharTokens() {
     const warning = document.getElementById('chartokenwarning');
     if (warning) warning.style.display = showWarning ? '' : 'none';
 }
-export async function favsToHotswap() {
+
+export async function favsToHotswap(): Promise<void> {
     const containers = document.querySelectorAll('#right-nav-panel .hotswap');
     if (!containers.length) return;
     const entities = getEntitiesList({ doFilter: false });
@@ -215,20 +199,19 @@ export async function favsToHotswap() {
     // Hard limit is required because even if all hotswaps don't fit the screen, their images would still be loaded
     // 25 is roughly calculated as the maximum number of favs that can fit an ultrawide monitor with the default theme
     const FAVS_LIMIT = 25;
-    const favs = entities.filter(x => x.item.fav || x.item.fav == 'true').slice(0, FAVS_LIMIT);
+    const favs = entities.filter((x: any) => x.item.fav || x.item.fav == 'true').slice(0, FAVS_LIMIT);
 
-
-    //helpful instruction message if no characters are favorited
+    // helpful instruction message if no characters are favorited
     if (favs.length == 0) {
-        const label = DOMPurify.sanitize(containers[0]?.getAttribute('no_favs'));
+        const label = DOMPurify.sanitize(containers[0]?.getAttribute('no_favs') ?? '');
         containers.forEach(container => { container.innerHTML = `<small><span><i class="fa-solid fa-star"></i>&nbsp;${label}</span></small>`; });
         return;
     }
 
     buildAvatarList(containers, favs, { interactable: true, highlightFavs: false });
     for (const container of containers) {
-        for (const character of container.querySelectorAll('.character_select')) {
-            character.addEventListener('click', event => {
+        for (const character of container.querySelectorAll<HTMLElement & { disabled?: boolean }>('.character_select')) {
+            character.addEventListener('click', (event: MouseEvent) => {
                 if (event.button >= 1 || character.disabled === true) return;
                 const characterId = character.getAttribute('data-chid') ?? undefined;
                 void selectCharacterById(Number(characterId));
@@ -239,18 +222,18 @@ export async function favsToHotswap() {
     }
 }
 
-//changes input bar and send button display depending on connection status
-function RA_checkOnlineStatus() {
+// changes input bar and send button display depending on connection status
+function RA_checkOnlineStatus(): void {
     const legacySendButton = document.querySelector('#send_but:not(#emberdesk-react-composer-host #send_but)');
     if (online_status == 'no_connection') {
         const send_textarea = document.getElementById('send_textarea');
-        if (send_textarea?.hasAttribute('no_connection_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('no_connection_text'));
+        if (send_textarea?.hasAttribute('no_connection_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('no_connection_text') ?? '');
         document.getElementById('send_form')?.classList.add('no-connection');
         legacySendButton?.classList.add('displayNone');
     } else {
         if (online_status !== undefined && online_status !== 'no_connection') {
             const send_textarea = document.getElementById('send_textarea');
-            if (send_textarea?.hasAttribute('connected_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('connected_text'));
+            if (send_textarea?.hasAttribute('connected_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('connected_text') ?? '');
             document.getElementById('send_form')?.classList.remove('no-connection');
 
             if (!is_send_press) {
@@ -259,9 +242,9 @@ function RA_checkOnlineStatus() {
         }
     }
 }
-//Auto-connect to API (when set to kobold, API URL exists, and auto_connect is true)
 
-function RA_autoconnect(_PrevApi) {
+// Auto-connect to API (when set to kobold, API URL exists, and auto_connect is true)
+function RA_autoconnect(_PrevApi?: unknown): void {
     // secrets.js or script.js not loaded
     if (SECRET_KEYS === undefined || online_status === undefined) {
         setTimeout(RA_autoconnect, 100);
@@ -280,50 +263,48 @@ function RA_autoconnect(_PrevApi) {
     }
 }
 
-function OpenNavPanels(drawerService, { openWorkspaceShellSettings, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo }) {
+function OpenNavPanels(drawerService: any, { openWorkspaceShellSettings, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo }: any): void {
     // Below 1000px the mobile stylesheet renders open drawers as full-screen
     // overlays — auto-opening one would cover the whole workspace even on a
     // narrow desktop window, so the auto-open only applies on wide viewports.
-    {
-        const restorable = new Set(drawerService.getRestorable({ mobile: isMobile(), width: window.innerWidth }));
-        // Restore drawers that were open when the shell last unloaded. The
-        // restore must not close sibling drawers: these opens land
-        // asynchronously and would otherwise clobber whatever the user just
-        // opened (including each other).
-        const restoreFailed = label => error => console.warn(`Drawer restore failed (${label}).`, error);
-        if (restorable.has('left-nav-panel')) {
-            void openWorkspaceShellPromptManager({ preserveOpenDrawers: true }).catch(restoreFailed('left-nav-panel'));
-        }
+    const restorable = new Set(drawerService.getRestorable({ mobile: isMobile(), width: window.innerWidth }));
+    // Restore drawers that were open when the shell last unloaded. The
+    // restore must not close sibling drawers: these opens land
+    // asynchronously and would otherwise clobber whatever the user just
+    // opened (including each other).
+    const restoreFailed = (label: string) => (error: unknown) => console.warn(`Drawer restore failed (${label}).`, error);
+    if (restorable.has('left-nav-panel')) {
+        void openWorkspaceShellPromptManager({ preserveOpenDrawers: true }).catch(restoreFailed('left-nav-panel'));
+    }
 
-        if (restorable.has('right-nav-panel')) {
-            void drawerService.open('right-nav-panel', { preserveOpenDrawers: true }).catch(restoreFailed('right-nav-panel'));
-        }
+    if (restorable.has('right-nav-panel')) {
+        void drawerService.open('right-nav-panel', { preserveOpenDrawers: true }).catch(restoreFailed('right-nav-panel'));
+    }
 
-        if (restorable.has('WorldInfo')) {
-            console.debug('RA -- opening WI panel');
-            void openWorkspaceShellWorldInfo({ preserveOpenDrawers: true }).catch(restoreFailed('WorldInfo'));
-        }
+    if (restorable.has('WorldInfo')) {
+        console.debug('RA -- opening WI panel');
+        void openWorkspaceShellWorldInfo({ preserveOpenDrawers: true }).catch(restoreFailed('WorldInfo'));
+    }
 
-        if (restorable.has('RegexPanel')) {
-            void drawerService.open('RegexPanel', { preserveOpenDrawers: true }).catch(restoreFailed('RegexPanel'));
-        }
+    if (restorable.has('RegexPanel')) {
+        void drawerService.open('RegexPanel', { preserveOpenDrawers: true }).catch(restoreFailed('RegexPanel'));
+    }
 
-        if (restorable.has('SettingsPanel')) {
-            void openWorkspaceShellSettings({ preserveOpenDrawers: true }).catch(restoreFailed('SettingsPanel'));
-        }
+    if (restorable.has('SettingsPanel')) {
+        void openWorkspaceShellSettings({ preserveOpenDrawers: true }).catch(restoreFailed('SettingsPanel'));
     }
 }
 
-const getUserInputKey = () => getCurrentUserHandle() + '_userInput';
+const getUserInputKey = (): string => getCurrentUserHandle() + '_userInput';
 
-function restoreUserInput() {
+function restoreUserInput(): void {
     const userInput = localStorage.getItem(getUserInputKey());
     if (userInput && !getComposerValue()) {
         setComposerValue(userInput);
     }
 }
 
-function saveUserInput() {
+function saveUserInput(): void {
     const userInput = getComposerValue();
     localStorage.setItem(getUserInputKey(), userInput);
     console.debug('User Input -- ', userInput);
@@ -331,19 +312,18 @@ function saveUserInput() {
 const saveUserInputDebounced = debounce(saveUserInput);
 
 // Matches layout visibility (including zero-sized inline boxes), not CSS visibility.
-function isVisible(element) {
-    return !!element && !!(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
+function isVisible(element: Element | null): boolean {
+    if (!element) return false;
+    const htmlElement = element as HTMLElement;
+    return !!(htmlElement.offsetWidth || htmlElement.offsetHeight || element.getClientRects().length);
 }
 
-const dragCleanups = new WeakMap();
-
-// Make the DIV element draggable:
+const dragCleanups = new WeakMap<HTMLElement, () => void>();
 
 /**
  * Make the given element draggable (e.g. zoomed avatars, extension windows).
- * @param {HTMLElement} element - The element to make draggable.
  */
-export function dragElement(element) {
+export function dragElement(element: HTMLElement): void {
     const deps = {
         element,
         elmntName: element.id,
@@ -364,13 +344,12 @@ export function dragElement(element) {
 
 // ---------------------------------------------------
 
-export function initRossMods({ drawerService, ...drawerCommands } = {}) {
+export function initRossMods({ drawerService, ...drawerCommands }: Record<string, any> = {}): void {
     SelectedCharacterTab = document.getElementById('rm_button_selected_ch');
 
-
-    //when any input is made to the create/edit character form textareas
+    // when any input is made to the create/edit character form textareas
     document.getElementById('rm_ch_create_block')?.addEventListener('input', countTokensDebounced);
-    //when any input is made to the advanced editing popup textareas
+    // when any input is made to the advanced editing popup textareas
     document.getElementById('character_popup')?.addEventListener('input', countTokensDebounced);
 
     // initial status check
@@ -391,7 +370,6 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
     // race window where a nav click could interleave with the restore.
     OpenNavPanels(drawerService, drawerCommands);
 
-
     subscribeComposerValue(saveUserInputDebounced);
 
     restoreUserInput();
@@ -404,7 +382,7 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
         runHistoryRowCommand, getWorkspaceBulkDeleteController, scrollChatTo, Popup,
         hotkeyTargets, console,
     };
-    const processHotkeys = event => processWorkspaceHotkeys(event, hotkeyDeps);
+    const processHotkeys = (event: KeyboardEvent) => processWorkspaceHotkeys(event, hotkeyDeps);
     const hotkeyManager = getHotkeyManager();
     const workspaceHotkeyOptions = {
         ignoreInputs: false,

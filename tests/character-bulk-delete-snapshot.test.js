@@ -26,7 +26,7 @@ vi.doMock('../app/lib/events.ts', () => ({
 }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../app/lib/dom/action-loader.js', () => ({
+vi.doMock('../app/lib/dom/action-loader.ts', () => ({
     loader: { show: vi.fn(() => ({ hide: hideLoader })), ToastMode: { STATIC: 'static' } },
 }));
 vi.doMock('../app/lib/utils/index.ts', () => ({

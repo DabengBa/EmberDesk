@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { afterAll, afterEach, beforeAll, expect, vi, test } from 'vitest';
 import { getPath, setPath } from '../app/lib/utils/object-path.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
-import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { installWorkspaceUiContexts as installWorkspaceUiContextsOwner } from '../app/lib/workspace-ui-contexts.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -35,7 +35,7 @@ function response(status, body = {}) {
 }
 
 async function fixture() {
-    const shell = read('app/lib/settings/runtime.js');
+    const shell = stripTypeScriptTypes(read('app/lib/settings/runtime.ts'));
     const managerSource = read('app/lib/generation/presets/preset-manager.js');
     const openai = read('app/lib/generation/openai/openai-presets.js');
     const settings = { preset_settings_openai: 'A', extensions: { regex: ['old'] } };

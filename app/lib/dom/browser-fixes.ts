@@ -1,17 +1,17 @@
-import { getParsedUA, isMobile } from './RossAscends-mods.js';
+import { getParsedUA, isMobile } from './RossAscends-mods.ts';
 
-const isFirefox = () => /firefox/i.test(navigator.userAgent);
+const isFirefox = (): boolean => /firefox/i.test(navigator.userAgent);
 
-function sanitizeInlineQuotationOnCopy() {
+function sanitizeInlineQuotationOnCopy(): void {
     // STRG+C, STRG+V on firefox leads to duplicate double quotes when inline quotation elements are copied.
     // To work around this, take the selection and transform <q> to <span> before calling toString().
-    document.addEventListener('copy', function (event) {
+    document.addEventListener('copy', function (event: ClipboardEvent) {
         if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
             return;
         }
 
         const selection = window.getSelection();
-        if (!selection.anchorNode?.parentElement.closest('.mes_text')) {
+        if (!selection || selection.rangeCount === 0 || !selection.anchorNode?.parentElement?.closest('.mes_text')) {
             return;
         }
 
@@ -20,10 +20,8 @@ function sanitizeInlineQuotationOnCopy() {
 
         /**
          * Process a node, transforming <q> elements to <span> elements and preserving children.
-         * @param {Node} node Input node
-         * @returns {Node} Processed node
          */
-        function processNode(node) {
+        function processNode(node: Node): Node {
             if (node.nodeType === Node.ELEMENT_NODE && node.nodeName.toLowerCase() === 'q') {
                 // Transform <q> to <span>, preserve children
                 const span = document.createElement('span');
@@ -49,11 +47,11 @@ function sanitizeInlineQuotationOnCopy() {
         newRange.selectNodeContents(tempDOM);
 
         event.preventDefault();
-        event.clipboardData.setData('text/plain', newRange.toString());
+        event.clipboardData?.setData('text/plain', newRange.toString());
     });
 }
 
-function addSafariPatch() {
+function addSafariPatch(): void {
     const userAgent = getParsedUA();
     console.debug('User Agent', userAgent);
     const isMobileSafari = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -65,7 +63,7 @@ function addSafariPatch() {
     }
 }
 
-function applyBrowserFixes() {
+function applyBrowserFixes(): void {
     if (isFirefox()) {
         sanitizeInlineQuotationOnCopy();
     }
@@ -82,7 +80,7 @@ function applyBrowserFixes() {
             }
             console.debug('[Mobile] Device viewport change detected.');
             document.documentElement.style.position = 'fixed';
-            requestAnimationFrame(() => document.documentElement.style.position = '');
+            requestAnimationFrame(() => { document.documentElement.style.position = ''; });
         };
         window.addEventListener('resize', fixFunkyPositioning);
         window.addEventListener('orientationchange', fixFunkyPositioning);

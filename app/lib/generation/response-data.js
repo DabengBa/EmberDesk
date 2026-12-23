@@ -1,6 +1,6 @@
 import { main_api } from '../settings/workspace-settings';
 import { oai_settings } from './openai/openai.js';
-import { getCustomStoppingStrings } from '../settings/power-user.js';
+import { getCustomStoppingStrings } from '../settings/power-user.ts';
 import { isDataURL } from '../utils/index.ts';
 import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';
 import { extractMessageFromData as extractMessageFromDataCore, extractJsonFromData as extractJsonFromDataCore } from '../workspace-runtime-helpers';

@@ -1,5 +1,6 @@
 import { afterEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
 import { createCharacterListEntities } from '../app/lib/characters/character-list-publication.js';
@@ -27,7 +28,8 @@ class Node {
 }
 
 function extract(path, start, end, context) {
-    const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const raw = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const source = path.endsWith('.ts') ? stripTypeScriptTypes(raw) : raw;
     const first = source.indexOf(start), last = source.indexOf(end, first);
     if (first < 0 || last < 0) throw new Error(`source section missing: ${path}`);
     return runInNewContext(`(${source.slice(first, last).replace('export ', '')})`, context);
@@ -59,7 +61,7 @@ function setup(entities) {
         context.setActiveCharacter(String(entityOrKey));
         context.requestSettingsSave();
     };
-    const refresh = extract('app/lib/dom/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
+    const refresh = extract('app/lib/dom/RossAscends-mods.ts', 'export async function favsToHotswap()', '\n// changes input bar', context);
     return { refresh, context, container, avatar };
 }
 

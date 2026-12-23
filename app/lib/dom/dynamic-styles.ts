@@ -1,11 +1,19 @@
-/** @type {CSSStyleSheet} */
-let dynamicStyleSheet = null;
-/** @type {CSSStyleSheet} */
-let dynamicExtensionStyleSheet = null;
+let dynamicStyleSheet: CSSStyleSheet | null = null;
+let dynamicExtensionStyleSheet: CSSStyleSheet | null = null;
+
+interface WrapperCond {
+    type: 'media' | 'supports' | 'container';
+    conditionText: string;
+}
+
+interface HoverRuleEntry {
+    baseSelector: string;
+    rule: CSSStyleRule;
+    wrappers: WrapperCond[];
+}
 
 /**
  * An observer that will check if any new stylesheets are added to the head
- * @type {MutationObserver}
  */
 const observer = new MutationObserver(mutations => {
     mutations.forEach(mutation => {
@@ -15,7 +23,9 @@ const observer = new MutationObserver(mutations => {
             if (node instanceof HTMLLinkElement && node.tagName === 'LINK' && node.rel === 'stylesheet') {
                 node.addEventListener('load', () => {
                     try {
-                        applyDynamicFocusStyles(node.sheet);
+                        if (node.sheet) {
+                            applyDynamicFocusStyles(node.sheet);
+                        }
                     } catch (e) {
                         console.warn('Failed to process new stylesheet:', e);
                     }
@@ -27,32 +37,23 @@ const observer = new MutationObserver(mutations => {
 
 /**
  * Collects hover rules and matching focus selectors from a stylesheet.
- *
- * @param {CSSStyleSheet} styleSheet - The stylesheet to process
-
  */
-function collectFocusRules(styleSheet) {
-    /** @typedef {{ type: 'media'|'supports'|'container', conditionText: string }} WrapperCond */
-    /** @type {{baseSelector: string, rule: CSSStyleRule, wrappers: WrapperCond[]}[]} */
-    const hoverRules = [];
-    /** @type {Set<string>} */
-    const focusRules = new Set();
+function collectFocusRules(styleSheet: CSSStyleSheet): { hoverRules: HoverRuleEntry[]; focusRules: Set<string> } {
+    const hoverRules: HoverRuleEntry[] = [];
+    const focusRules = new Set<string>();
 
     const PLACEHOLDER = ':__PLACEHOLDER__';
-
+    const ContainerRuleCtor = (window as unknown as { CSSContainerRule?: typeof CSSConditionRule }).CSSContainerRule;
 
     /**
      * Processes the CSS rules and separates selectors for hover and focus
-     * @param {CSSRuleList} rules - The CSS rules to process
-     * @param {WrapperCond[]} wrappers - Current chain of wrapper conditions (@media/@supports/etc.)
      */
-    function processRules(rules, wrappers = []) {
+    function processRules(rules: CSSRuleList, wrappers: WrapperCond[] = []): void {
         Array.from(rules).forEach(rule => {
             if (rule instanceof CSSImportRule) {
                 // Make sure that @import rules are processed recursively
                 // If the @import has media conditions, treat them as wrappers as well
-                /** @type {WrapperCond[]} */
-                const extra = (rule.media && rule.media.mediaText) ? [{ type: 'media', conditionText: rule.media.mediaText }] : [];
+                const extra: WrapperCond[] = (rule.media && rule.media.mediaText) ? [{ type: 'media', conditionText: rule.media.mediaText }] : [];
                 processImportedStylesheet(rule.styleSheet, [...wrappers, ...extra]);
             } else if (rule instanceof CSSStyleRule) {
                 // Separate multiple selectors on a rule
@@ -78,7 +79,7 @@ function collectFocusRules(styleSheet) {
             } else if (rule instanceof CSSSupportsRule) {
                 // Recursively process nested @supports rules
                 processRules(rule.cssRules, [...wrappers, { type: 'supports', conditionText: rule.conditionText }]);
-            } else if (rule instanceof window.CSSContainerRule) {
+            } else if (ContainerRuleCtor && rule instanceof ContainerRuleCtor) {
                 // Recursively process nested @container rules (if supported by the browser)
                 // Note: conditionText contains the query like "(min-width: 300px)" or "style(color)"
                 // Using 'container' as the type ensures uniqueness separate from @media/@supports
@@ -89,10 +90,8 @@ function collectFocusRules(styleSheet) {
 
     /**
      * Processes the CSS rules of an imported stylesheet recursively
-     * @param {CSSStyleSheet} sheet - The imported stylesheet to process
-     * @param {WrapperCond[]} wrappers - Wrapper conditions inherited from (at)import media
      */
-    function processImportedStylesheet(sheet, wrappers = []) {
+    function processImportedStylesheet(sheet: CSSStyleSheet | null, wrappers: WrapperCond[] = []): void {
         if (sheet && sheet.cssRules) {
             processRules(sheet.cssRules, wrappers);
         }
@@ -103,23 +102,22 @@ function collectFocusRules(styleSheet) {
     return { hoverRules, focusRules };
 }
 
-/** @param {{type: string, conditionText: string}[]} wrappers */
-function wrapperSignature(wrappers) {
+function wrapperSignature(wrappers: WrapperCond[]): string {
     return wrappers.map(w => `${w.type}:${w.conditionText}`).join(';');
 }
 
 /** Generates focus-visible styles from hover rules without matching focus rules. */
-function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
+function applyDynamicFocusStyles(styleSheet: CSSStyleSheet, { fromExtension = false } = {}): void {
     const { hoverRules, focusRules } = collectFocusRules(styleSheet);
 
-    /** @type {CSSStyleSheet} */
-    let targetStyleSheet = null;
+    let targetStyleSheet: CSSStyleSheet | null = null;
 
     // Now finally create the dynamic focus rules
     hoverRules.forEach(({ baseSelector, rule, wrappers }) => {
         if (!focusRules.has(`${baseSelector}|${wrapperSignature(wrappers)}`)) {
             // Only initialize the dynamic stylesheet if needed
             targetStyleSheet ??= getDynamicStyleSheet({ fromExtension });
+            if (!targetStyleSheet) return;
 
             // The closest keyboard-equivalent to :hover styling is utilizing the :focus-visible rule from modern browsers.
             // It let's the browser decide whether a focus highlighting is expected and makes sense.
@@ -159,12 +157,8 @@ function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
 
 /**
  * Retrieves the stylesheet that should be used for dynamic rules
- *
- * @param {object} options - The options object
- * @param {boolean} [options.fromExtension=false] - Indicates whether the rules are coming from extensions
- * @return {CSSStyleSheet} The dynamic stylesheet
  */
-function getDynamicStyleSheet({ fromExtension = false } = {}) {
+function getDynamicStyleSheet({ fromExtension = false } = {}): CSSStyleSheet | null {
     if (fromExtension) {
         if (!dynamicExtensionStyleSheet) {
             const styleSheetElement = document.createElement('style');
@@ -187,7 +181,7 @@ function getDynamicStyleSheet({ fromExtension = false } = {}) {
 /**
  * Initializes dynamic styles for ST
  */
-export function initDynamicStyles() {
+export function initDynamicStyles(): void {
     // Start observing the head for any new added stylesheets
     observer.observe(document.head, {
         childList: true,

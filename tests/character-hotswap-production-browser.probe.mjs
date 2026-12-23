@@ -17,7 +17,7 @@ function functionSource(source, marker) {
     return source.slice(start, end).replace(/^export /, '');
 }
 
-const ross = read('app/lib/dom/RossAscends-mods.js');
+const ross = read('app/lib/dom/RossAscends-mods.ts');
 const authoringOps = read('app/lib/characters/authoring-ops.js');
 
 const bulk = read('app/lib/characters/bulk-edit/bulk-edit.js');
