@@ -1,8 +1,9 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../app/lib/world-info/world-info.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/world-info/world-info.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 
 test('runtime updates every chat lorebook button without jQuery', () => {
     const start = source.indexOf('const ensureWorldInfoRuntimeInitialized =');

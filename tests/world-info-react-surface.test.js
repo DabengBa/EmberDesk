@@ -19,7 +19,7 @@ describe('World Info drawer React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
-    const worldInfoJs = readRepoFile('app/lib/world-info/world-info.js');
+    const worldInfoJs = readRepoFile('app/lib/world-info/world-info.ts');
 
     test('drawer shell is preserved while owned inner markup is replaced by React host', () => {
         expect(indexHtml).toContain('id="WorldInfo"');

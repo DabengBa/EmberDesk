@@ -191,9 +191,9 @@ describe('React workspace panels bridge helpers', () => {
         expect(entry).toContain('const chromeCommands = createWorkspaceChromeCommands(openBySlot);');
         expect(entry).toContain('openCharacterLibrary: openBySlot.characterLibrary,');
         expect(workspacePanelSource).toContain('panelKind: \'characterLibrary\'');
-        expect(read('app/lib/world-info/world-info.js')).toContain('export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
+        expect(read('app/lib/world-info/world-info.ts')).toContain('export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
 
-        expect(read('app/lib/world-info/world-info.js')).toMatch(/const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);[\s\S]*?return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
+        expect(read('app/lib/world-info/world-info.ts')).toMatch(/const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);[\s\S]*?return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
         expect(scriptSource).not.toContain('function openWorkspaceChildSlotHostImmediate(');
         const drawerDomainSource = read('app/lib/workspace-drawer-domain.ts');
         const drawerStyles = [
@@ -230,7 +230,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('locked: dockState.locked,');
         expect(scriptSource).not.toContain('pinned: dockState.pinned,');
         expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(\'characterLibrary\', true);');
-        expect(read('app/lib/world-info/world-info.js')).toContain('return createWorkspaceShellPanelResult(\'worldInfo\', worldInfoMount);');
+        expect(read('app/lib/world-info/world-info.ts')).toContain('return createWorkspaceShellPanelResult(\'worldInfo\', worldInfoMount);');
         expect(entry).toContain('settings: openWorkspaceSettingsDrawer');
         expect(entry).toContain('openSettings: openBySlot.settings');
         expect(scriptSource).not.toContain('window.location.assign(\'/settings\');');
@@ -606,7 +606,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('mountWorkspacePanelHost({');
         expect(scriptSource).toContain('publishWorkspaceMainChat(');
         expect(read('app/lib/characters/authoring-react-commands.ts')).toContain('createWorkspacePanelCommandPort({');
-        expect(read('app/lib/world-info/world-info.js')).toContain('kind: \'worldInfo\'');
+        expect(read('app/lib/world-info/world-info.ts')).toContain('kind: \'worldInfo\'');
         expect(scriptSource).not.toContain('kind: \'extensionsHost\'');
         expect(scriptSource).toContain('const kind = \'mainChatMessageList\'');
         expect(scriptSource).toContain('kind: \'characterAuthoring\'');
@@ -653,7 +653,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('wires World Info deferred replay to an independent React host with legacy editor/import state', () => {
-        const scriptSource = read('app/lib/world-info/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.ts');
 
         expect(scriptSource).not.toContain('mountWorkspacePanelHost');
         expect(scriptSource).not.toContain('function ensureWorldInfoReactHost()');
@@ -682,9 +682,9 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
-        const scriptSource = read('app/lib/world-info/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.ts');
         const bridgeSource = read('app/lib/workspace/panels-bridge.ts');
-        const worldInfoSource = read('app/lib/world-info/world-info.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.ts');
 
         expect(scriptSource).toContain('function getWorldInfoReactCommands()');
         expect(scriptSource).toContain('getWorldInfoReactPanelState');
@@ -698,12 +698,12 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('renameCurrentWorldInfo');
         expect(scriptSource).toContain('duplicateCurrentWorldInfo');
         expect(scriptSource).toContain('deleteCurrentWorldInfo');
-        expect(scriptSource).toContain('applySearchQuery: searchQuery => applyWorldInfoSearchQuery(searchQuery)');
+        expect(scriptSource).toContain('applySearchQuery: (searchQuery: any) => applyWorldInfoSearchQuery(searchQuery)');
         expect(scriptSource).toContain('importWorld: () => requestWorldInfoImportSelection()');
         expect(scriptSource).toContain('exportWorld: () => exportCurrentWorldInfo()');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         expect(scriptSource).toContain('commands: getWorldInfoReactCommands()');
-        expect([read('app/lib/world-info/world-info.js'), read('app/lib/characters/authoring-runtime.ts')].join('\n')).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
+        expect([read('app/lib/world-info/world-info.ts'), read('app/lib/characters/authoring-runtime.ts')].join('\n')).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
         expect(scriptSource).not.toContain('$(\'#world_info_search\').val(String(payload?.searchQuery ?? \'\')).trigger(\'input\');');
         expect(scriptSource).not.toContain('$(\'#world_info_sort_order\').val(String(payload?.sortValue ?? \'\')).trigger(\'change\');');
         expect(scriptSource).not.toContain('$(\'#world_editor_select\').val(String(payload?.worldIndex ?? \'\')).trigger(\'change\');');
@@ -717,18 +717,18 @@ describe('React workspace panels bridge helpers', () => {
 
         expect(bridgeSource).not.toContain('panelModule.mountWorkspacePanel');
 
-        expect(worldInfoSource).toContain('export async function selectWorldInfoEditorIndex(worldIndex)');
-        expect(worldInfoSource).toContain('export function applyWorldInfoSearchQuery(searchQuery)');
-        expect(worldInfoSource).toContain('export function applyWorldInfoSortOption(sortValue)');
-        expect(read('app/lib/world-info/world-info-editor-ui.js')).toContain('async function createWorldInfoEntryFromEditor()');
+        expect(worldInfoSource).toContain('export async function selectWorldInfoEditorIndex(worldIndex: any)');
+        expect(worldInfoSource).toContain('export function applyWorldInfoSearchQuery(searchQuery: any)');
+        expect(worldInfoSource).toContain('export function applyWorldInfoSortOption(sortValue: any)');
+        expect(read('app/lib/world-info/world-info-editor-ui.ts')).toContain('async function createWorldInfoEntryFromEditor()');
         expect(worldInfoSource).toContain('export { createWorldInfoEntryFromEditor,');
         expect(worldInfoSource).toContain('export { promptToCreateWorldInfo, exportCurrentWorldInfo, renameCurrentWorldInfo, duplicateCurrentWorldInfo, deleteCurrentWorldInfo };');
-        const bookUiSource = read('app/lib/world-info/world-info-book-ui.js');
+        const bookUiSource = read('app/lib/world-info/world-info-book-ui.ts');
         expect(bookUiSource).toContain('async function promptToCreateWorldInfo()');
         expect(worldInfoSource).toContain('export function requestWorldInfoImportSelection()');
         expect(bookUiSource).toContain('async function exportCurrentWorldInfo()');
         expect(worldInfoSource).toContain('export function refreshCurrentWorldInfoEditor()');
-        expect(worldInfoSource).toContain('export async function openWorldInfoEntryByUid(uid)');
+        expect(worldInfoSource).toContain('export async function openWorldInfoEntryByUid(uid: any)');
         expect(bookUiSource).toContain('async function renameCurrentWorldInfo()');
         expect(bookUiSource).toContain('async function duplicateCurrentWorldInfo()');
         expect(bookUiSource).toContain('async function deleteCurrentWorldInfo()');
@@ -758,10 +758,10 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('exposes World Info workbench gap-fill commands through the session, facades, and React surface', () => {
-        const worldInfoSource = read('app/lib/world-info/world-info.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.ts');
         const serviceSource = [
-            read('app/lib/world-info/world-info-workbench-service.js'),
-            read('app/lib/world-info/world-info-workbench-session-mutations.js'),
+            read('app/lib/world-info/world-info-workbench-service.ts'),
+            read('app/lib/world-info/world-info-workbench-session-mutations.ts'),
         ].join('\n');
         const commandsSource = read('app/lib/workspace/commands.ts');
         const workbenchSource = [
@@ -774,24 +774,24 @@ describe('React workspace panels bridge helpers', () => {
 
         expect(worldInfoSource).toContain('backfillMemos: () => backfillWorldInfoMemosFromWorkbench()');
         expect(worldInfoSource).toContain('applyCurrentSorting: () => promptApplyWorldInfoCurrentSorting()');
-        expect(worldInfoSource).toContain('bulkDeleteEntries: uids => bulkDeleteWorldInfoEntries(uids)');
-        expect(worldInfoSource).toContain('bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled)');
-        expect(worldInfoSource).toContain('moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid)');
+        expect(worldInfoSource).toContain('bulkDeleteEntries: (uids: any) => bulkDeleteWorldInfoEntries(uids)');
+        expect(worldInfoSource).toContain('bulkSetEntriesEnabled: (uids: any, enabled: any) => bulkSetWorldInfoEntriesEnabled(uids, enabled)');
+        expect(worldInfoSource).toContain('moveOrCopyEntry: (uid: any) => promptMoveOrCopyWorldInfoEntry(uid)');
 
-        const editorUiSource = read('app/lib/world-info/world-info-editor-ui.js');
+        const editorUiSource = read('app/lib/world-info/world-info-editor-ui.ts');
         expect(editorUiSource).toContain('async function backfillWorldInfoMemosFromWorkbench()');
         expect(editorUiSource).toContain('async function promptApplyWorldInfoCurrentSorting()');
-        expect(editorUiSource).toContain('async function bulkDeleteWorldInfoEntries(uids)');
-        expect(editorUiSource).toContain('async function bulkSetWorldInfoEntriesEnabled(uids, enabled)');
-        expect(editorUiSource).toContain('async function promptMoveOrCopyWorldInfoEntry(uid, sourceWorld = \'\')');
+        expect(editorUiSource).toContain('async function bulkDeleteWorldInfoEntries(uids: any)');
+        expect(editorUiSource).toContain('async function bulkSetWorldInfoEntriesEnabled(uids: any, enabled: any)');
+        expect(editorUiSource).toContain('async function promptMoveOrCopyWorldInfoEntry(uid: any, sourceWorld = \'\')');
         expect(worldInfoSource).toContain('export { createWorldInfoEntryFromEditor, backfillWorldInfoMemosFromWorkbench,');
         expect(worldInfoSource).toContain('deleteOriginalDataValue: deleteWIOriginalDataValue');
         expect(worldInfoSource).not.toContain('await promptMoveOrCopyWorldInfoEntry($(this).attr(\'data-uid\'), $(this).attr(\'data-current-world\'))');
 
-        expect(serviceSource).toContain('async function backfillMemos(deps, state)');
+        expect(serviceSource).toContain('async function backfillMemos(deps: any, state: any)');
         expect(serviceSource).toContain('async function applySortingAsOrder(');
-        expect(serviceSource).toContain('async function deleteEntries(deps, state, ctx, uids)');
-        expect(serviceSource).toContain('async function setEntriesEnabled(deps, state, uids, enabled)');
+        expect(serviceSource).toContain('async function deleteEntries(deps: any, state: any, ctx: any, uids: any)');
+        expect(serviceSource).toContain('async function setEntriesEnabled(deps: any, state: any, uids: any, enabled: any)');
 
         for (const signature of [
             'backfillMemos()',
@@ -979,14 +979,14 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('world info workbench facade owns snapshot and entry field updates without DOM action bypass', () => {
-        const scriptSource = read('app/lib/world-info/world-info.js');
-        const worldInfoSource = read('app/lib/world-info/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.ts');
+        const worldInfoSource = read('app/lib/world-info/world-info.ts');
         const worldInfoWorkbenchTypesSource = read('app/world-info-workbench-types.ts');
         const worldInfoServiceSource = [
-            read('app/lib/world-info/world-info-workbench-service.js'),
-            read('app/lib/world-info/world-info-workbench-session-mutations.js'),
-            read('app/lib/world-info/world-info-converters.js'),
-            read('app/lib/world-info/world-info-domain.js'),
+            read('app/lib/world-info/world-info-workbench-service.ts'),
+            read('app/lib/world-info/world-info-workbench-session-mutations.ts'),
+            read('app/lib/world-info/world-info-converters.ts'),
+            read('app/lib/world-info/world-info-domain.ts'),
         ].join('\n');
         const workbenchSource = [
             read('app/world-info-workbench.tsx'),
@@ -1000,17 +1000,17 @@ describe('React workspace panels bridge helpers', () => {
         expect(worldInfoServiceSource).toContain('sortWorldInfoEntries(');
         // The entry-row switch remounts on disable-only payloads; other field
         // edits keep draft focus, and the scan depth input commits on blur.
-        expect(read('app/lib/world-info/world-info-react-commands.js')).toContain('keys.every(key => key === \'disable\')');
-        expect(read('app/lib/world-info/world-info-react-commands.js')).toContain('return commandName !== \'setScanDepth\';');
+        expect(read('app/lib/world-info/world-info-react-commands.ts')).toContain('keys.every(key => key === \'disable\')');
+        expect(read('app/lib/world-info/world-info-react-commands.ts')).toContain('return commandName !== \'setScanDepth\';');
 
         expect(worldInfoSource).toContain('export async function updateWorldInfoWorkbenchEntryFields');
         expect(worldInfoSource).toContain('export async function selectWorldInfoWorkbenchEntry');
         expect(worldInfoWorkbenchTypesSource).toContain('vectorized');
         expect(worldInfoServiceSource).toContain('WORLD_INFO_WORKBENCH_EDITABLE_FIELDS');
         expect(scriptSource).toContain('getWorldInfoReactPanelState');
-        expect(scriptSource).toContain('updateEntryFields: (uid, fields, worldName) => updateWorldInfoWorkbenchEntryFields(uid, fields, worldName)');
+        expect(scriptSource).toContain('updateEntryFields: (uid: any, fields: any, worldName: any) => updateWorldInfoWorkbenchEntryFields(uid, fields, worldName)');
         expect(scriptSource).toContain('clearSelectedEntry: () => selectWorldInfoWorkbenchEntry(\'\')');
-        expect(scriptSource).toContain('setScanDepth: depth => updateWorldInfoScanDepth(depth)');
+        expect(scriptSource).toContain('setScanDepth: (depth: any) => updateWorldInfoScanDepth(depth)');
         expect(worldInfoSource).toContain('export function updateWorldInfoScanDepth');
         expect(scriptSource).not.toContain('setWorldInfoActivationRulesVisible');
         expect(scriptSource).not.toContain('toggleActivationRules');

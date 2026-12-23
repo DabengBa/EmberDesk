@@ -3,7 +3,7 @@ import { expect, vi, test } from 'vitest';
 // Same minimally-boundary mock set as the other generation-service tests: the
 // module under test is the real one, only the shell/provider edges are stubbed.
 globalThis.localStorage = { getItem: () => null };
-vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/lib/world-info/world-info-service.ts', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/generation/shared-state.ts', async importOriginal => ({

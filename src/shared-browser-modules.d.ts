@@ -1,7 +1,7 @@
 // Declarations inferred from the existing shared browser JavaScript modules.
 // Runtime imports continue to use the original JavaScript files.
 
-declare module '*/app/lib/world-info/world-info-import-placement.js' {
+declare module '*/app/lib/world-info/world-info-import-placement.ts' {
     /** Route imported entries through the preset's World Info marker by default. */
     export function setImportedWorldInfoPositions(entries: any): void;
 
@@ -245,7 +245,7 @@ declare module '*/app/lib/generation/pipeline/reply-pipeline-core.js' {
 
 }
 
-declare module '*/app/lib/world-info/world-info-keywords.js' {
+declare module '*/app/lib/world-info/world-info-keywords.ts' {
     /**
      * Gets a real regex object from a slash-delimited regex string.
      * Delimiter is `/` and each occurrence inside the regex has to be escaped.

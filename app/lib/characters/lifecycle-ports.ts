@@ -39,7 +39,7 @@ import {
     world_info,
     world_names,
     setWorldInfoButtonClass,
-} from '../world-info/world-info.js';
+} from '../world-info/world-info.ts';
 import { power_user } from '../settings/power-user.ts';
 import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
 import { feature_settings } from '../settings/feature-settings.ts';

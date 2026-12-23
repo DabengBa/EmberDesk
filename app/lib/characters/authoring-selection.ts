@@ -1,7 +1,7 @@
 import toastr from '../notifications.ts';
 import DOMPurify from 'dompurify';
 import { characters, create_save } from './workspace-characters.ts';
-import { checkEmbeddedWorld, setWorldInfoButtonClass } from '../world-info/world-info.js';
+import { checkEmbeddedWorld, setWorldInfoButtonClass } from '../world-info/world-info.ts';
 import { accountStorage } from '../account-storage.ts';
 import { flashHighlight, waitUntilCondition } from '../utils/index.ts';
 import { formatCreatorNotes } from '../chat/style-tags.ts';

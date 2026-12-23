@@ -7,7 +7,7 @@ import { createUserMessageService } from '../app/lib/chat/user-message-service.t
 const events = { emit: vi.fn(async () => {}) };
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
-vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/lib/world-info/world-info-service.ts', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
@@ -85,7 +85,7 @@ test('stopping while a preview user message is being built discards the stale pr
 });
 
 test('preview preparation does not invoke a global prompt accessor while writing its private depth prompt', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     const getter = vi.fn(() => ({ value: 'external' }));
     const prompts = {};
@@ -106,7 +106,7 @@ test('preview preparation does not invoke a global prompt accessor while writing
 });
 
 test('preview scanner cannot mutate inherited nested prompt data in the global map', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     const entry = { value: 'global', metadata: { labels: ['original'] }, filter: () => true };
     entry.metadata.self = entry.metadata;
@@ -132,7 +132,7 @@ test('preview scanner cannot mutate inherited nested prompt data in the global m
 });
 
 test('a scoped async generation listener contributes to preview World Info without a global write', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     let seen;
     events.emit.mockImplementation(async (type, _generationType, options) => {
@@ -161,7 +161,7 @@ test('a scoped async generation listener contributes to preview World Info witho
 });
 
 test('a nested background request from an async preview listener keeps request maps separate', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     const seen = [];
     let nested = false;
@@ -194,7 +194,7 @@ test('a nested background request from an async preview listener keeps request m
 });
 
 test('legacy asynchronous generation listener prompt reaches preview scan', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     let seen;
     events.emit.mockImplementation(async type => {
@@ -222,7 +222,7 @@ test('legacy asynchronous generation listener prompt reaches preview scan', asyn
 });
 
 test.each(['same chat', 'replacement chat'])('preview request prompts are isolated from concurrent consumers in %s', async mode => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     let release, enter, observedByScan;
     const entered = new Promise(resolve => { enter = resolve; });
@@ -285,7 +285,7 @@ test('real chat injection uses its request map without exposing it to the global
 });
 
 test('preview depth prompt is not visible to concurrent consumers before cleanup', async () => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     let release, enter;
     const entered = new Promise(resolve => { enter = resolve; });
@@ -315,7 +315,7 @@ test.each([
     ['same chat', 'mutated'], ['replacement chat', 'mutated'],
     ['same chat', 'nested'], ['replacement chat', 'nested'],
 ])('preview preserves concurrent prompts and removes its temporary keys in %s (depth replaced=%s)', async (mode, replaceDepth) => {
-    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
     const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.ts');
     let release, enter;
     const entered = new Promise(resolve => { enter = resolve; });

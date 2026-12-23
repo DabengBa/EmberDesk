@@ -1,7 +1,7 @@
 import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
 import toastr from '../notifications.ts';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from './workspace-characters.ts';
-import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
+import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.ts';
 import { power_user } from '../settings/power-user.ts';
 import { getCharaFilename } from '../utils/index.ts';
 import { feature_settings } from '../settings/feature-settings.ts';
@@ -12,7 +12,7 @@ import { getTokenCountAsync } from '../tokenizers/index.ts';
 import { chat_metadata } from '../../stores/chat-store.ts';
 import { extension_prompts } from '../generation/shared-state-runtime.ts';
 import { event_types, eventSource } from '../events.ts';
-import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.js';
+import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.ts';
 import { createOrEditCharacter, getOneCharacter, select_selected_character } from './character-lifecycle-service.ts';
 import { saveMetadata } from '../chat/chat-ops-service.ts';
 import { getRequestHeaders } from '../request-context.ts';

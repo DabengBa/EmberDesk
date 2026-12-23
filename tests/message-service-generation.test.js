@@ -11,7 +11,7 @@ vi.doMock('../app/lib/chat/messages/chat-message-render-descriptor.ts', () => ({
 vi.doMock('../app/lib/chat/messages/chat-message-render-service.ts', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
 vi.doMock('../app/lib/chat/external-media-policy.ts', () => ({ isCharacterExternalMediaAllowed: vi.fn() }));
 vi.doMock('../app/lib/chat/message-css-policy.ts', () => ({ filterMessageInlineStyles: vi.fn() }));
-vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/lib/world-info/world-info-service.ts', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));

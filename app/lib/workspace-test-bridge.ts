@@ -26,7 +26,7 @@ async function loadFoundationModule(): Promise<Record<string, unknown>> {
         import('./indexeddb-kv'),
         import('./regex/engine.ts'),
         import('./regex/shell-context.ts'),
-        import('./world-info/ui-ports.js'),
+        import('./world-info/ui-ports.ts'),
         import('../stores/composer-store'),
         import('./chat/ui-motion'),
         import('./tool-bindings-core'),
@@ -323,7 +323,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'generation-runtime': () => import('./generation/runtime.js') as Promise<Record<string, unknown>>,
     'world-info-panel': async () => {
         const [ui, store] = await Promise.all([
-            import('./world-info/world-info-panel-ui.js'),
+            import('./world-info/world-info-panel-ui.ts'),
             import('./world-info/panel-store'),
         ]);
         return { ...ui, ...store };
@@ -333,10 +333,10 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'popup': () => import('./dialogs/popup.ts') as Promise<Record<string, unknown>>,
     'popup-runtime': () => import('../components/local-dialogs/PopupRuntime') as Promise<Record<string, unknown>>,
     'tags': () => import('./tags/index.ts') as Promise<Record<string, unknown>>,
-    'world-info': () => import('./world-info/world-info.js') as Promise<Record<string, unknown>>,
-    'world-info-state': () => import('./world-info/world-info-state.js') as Promise<Record<string, unknown>>,
-    'world-info-service': () => import('./world-info/world-info-service.js') as Promise<Record<string, unknown>>,
-    'world-info-import-ui': () => import('./world-info/world-info-import-ui.js') as Promise<Record<string, unknown>>,
+    'world-info': () => import('./world-info/world-info.ts') as Promise<Record<string, unknown>>,
+    'world-info-state': () => import('./world-info/world-info-state.ts') as Promise<Record<string, unknown>>,
+    'world-info-service': () => import('./world-info/world-info-service.ts') as Promise<Record<string, unknown>>,
+    'world-info-import-ui': () => import('./world-info/world-info-import-ui.ts') as Promise<Record<string, unknown>>,
     'workspace-interaction-commands': () => import('./workspace/interaction-commands.ts') as Promise<Record<string, unknown>>,
     'chats': () => import('./chat/runtime/chats.ts') as Promise<Record<string, unknown>>,
     'power-user': () => import('./settings/power-user.ts') as Promise<Record<string, unknown>>,

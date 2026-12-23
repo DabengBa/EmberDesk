@@ -1,5 +1,5 @@
 import type { LocalDialogRequest, LocalDialogResult } from '../../components/local-dialogs/LocalDialog.tsx';
-import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
+import { registerWorldInfoUiPorts } from '../world-info/ui-ports.ts';
 
 function loadWorkspacePanelsModule() {
     return import('../../components/local-dialogs/LocalDialog.tsx');

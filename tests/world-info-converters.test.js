@@ -7,7 +7,7 @@ const {
     convertCharacterBook,
     convertNovelLorebook,
     convertRisuLorebook,
-} = await import('../app/lib/world-info/world-info-converters.js');
+} = await import('../app/lib/world-info/world-info-converters.ts');
 
 const BASE_ENTRY_KEYS = [
     'addMemo',

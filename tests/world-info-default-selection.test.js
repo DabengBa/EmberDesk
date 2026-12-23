@@ -14,7 +14,7 @@ function read(relativePath) {
 
 async function loadService() {
     vi.resetModules();
-    return import('../app/lib/world-info/world-info-workbench-service.js');
+    return import('../app/lib/world-info/world-info-workbench-service.ts');
 }
 
 function createBooks() {

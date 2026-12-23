@@ -11,7 +11,7 @@ vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAut
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: vi.fn() }));
+vi.doMock('../app/lib/world-info/world-info-state.ts', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: vi.fn() }));
 
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../app/lib/characters/character-lifecycle-service.ts');
@@ -217,7 +217,7 @@ test('unmounts and reports errors when popup display fails', async () => {
 });
 
 test('primary completion does not repaint a newly opened session of the same character', async () => {
-    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.ts');
     globalThis.$ = () => ({ val: () => '' });
     let resolve;
     const paint = vi.fn();
@@ -235,8 +235,8 @@ test('primary completion does not repaint a newly opened session of the same cha
 });
 
 test('delegates actual command owner semantics for embedded primary and debounced auxiliary changes', async () => {
-    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
-    const { world_info } = await import('../app/lib/world-info/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.ts');
+    const { world_info } = await import('../app/lib/world-info/world-info-state.ts');
     Object.assign(world_info, state.world_info);
     state.world_info = world_info;
     const values = { character_world: { value: 'Lore' }, character_json_data: { value: JSON.stringify({ data: { character_book: { entries: [] } } }) } };

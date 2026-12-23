@@ -125,4 +125,4 @@ export {
     updateWorldInfoList,
     world_names,
     importWorldInfo,
-} from '../world-info/world-info.js';
+} from '../world-info/world-info.ts';

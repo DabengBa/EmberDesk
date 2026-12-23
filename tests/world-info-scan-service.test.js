@@ -5,10 +5,10 @@ import { EventEmitter } from '../app/lib/event-emitter.ts';
 // Translation is a browser boundary, not part of the scanner under test.
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
-const state = await import('../app/lib/world-info/world-info-state.js');
-const { registerWorldInfoShellContext, clearWorldInfoShellContext } = await import('../app/lib/world-info/world-info-shell-context.js');
-const { worldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
-const { WorldInfoBuffer, getSortedEntries, getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+const state = await import('../app/lib/world-info/world-info-state.ts');
+const { registerWorldInfoShellContext, clearWorldInfoShellContext } = await import('../app/lib/world-info/world-info-shell-context.ts');
+const { worldInfoRepository } = await import('../app/lib/world-info/world-info-repository.ts');
+const { WorldInfoBuffer, getSortedEntries, getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.ts');
 
 let shell;
 let events;
