@@ -28,7 +28,7 @@ import {
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
 } from '../../stores/chat-store.ts';
-import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
+import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest } from '../generation/request-compression.js';
 import { unshallowCharacter } from '../characters/character-lifecycle-service.js';

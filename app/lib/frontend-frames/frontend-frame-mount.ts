@@ -3,36 +3,52 @@ import {
     FRONTEND_FRAME_SLOT_CLASS, FRONTEND_CODE_TOGGLE_CLASS, FRONTEND_CODE_COLLAPSED_ATTR,
     appendPresentationClass, findFrontendBlocks, isFrontendContent,
     normalizeFrontendFramesSettings, unmountFrontendFrames, unmountFrontendSlot,
-} from './frontend-frame-base.js';
-import { expandedBlockKeys } from './frontend-frame-expanded.js';
-import { applyCardHeight, frameSourceSignature, getCachedFrontendFrameHeight, mountedCardWindows, listeningForCardHeight, setListeningForCardHeight } from './frontend-frame-cache.js';
-import { withCardHelpers } from './frontend-frame-scripts.js';
+} from './frontend-frame-base.ts';
+import { expandedBlockKeys } from './frontend-frame-expanded.ts';
+import { applyCardHeight, frameSourceSignature, getCachedFrontendFrameHeight, mountedCardWindows, listeningForCardHeight, setListeningForCardHeight } from './frontend-frame-cache.ts';
+import { withCardHelpers } from './frontend-frame-scripts.ts';
 
-/**
- * @typedef {object} FrontendFrameContext
- * @property {object} [settings] Raw or normalized `power_user.frontend_frames`
- * @property {boolean} [deferred] Show a toggle rather than executing historical HTML
- * @property {boolean} [eligible] Pre-mount depth eligibility (default true)
- * @property {string|number} [messageId] Owning message id
- * @property {string} [frameIdSeed] Stable identity across message index changes
- * @property {(eventName:string, frameId:string)=>void} [emit] Host-only lifecycle emitter
- * @property {(text:string)=>string} [translate] Optional label translator
- * @property {{slot?:string, iframe?:string, codeToggle?:string}} [presentationClasses]
- *   Compiled StyleX class names supplied by the presentation owner; appended
- *   to the real DOM nodes without changing DOM markers or lifecycle.
- */
+export interface FrontendFramePresentationClasses {
+    slot?: string;
+    iframe?: string;
+    codeToggle?: string;
+}
 
-function expandedKey(kind, messageId, index) {
+export interface FrontendFrameContext {
+    /** Raw or normalized `power_user.frontend_frames` */
+    settings?: unknown;
+    /** Show a toggle rather than executing historical HTML */
+    deferred?: boolean;
+    /** Pre-mount depth eligibility (default true) */
+    eligible?: boolean;
+    /** Owning message id */
+    messageId?: string | number;
+    /** Stable identity across message index changes */
+    frameIdSeed?: string;
+    /** Host-only lifecycle emitter */
+    emit?: (eventName: string, frameId: string) => void;
+    /** Optional label translator */
+    translate?: (text: string) => string;
+    /**
+     * Compiled StyleX class names supplied by the presentation owner; appended
+     * to the real DOM nodes without changing DOM markers or lifecycle.
+     */
+    presentationClasses?: FrontendFramePresentationClasses;
+}
+
+function expandedKey(kind: string, messageId: string, index: number): string {
     return `${kind}::${String(messageId)}::${index}`;
 }
 
 /**
  * Adds a collapse/expand toggle to a non-frontend `<pre>` (`collapse_code_block: 'all'`).
- * @param {HTMLPreElement} pre
- * @param {string} expandKey
- * @param {(text:string)=>string} translate
  */
-function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) {
+function decoratePlainCodeBlock(
+    pre: HTMLPreElement,
+    expandKey: string,
+    translate: (text: string) => string,
+    presentationClasses: FrontendFramePresentationClasses,
+): void {
     if (!(pre instanceof HTMLElement) || pre.hasAttribute(FRONTEND_CODE_COLLAPSED_ATTR)) {
         return;
     }
@@ -61,11 +77,15 @@ function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) 
 
 /**
  * Mounts one isolated iframe, retaining its source in an inert template for teardown.
- * @param {HTMLPreElement} pre
- * @param {string} frameId
- * @param {FrontendFrameContext['emit']} emit
  */
-function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, translate) {
+function mountFrontendSlot(
+    pre: HTMLPreElement,
+    frameId: string,
+    emit: FrontendFrameContext['emit'],
+    presentationClasses: FrontendFramePresentationClasses,
+    deferred: boolean,
+    translate: (text: string) => string,
+): void {
     const slot = document.createElement('div');
     slot.className = FRONTEND_FRAME_SLOT_CLASS;
     appendPresentationClass(slot, presentationClasses?.slot);
@@ -85,7 +105,7 @@ function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, tr
     toggle.type = 'button';
     toggle.dataset.htmlToggle = '';
     appendPresentationClass(toggle, presentationClasses?.codeToggle);
-    const label = expanded => {
+    const label = (expanded: boolean) => {
         toggle.textContent = expanded ? translate('Collapse HTML') : translate('Expand HTML');
         toggle.setAttribute('aria-expanded', String(expanded));
     };
@@ -99,7 +119,13 @@ function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, tr
     slot.prepend(toggle);
 }
 
-function renderFrontendFrame(slot, pre, frameId, emit, presentationClasses) {
+function renderFrontendFrame(
+    slot: HTMLDivElement,
+    pre: HTMLPreElement,
+    frameId: string,
+    emit: FrontendFrameContext['emit'],
+    presentationClasses: FrontendFramePresentationClasses,
+): void {
     const iframe = document.createElement('iframe');
     iframe.className = FRONTEND_FRAME_IFRAME_CLASS;
     appendPresentationClass(iframe, presentationClasses?.iframe);
@@ -136,16 +162,13 @@ function renderFrontendFrame(slot, pre, frameId, emit, presentationClasses) {
  * Scans `mesTextEl` for frontend `<pre>` blocks and mounts isolated frames.
  * Idempotent: already-slotted blocks are skipped, and ineligible/disabled calls
  * remove any previously mounted frames under the root.
- * @param {Element|null|undefined} mesTextEl The `.mes_text` host element
- * @param {FrontendFrameContext} [ctx]
- * @returns {number} Number of blocks mounted this call
  */
-export function mountFrontendFrames(mesTextEl, ctx = {}) {
+export function mountFrontendFrames(mesTextEl: Element | null | undefined, ctx: FrontendFrameContext = {}): number {
     if (!mesTextEl || typeof mesTextEl.querySelectorAll !== 'function') {
         return 0;
     }
     const settings = normalizeFrontendFramesSettings(ctx.settings);
-    const translate = typeof ctx.translate === 'function' ? ctx.translate : (text) => text;
+    const translate = typeof ctx.translate === 'function' ? ctx.translate : (text: string) => text;
     const presentationClasses = ctx.presentationClasses ?? {};
 
     if (!settings.enabled || ctx.eligible === false) {
@@ -158,7 +181,7 @@ export function mountFrontendFrames(mesTextEl, ctx = {}) {
 
     if (settings.collapse_code_block === 'all') {
         let codeIndex = 0;
-        mesTextEl.querySelectorAll('pre').forEach(pre => {
+        mesTextEl.querySelectorAll<HTMLPreElement>('pre').forEach(pre => {
             if (!pre.closest(`.${FRONTEND_FRAME_SLOT_CLASS}`)) {
                 if (!isFrontendContent(pre.textContent)) {
                     decoratePlainCodeBlock(pre, expandedKey('code', frameIdSeed, codeIndex), translate, presentationClasses);

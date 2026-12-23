@@ -1,59 +1,18 @@
-import { isIP } from 'node:net';
-import ipMatching from 'ip-matching';
+import { expandIpv6Groups, getMatch as getIpMatch, stripValidatedIpv6Zone } from './ip-matching.ts';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Request, Response } from 'express';
 import { getConfigValue } from './util.ts';
-
-/**
- * Expands a valid IPv6 address (including dotted IPv4-embedded tails) into 8 16-bit groups.
- */
-function expandIpv6Groups(addr: string): number[] | null {
-    if (isIP(addr) !== 6) {
-        return null;
-    }
-    const lower = addr.toLowerCase();
-    const parts = lower.split('::');
-    if (parts.length > 2) {
-        return null;
-    }
-
-    const parseSegment = (segment: string): number[] | null => {
-        if (!segment) return [];
-        const groups: number[] = [];
-        for (const token of segment.split(':')) {
-            if (token.includes('.')) {
-                if (isIP(token) !== 4) return null;
-                const octets = token.split('.').map(Number);
-                groups.push((octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]);
-            } else {
-                const value = Number.parseInt(token, 16);
-                if (Number.isNaN(value) || value < 0 || value > 0xffff) return null;
-                groups.push(value);
-            }
-        }
-        return groups;
-    };
-
-    const left = parseSegment(parts[0]);
-    const right = parts.length === 2 ? parseSegment(parts[1]) : [];
-    if (!left || !right) return null;
-
-    if (parts.length === 1) {
-        return left.length === 8 ? left : null;
-    }
-    const missing = 8 - (left.length + right.length);
-    if (missing < 0) return null;
-    return [...left, ...Array.from<number>({ length: missing }).fill(0), ...right];
-}
 
 /**
  * Normalizes a client IP string, unwrapping IPv4-mapped IPv6 addresses
  * (e.g. `::ffff:127.0.0.1` or `0:0:0:0:0:ffff:7f00:0001` -> `127.0.0.1`).
  */
 export function normalizeClientIp(rawIp: string): string {
+    if (typeof rawIp !== 'string') {
+        return '';
+    }
     const trimmed = rawIp.trim();
-    const zoneIndex = trimmed.includes(':') ? trimmed.indexOf('%') : -1;
-    const addr = zoneIndex === -1 ? trimmed : trimmed.slice(0, zoneIndex);
+    const addr = stripValidatedIpv6Zone(trimmed) ?? trimmed;
     const groups = expandIpv6Groups(addr);
     if (
         groups
@@ -149,7 +108,7 @@ export function filterValidIpPatterns(entries: string[], formatLog: (entry: stri
     for (const entry of entries) {
         try {
             // This will throw if the entry is not a valid IP or CIDR
-            ipMatching.getMatch(entry);
+            getIpMatch(entry);
             validEntries.push(entry);
         } catch (e) {
             if (typeof formatLog === 'function') {

@@ -12,7 +12,7 @@ import { debounce_timeout } from '../constants.ts';
 import { feature_settings } from '../settings/feature-settings.js';
 import { openFileAttachmentPicker } from './runtime/chats.js';
 import { getCurrentUserHandle } from '../user.ts';
-import { fixToastrForDialogs } from '../dialogs/popup.js';
+import { fixToastrForDialogs } from '../dialogs/popup.ts';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
 import {
     getChatMemoryView,

@@ -21,7 +21,7 @@ import {
 import { createWorldInfoMountScheduler } from '../world-info/world-info-workbench-service.js';
 import { debounce, getBase64Async, getCharaFilename } from '../utils/index.ts';
 import { t } from '../i18n/runtime.ts';
-import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
+import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { renderTemplateAsync } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';

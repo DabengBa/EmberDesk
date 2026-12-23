@@ -85,7 +85,7 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 // Exercise the actual media module with native DOM-shaped fixtures.
 vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
-vi.doMock('../app/lib/frontend-frames/frontend-frame.js', () => ({ isFrontendContent: () => false }));
+vi.doMock('../app/lib/frontend-frames/frontend-frame.ts', () => ({ isFrontendContent: () => false }));
 vi.doMock('../app/lib/utils/utils.ts', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.js');

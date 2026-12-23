@@ -58,9 +58,9 @@ async function importNativeStartupModules() {
         import('./utils/utils.ts'),
         import('./chat/runtime/chats.js'), import('./generation/openai/openai.js'),
         import('./generation/presets/preset-manager.js'), import('./generation/presets/samplerSelect.js'),
-        import('./dom/a11y.js'), import('./frontend-frames/frontend-frame-controller.js'),
+        import('./dom/a11y.js'), import('./frontend-frames/frontend-frame-controller.ts'),
         import('../stores/composer-store'), import('./chat/messages/message-dom-effects.js'),
-        import('./dialogs/popup.js'), import('./dom/numeric-input-wheel.js'), import('./dom/browser-fixes.js'),
+        import('./dialogs/popup.ts'), import('./dom/numeric-input-wheel.js'), import('./dom/browser-fixes.js'),
         import('./macros/autocomplete/MacroAutoComplete.js'), import('./world-info/world-info.js'),
         import('./characters/bulk-edit/bulk-edit.js'), import('./chat/reasoning/reasoning.js'), import('./chat/memory/chat-memory-service.js'),
         import('./notifications.js'),
@@ -76,7 +76,7 @@ async function importNativeStartupModules() {
         import('./tool-bindings-core'),
         import('./settings/feature-settings.js'),
         import('./characters/import-confirm/dialog.js'),
-        import('./dialogs/local-dialogs.js'),
+        import('./dialogs/local-dialogs.ts'),
         import('./settings/power-user.js'),
     ]);
     registerFeatureSettingsContext(() => ({ characterId: this_chid, characters, saveMetadata }));

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import * as frontendFrameModule from '../app/lib/frontend-frames/frontend-frame.js';
+import * as frontendFrameModule from '../app/lib/frontend-frames/frontend-frame.ts';
 import {
     DEFAULT_FRONTEND_FRAME_SETTINGS,
     FRONTEND_CODE_COLLAPSED_ATTR,
@@ -16,7 +16,7 @@ import {
     isFrontendContent,
     mountFrontendFrames,
     normalizeFrontendFramesSettings,
-} from '../app/lib/frontend-frames/frontend-frame.js';
+} from '../app/lib/frontend-frames/frontend-frame.ts';
 
 describe('frontend-frame detection', () => {
     test('matches the upstream is_frontend marker rule', () => {

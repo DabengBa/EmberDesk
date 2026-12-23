@@ -1,7 +1,7 @@
 /**
  * Frontend-frame lifecycle adapter for React main-chat rows.
  *
- * The DOM algorithm lives in ./frontend-frame.js (framework-free,
+ * The DOM algorithm lives in ./frontend-frame.ts (framework-free,
  * DOM-marker state). The workspace entry supplies live settings and event
  * emission; this adapter owns the row-level lifecycle effect:
  *
@@ -31,7 +31,7 @@ import {
     mountFrontendFrames,
     normalizeFrontendFramesSettings,
     unmountFrontendFrames,
-} from './frontend-frame.js';
+} from './frontend-frame.ts';
 import { eventSource } from '../events';
 import { translate } from '../i18n/index.ts';
 import { m3FrameStyles } from '@/styles/m3-chat.styles';

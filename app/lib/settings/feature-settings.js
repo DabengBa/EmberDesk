@@ -321,7 +321,7 @@ export async function initCoreFeatures() {
         ] = await Promise.all([
             import('../workspace/auxiliary-panels.ts'),
             import('../generation/runtime.js'),
-            import('../dialogs/popup.js'),
+            import('../dialogs/popup.ts'),
         ]);
         registerRegexShellContext({
             feature_settings,

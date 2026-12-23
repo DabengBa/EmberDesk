@@ -4,7 +4,7 @@ import {
     getCachedFrontendFrameHeight,
     mountFrontendFrames,
     setCachedFrontendFrameHeight,
-} from '../app/lib/frontend-frames/frontend-frame.js';
+} from '../app/lib/frontend-frames/frontend-frame.ts';
 
 function fakeDomForMount(sourceHtml) {
     const iframe = {
@@ -61,7 +61,7 @@ function fakeDomForMount(sourceHtml) {
     return { mesText, iframe };
 }
 
-describe('phase 3 FrameHeightCache in frontend-frame.js', () => {
+describe('phase 3 FrameHeightCache in frontend-frame.ts', () => {
     beforeEach(() => {
         clearFrontendFrameHeightCache();
     });

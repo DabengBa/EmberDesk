@@ -69,7 +69,7 @@ import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/inde
 import { appendFileContent } from '../chat/runtime/chats.js';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from './presets/preset-manager.js';
-import { Popup } from '../dialogs/popup.js';
+import { Popup } from '../dialogs/popup.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
 import { ToolManager } from './tools/tool-calling.js';

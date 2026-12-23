@@ -19,7 +19,7 @@ vi.doMock('../app/lib/settings/power-user.js', () => ({ power_user: { tag_sort_m
 vi.doMock('../app/lib/workspace/popup-panels.ts', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
 const workspacePanelsMock = { publishTagManagementProps: vi.fn() };
-vi.doMock('../app/lib/dialogs/popup.js', () => popupMock);
+vi.doMock('../app/lib/dialogs/popup.ts', () => popupMock);
 vi.doMock('../app/lib/tags/tag-color-picker.js', () => ({}));
 vi.doMock('../app/workspace-panels.tsx', () => workspacePanelsMock);
 vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
@@ -386,7 +386,7 @@ test('bulk editor uses live character owner and persists only valid captured ava
 });
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
-    const { Popup } = await import('../app/lib/dialogs/popup.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.ts');
     const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
@@ -446,7 +446,7 @@ test('clearing character filters invokes the search owner without a DOM input', 
 });
 
 test('tag deletion dialog creates its preview and merges associations without jQuery', async () => {
-    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.ts');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, $: globalThis.$ };
     class Element { constructor() { this.style = {}; } }
@@ -476,7 +476,7 @@ test('tag initialization handles delegated manager click and registers events wi
     const freshTags = await import('../app/lib/tags/index.js');
     const freshShell = await import('../app/lib/tags/shell-context.js');
     const { eventSource } = await import('../app/lib/events.ts');
-    const { Popup } = await import('../app/lib/dialogs/popup.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.ts');
     const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
@@ -519,7 +519,7 @@ test('message tag projection notifies React without mutating rows', () => {
 });
 
 test('ASK import displays existing, new and folder tags and removal affects the final assignment without jQuery', async () => {
-    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.ts');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
@@ -572,7 +572,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
 
 
 test('ASK import limits card tags to 50 and retains removals without jQuery', async () => {
-    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.ts');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {

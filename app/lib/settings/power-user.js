@@ -26,8 +26,8 @@ import {
 import { favsToHotswap } from '../dom/RossAscends-mods.js';
 
 import { debounce, shuffle, sortMoments, timestampToMoment } from '../utils/utils.ts';
-import { fixToastrForDialogs } from '../dialogs/popup.js';
-import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from '../frontend-frames/frontend-frame.js';
+import { fixToastrForDialogs } from '../dialogs/popup.ts';
+import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from '../frontend-frames/frontend-frame.ts';
 
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
 

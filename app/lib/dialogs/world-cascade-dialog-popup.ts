@@ -1,5 +1,16 @@
 import { t } from '../i18n/runtime.ts';
-import { POPUP_TYPE, POPUP_RESULT, Popup } from './popup.js';
+import { POPUP_TYPE, POPUP_RESULT, Popup, type PopupOptions, type PopupResult } from './popup.ts';
+
+export interface CascadeConfirmPopupOptions {
+    content: string;
+    okButton: string;
+    cancelButton?: string;
+    customButtonText: string;
+    customButtonClasses?: string[];
+    defaultResult?: PopupResult;
+    onClosing?: PopupOptions['onClosing'];
+    onOpen?: PopupOptions['onOpen'];
+}
 
 /**
  * Shared Popup construction for the two World Info cascade confirmations.
@@ -14,7 +25,7 @@ export function createCascadeConfirmPopup({
     defaultResult = POPUP_RESULT.NEGATIVE,
     onClosing,
     onOpen,
-}) {
+}: CascadeConfirmPopupOptions): Popup {
     return new Popup(content, POPUP_TYPE.CONFIRM, '', {
         okButton,
         cancelButton,
@@ -31,6 +42,6 @@ export function createCascadeConfirmPopup({
     });
 }
 
-export function findCascadeCustomButton(popup) {
+export function findCascadeCustomButton(popup: Popup): Element | null {
     return popup.dlg.querySelector('[data-result="' + POPUP_RESULT.CUSTOM1 + '"]');
 }

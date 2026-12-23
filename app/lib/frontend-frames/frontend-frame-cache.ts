@@ -1,21 +1,16 @@
-import { CARD_HEIGHT_MESSAGE } from './frontend-frame-scripts.js';
+import { CARD_HEIGHT_MESSAGE } from './frontend-frame-scripts.ts';
 
-/** @type {WeakMap<Window, HTMLIFrameElement>} */
-export const mountedCardWindows = new WeakMap();
+export const mountedCardWindows = new WeakMap<Window, HTMLIFrameElement>();
 export let listeningForCardHeight = false;
 
 const MAX_FRAME_HEIGHT_CACHE = 500;
-/** @type {Map<string, { height: number, sourceSignature: string | null }>} */
-const frameHeightCache = new Map();
-/** @type {WeakMap<HTMLIFrameElement, { timerId: number, height: number }>} */
-const pendingCardShrinks = new WeakMap();
+const frameHeightCache = new Map<string, { height: number; sourceSignature: string | null }>();
+const pendingCardShrinks = new WeakMap<HTMLIFrameElement, { timerId: number; height: number }>();
 
 /**
  * Computes a compact FNV-1a signature for frame HTML source so same-UID edits invalidate stale heights.
- * @param {string} source
- * @returns {string}
  */
-export function frameSourceSignature(source) {
+export function frameSourceSignature(source: unknown): string {
     const text = typeof source === 'string' ? source : '';
     let hash = 0x811c9dc5;
     for (let i = 0; i < text.length; i += 1) {
@@ -27,11 +22,8 @@ export function frameSourceSignature(source) {
 
 /**
  * Returns the cached measured height (in px) for a UID-scoped frontend frame, refreshing LRU recency.
- * @param {string} frameId
- * @param {string} [sourceSignature]
- * @returns {number|null}
  */
-export function getCachedFrontendFrameHeight(frameId, sourceSignature) {
+export function getCachedFrontendFrameHeight(frameId: string, sourceSignature?: string): number | null {
     if (typeof frameId !== 'string' || !frameId) {
         return null;
     }
@@ -53,11 +45,8 @@ export function getCachedFrontendFrameHeight(frameId, sourceSignature) {
 
 /**
  * Records a measured positive iframe height (in px) in the bounded LRU cache.
- * @param {string} frameId
- * @param {number} height
- * @param {string|null} [sourceSignature]
  */
-export function setCachedFrontendFrameHeight(frameId, height, sourceSignature = null) {
+export function setCachedFrontendFrameHeight(frameId: string, height: number, sourceSignature: string | null = null): void {
     if (typeof frameId !== 'string' || !frameId || !Number.isSafeInteger(height) || height <= 0) {
         return;
     }
@@ -75,12 +64,11 @@ export function setCachedFrontendFrameHeight(frameId, height, sourceSignature = 
 }
 
 /** Clears cached frontend frame heights (primarily for tests). */
-export function clearFrontendFrameHeightCache() {
+export function clearFrontendFrameHeightCache(): void {
     frameHeightCache.clear();
 }
 
-/** @param {HTMLIFrameElement} iframe */
-function clearPendingShrink(iframe) {
+function clearPendingShrink(iframe: HTMLIFrameElement): void {
     const pending = pendingCardShrinks.get(iframe);
     if (pending) {
         clearTimeout(pending.timerId);
@@ -88,20 +76,25 @@ function clearPendingShrink(iframe) {
     }
 }
 
-/** @param {MessageEvent} event */
-export function applyCardHeight(event) {
-    const data = event.data;
-    if (event.origin !== 'null' || data?.type !== CARD_HEIGHT_MESSAGE || !Number.isSafeInteger(data.height) || data.height < 0) return;
-    const iframe = mountedCardWindows.get(/** @type {Window} */ (event.source));
+export function applyCardHeight(event: MessageEvent): void {
+    const data = event.data as { type?: unknown; height?: unknown } | null | undefined;
+    if (event.origin !== 'null' || data?.type !== CARD_HEIGHT_MESSAGE || typeof data.height !== 'number' || !Number.isSafeInteger(data.height) || data.height < 0) {
+        return;
+    }
+    if (!event.source) {
+        return;
+    }
+    const iframe = mountedCardWindows.get(event.source as Window);
     if (!iframe?.isConnected || iframe.contentWindow !== event.source) return;
     const cachedUntil = Number(iframe.dataset?.edCachedUntil || 0);
     const currentHeight = Number.parseInt(iframe.style.height, 10) || 0;
     const now = Date.now();
     const sourceSig = iframe.dataset?.edSourceSig ?? null;
-    if (cachedUntil > now && data.height < currentHeight) {
+    const measuredHeight = data.height;
+    if (cachedUntil > now && measuredHeight < currentHeight) {
         clearPendingShrink(iframe);
         const delay = Math.max(16, cachedUntil - now);
-        const targetHeight = data.height;
+        const targetHeight = measuredHeight;
         const timerId = window.setTimeout(() => {
             const latest = pendingCardShrinks.get(iframe);
             if (!latest || latest.timerId !== timerId) return;
@@ -123,11 +116,13 @@ export function applyCardHeight(event) {
     if (iframe.dataset?.edCachedUntil) {
         delete iframe.dataset.edCachedUntil;
     }
-    if (iframe.title && data.height > 0) {
-        setCachedFrontendFrameHeight(iframe.title, data.height, sourceSig);
+    if (iframe.title && measuredHeight > 0) {
+        setCachedFrontendFrameHeight(iframe.title, measuredHeight, sourceSig);
     }
-    const height = `${data.height}px`;
+    const height = `${measuredHeight}px`;
     if (iframe.style.height !== height) iframe.style.height = height;
 }
 
-export function setListeningForCardHeight(value) { listeningForCardHeight = value; }
+export function setListeningForCardHeight(value: boolean): void {
+    listeningForCardHeight = value;
+}

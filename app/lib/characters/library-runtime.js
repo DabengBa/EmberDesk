@@ -44,7 +44,7 @@ import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, 
 import { t, translate } from '../i18n/runtime.ts';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
-import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.js';
+import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.ts';
 import { chat_metadata } from '../../stores/chat-store.ts';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
