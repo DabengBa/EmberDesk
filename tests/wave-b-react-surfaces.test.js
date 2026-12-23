@@ -19,7 +19,7 @@ describe('Wave B React surfaces', () => {
 
         const debuggerPanel = readRepoFile('app/components/regex/RegexDebugger.tsx');
         const importTarget = readRepoFile('app/components/regex/RegexImportTargetControl.tsx');
-        const indexJs = readRepoFile('app/lib/regex/index.js');
+        const indexJs = readRepoFile('app/lib/regex/index.ts');
 
         // Editor: React-controlled form keeps the legacy field classes and IDs.
         for (const token of [

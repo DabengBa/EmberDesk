@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { publishCharacterAuthoringPanelProps } from './authoring-panel-store.ts';
 import {
     getAuthoringOwner,

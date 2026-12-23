@@ -1,8 +1,8 @@
-import toastr from './notifications.js';
+import toastr from './notifications.ts';
 import { t } from './i18n/runtime.ts';
 import { fixToastrForDialogs } from './dialogs/popup.ts';
 
-export function configureWorkspaceToasts() {
+export function configureWorkspaceToasts(): void {
     toastr.options = {
         positionClass: 'toast-top-center',
         closeButton: false,

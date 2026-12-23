@@ -167,7 +167,7 @@ describe('reasoning row event ownership', () => {
         mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: vi.fn() }));
         mock('../app/lib/chat/message-shell-context.ts', () => ({ requireMessageShellContext: () => ({ state: { get chat() { return f.chat; }, get main_api() { return ''; } }, saveChatDebounced: vi.fn(), substituteParams: x => x, getChatMessageCommands: () => f.commands }) }));
         mock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn() }, event_types: {} }));
-        mock('../app/lib/regex/engine.js', () => ({ getRegexedString: x => x, regex_placement: {} }));
+        mock('../app/lib/regex/engine.ts', () => ({ getRegexedString: x => x, regex_placement: {} }));
         mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
         mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));

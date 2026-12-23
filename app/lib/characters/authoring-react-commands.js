@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { is_send_press } from '../generation/facade.js';
 import { characters, this_chid, getCurrentChatId } from './workspace-characters.ts';

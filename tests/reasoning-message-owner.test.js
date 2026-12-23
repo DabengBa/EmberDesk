@@ -25,7 +25,7 @@ describe('reasoning message owner', () => {
         mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: update }));
 
         mock('../app/lib/events.ts', () => ({ eventSource: { on: (name, handler) => events.set(name, handler) }, event_types: { MESSAGE_RECEIVED: 'received', MESSAGE_UPDATED: 'updated', GENERATION_STOPPED: 'stopped', GENERATION_ENDED: 'ended', CHAT_CHANGED: 'changed' } }));
-        mock('../app/lib/regex/engine.js', () => ({ getRegexedString: x => `regex:${x}`, regex_placement: { REASONING: 5 } }));
+        mock('../app/lib/regex/engine.ts', () => ({ getRegexedString: x => `regex:${x}`, regex_placement: { REASONING: 5 } }));
         const tag = (strings, ...values) => strings.reduce((s, part, i) => s + part + (values[i] ?? ''), '');
         mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));

@@ -2,7 +2,7 @@ import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '../../c
 import { updateMessageBlock } from '../messages/message-service.js';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 import { eventSource, event_types } from '../../events.ts';
-import { getRegexedString, regex_placement } from '../../regex/engine.js';
+import { getRegexedString, regex_placement } from '../../regex/engine.ts';
 import { t } from '../../i18n/runtime.ts';
 import { macros, MacroCategory } from '../../macros/macro-system.js';
 import { escapeRegex, trimSpaces } from '../../utils/index.ts';

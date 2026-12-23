@@ -1,7 +1,7 @@
 import type { assembleOwnedGenerationStep } from './service-assemble';
 import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { workspaceDiagnostics } from '../workspace-diagnostics';
 import { executeGenerationAttempts, createGenerationCommandPlan } from './shared-state.ts';
 import { getGenerationFailureDecision, hasFallbackProviderForGeneration } from './shared-state.ts';

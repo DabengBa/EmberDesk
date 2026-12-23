@@ -6,8 +6,8 @@ const CALLERS = [
     'app/lib/generation/variables.js',
     'app/lib/settings/power-user.ts',
     'app/lib/dom/RossAscends-mods.ts',
-    'app/lib/regex/regex-settings-migration.js',
-    'app/lib/regex/engine.js',
+    'app/lib/regex/regex-settings-migration.ts',
+    'app/lib/regex/engine.ts',
     'app/lib/generation/tools/tool-bindings.js',
     'app/lib/generation/presets/samplerSelect.js',
 ];

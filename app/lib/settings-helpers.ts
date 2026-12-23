@@ -1,23 +1,49 @@
-import { normalizeRetiredSettings } from './settings-helpers-normalize.js';
-import { LEGACY_OWNED_SETTINGS_PATHS } from './settings-helpers-coverage.js';
+import { normalizeRetiredSettings } from './settings-helpers-normalize.ts';
+import { LEGACY_OWNED_SETTINGS_PATHS } from './settings-helpers-coverage.ts';
+import type { RuntimeCommands, SettingsDocument } from './settings/runtime-port.ts';
+
 /**
  * Settings tabs rendered by the React surface.
  *
  * `labelKey` is the English source string and the translation key; the tab label
  * is resolved at render time so the tab follows the live locale.
  */
-export const settingsTabDefinitions = [
+export const settingsTabDefinitions: Array<{ id: string; labelKey: string }> = [
     {
         id: 'providers',
         labelKey: 'Providers',
     },
 ];
 
-export const providerSecretKeyBySource = {
+export const providerSecretKeyBySource: Record<string, string> = {
     openai: 'api_key_openai',
 };
 
-export const defaultSettingsFormValues = {
+export interface SettingsFormValues {
+    providers: {
+        openaiModel: string;
+        customUrl: string;
+        fallbackProviderModel: string;
+    };
+    memory: {
+        enabled: boolean;
+        keepTurns: number;
+        role: string;
+        prompt: string;
+        wrap: string;
+        maxTokens: number;
+    };
+    rendering: {
+        frontendFramesEnabled: boolean;
+        frontendFramesDepth: number;
+        frontendFramesAutoTurns: number;
+        frontendFramesDepthIgnoreHidden: boolean;
+        frontendFramesCollapseCodeBlock: string;
+        frontendFramesSkipHighlight: boolean;
+    };
+}
+
+export const defaultSettingsFormValues: SettingsFormValues = {
     providers: {
         openaiModel: '',
         customUrl: '',
@@ -40,18 +66,26 @@ export const defaultSettingsFormValues = {
         frontendFramesDepthIgnoreHidden: true,
         frontendFramesCollapseCodeBlock: 'none',
         frontendFramesSkipHighlight: true,
-
     },
 };
 
 const FRONTEND_FRAME_COLLAPSE_MODES = ['all', 'none'];
 
-function boolOr(value, fallback) {
+function boolOr(value: unknown, fallback: boolean): boolean {
     return typeof value === 'boolean' ? value : fallback;
 }
 
-const fieldBindings = [
+interface SettingsFieldBinding {
+    tab: string;
+    formPath: string;
+    settingsPath: string;
+    toFormWhenMissing?: boolean;
+    saveWhenFormPathsChanged?: string[];
+    toForm?: (value: any, settings: any) => any;
+    toSettings?: (value: any, formValues: any, baseSettings: any) => any;
+}
 
+const fieldBindings: SettingsFieldBinding[] = [
     { tab: 'providers', formPath: 'providers.openaiModel', settingsPath: 'oai_settings.openai_model' },
     { tab: 'providers', formPath: 'providers.customUrl', settingsPath: 'oai_settings.custom_url' },
     {
@@ -149,7 +183,6 @@ const fieldBindings = [
         settingsPath: 'power_user.frontend_frames.skip_highlight',
         toForm: value => boolOr(value, true),
     },
-
 ];
 
 /**
@@ -159,7 +192,7 @@ const fieldBindings = [
 export const settingsOwnerInventory = {
     // No legacy-owned settings drawers remain: the former user-settings-block
     // Frontend Frames surface is bound into the providers tab above.
-    drawers: {},
+    drawers: {} as Record<string, unknown>,
     specializedSurfaces: [
         'world_info_settings',
         'feature_settings',
@@ -180,10 +213,10 @@ export const settingsOwnerInventory = {
     ],
 };
 
-export const settingsFormFieldPaths = fieldBindings.map(binding => binding.formPath);
+export const settingsFormFieldPaths: string[] = fieldBindings.map(binding => binding.formPath);
 
-export const settingsCoverage = {
-    reactOwned: settingsTabDefinitions.reduce((accumulator, tab) => {
+export const settingsCoverage: { reactOwned: Record<string, string[]>; legacyOwned: readonly string[] } = {
+    reactOwned: settingsTabDefinitions.reduce<Record<string, string[]>>((accumulator, tab) => {
         accumulator[tab.id] = fieldBindings
             .filter(binding => binding.tab === tab.id)
             .map(binding => binding.settingsPath);
@@ -192,13 +225,13 @@ export const settingsCoverage = {
     legacyOwned: LEGACY_OWNED_SETTINGS_PATHS,
 };
 
-export function getValueAtPath(source, path, fallbackValue = undefined) {
+export function getValueAtPath(source: unknown, path: string, fallbackValue: any = undefined): any {
     if (!source || typeof source !== 'object') {
         return fallbackValue;
     }
 
     const segments = path.split('.');
-    let currentValue = source;
+    let currentValue: any = source;
 
     for (const segment of segments) {
         if (!currentValue || typeof currentValue !== 'object' || !(segment in currentValue)) {
@@ -211,9 +244,9 @@ export function getValueAtPath(source, path, fallbackValue = undefined) {
     return currentValue ?? fallbackValue;
 }
 
-function setValueAtPath(target, path, value) {
+function setValueAtPath(target: Record<string, any>, path: string, value: unknown): void {
     const segments = path.split('.');
-    let currentValue = target;
+    let currentValue: Record<string, any> = target;
 
     for (let index = 0; index < segments.length - 1; index += 1) {
         const segment = segments[index];
@@ -227,9 +260,16 @@ function setValueAtPath(target, path, value) {
     currentValue[segments[segments.length - 1]] = value;
 }
 
-export function parseSettingsPayload(payload) {
+export interface ParsedSettingsPayload {
+    rawSettings: string;
+    settings: SettingsDocument;
+    settingsRevision: number | null;
+    payload: any;
+}
+
+export function parseSettingsPayload(payload: any): ParsedSettingsPayload {
     const rawSettings = typeof payload?.settings === 'string' ? payload.settings : '{}';
-    let settings = {};
+    let settings: SettingsDocument = {};
 
     try {
         settings = JSON.parse(rawSettings);
@@ -248,7 +288,7 @@ export function parseSettingsPayload(payload) {
     };
 }
 
-export function buildSettingsFormDefaults(settings) {
+export function buildSettingsFormDefaults(settings: SettingsDocument | Record<string, any> | null | undefined): SettingsFormValues {
     const defaults = globalThis.structuredClone(defaultSettingsFormValues);
 
     for (const binding of fieldBindings) {
@@ -274,7 +314,7 @@ export function buildSettingsFormDefaults(settings) {
     return defaults;
 }
 
-function areFormValuesEqual(left, right) {
+function areFormValuesEqual(left: unknown, right: unknown): boolean {
     if (Object.is(left, right)) {
         return true;
     }
@@ -290,13 +330,13 @@ function areFormValuesEqual(left, right) {
  * Rebase a rejected settings save on the latest canonical provider settings.
  * Each setting (including nested prompt/extension data) is indivisible: when
  * both sessions changed it differently, keep the draft for explicit reload.
- * @param {import('./settings/runtime-port').SettingsDocument} base
- * @param {import('./settings/runtime-port').SettingsDocument} local
- * @param {import('./settings/runtime-port').SettingsDocument} remote
- * @returns {import('./settings/runtime-port').SettingsDocument | null}
  */
-export function rebaseChatCompletionSettings(base, local, remote) {
-    const merged = structuredClone(remote);
+export function rebaseChatCompletionSettings(
+    base: SettingsDocument,
+    local: SettingsDocument,
+    remote: SettingsDocument,
+): SettingsDocument | null {
+    const merged: Record<string, any> = structuredClone(remote);
     for (const key of new Set([...Object.keys(base), ...Object.keys(local)])) {
         if (areFormValuesEqual(local[key], base[key])) continue;
         if (!areFormValuesEqual(remote[key], base[key]) && !areFormValuesEqual(remote[key], local[key])) {
@@ -309,7 +349,11 @@ export function rebaseChatCompletionSettings(base, local, remote) {
 }
 
 /** Reject a rebase when a form field and the canonical document both changed it differently. */
-export function hasSettingsFormConflict(base, local, remote) {
+export function hasSettingsFormConflict(
+    base: Record<string, any>,
+    local: Record<string, any>,
+    remote: Record<string, any>,
+): boolean {
     return fieldBindings.some(({ formPath }) => {
         const original = getValueAtPath(base, formPath);
         const draft = getValueAtPath(local, formPath);
@@ -320,14 +364,17 @@ export function hasSettingsFormConflict(base, local, remote) {
     });
 }
 
-/**
- * @param {object} baseSettings
- * @param {object} formValues
- * @param {{ settingsRevision?: number | null, baselineFormValues?: object | null }} [options]
- * @returns {import('./settings/runtime-port').SettingsDocument}
- */
-export function buildSettingsSavePayload(baseSettings, formValues, { settingsRevision = null, baselineFormValues = null } = {}) {
-    const nextSettings = globalThis.structuredClone(baseSettings && typeof baseSettings === 'object' ? baseSettings : {});
+export interface BuildSettingsSavePayloadOptions {
+    settingsRevision?: number | null;
+    baselineFormValues?: Record<string, any> | null;
+}
+
+export function buildSettingsSavePayload(
+    baseSettings: Record<string, any> | null | undefined,
+    formValues: Record<string, any> | null | undefined,
+    { settingsRevision = null, baselineFormValues = null }: BuildSettingsSavePayloadOptions = {},
+): SettingsDocument {
+    const nextSettings: Record<string, any> = globalThis.structuredClone(baseSettings && typeof baseSettings === 'object' ? baseSettings : {});
 
     for (const binding of fieldBindings) {
         const formValue = getValueAtPath(formValues, binding.formPath);
@@ -371,15 +418,14 @@ export function buildSettingsSavePayload(baseSettings, formValues, { settingsRev
 
 /**
  * Sends a saved Settings document through the injected runtime command port.
- *
- * @param {import('./settings/runtime-port').SettingsDocument} settings
- * @param {{ commands?: { saveSettings?: import('./settings/runtime-port').RuntimeCommands['saveSettings'] } }|undefined} [runtime]
- * @param {import('./settings/runtime-port').SettingsDocument} [baseline]
- * @param {number} [revision]
- * @param {string[][]} [editedPaths]
- * @returns {Promise<boolean>}
  */
-export async function saveSettingsToRuntime(settings, runtime, baseline, revision, editedPaths) {
+export async function saveSettingsToRuntime(
+    settings: SettingsDocument,
+    runtime?: { commands?: { saveSettings?: RuntimeCommands['saveSettings'] } },
+    baseline?: SettingsDocument,
+    revision?: number,
+    editedPaths?: string[][],
+): Promise<boolean> {
     if (
         !runtime
         || typeof runtime !== 'object'
@@ -395,7 +441,7 @@ export async function saveSettingsToRuntime(settings, runtime, baseline, revisio
     return true;
 }
 
-export function getFieldErrorMessage(errors) {
+export function getFieldErrorMessage(errors: unknown): string {
     if (!Array.isArray(errors) || errors.length === 0) {
         return '';
     }
@@ -406,8 +452,8 @@ export function getFieldErrorMessage(errors) {
         return firstError;
     }
 
-    if (firstError && typeof firstError === 'object' && typeof firstError.message === 'string' && firstError.message.length > 0) {
-        return firstError.message;
+    if (firstError && typeof firstError === 'object' && 'message' in firstError && typeof (firstError as { message?: unknown }).message === 'string' && (firstError as { message: string }).message.length > 0) {
+        return (firstError as { message: string }).message;
     }
 
     return String(firstError);

@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import {
     setOptionsMenuBranchVisibility as setOptionsMenuBranchVisibilityOwner,
 } from '../../../components/options-menu/options-menu-state.ts';

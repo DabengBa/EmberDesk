@@ -190,7 +190,7 @@ async function getMissingTranslations(): Promise<void> {
         console.log(trackMissingDynamicTranslateMap);
     }
 
-    const { default: toastr } = await import('../notifications.js');
+    const { default: toastr } = await import('../notifications.ts');
     toastr.success(`Found ${uniqueMissingData.length} missing translations. See browser console for details.`);
 }
 
@@ -281,7 +281,7 @@ export async function initLocales(options?: InitLocalesOptions): Promise<void> {
             async () => {
                 const isTracking = localStorage.getItem('trackDynamicTranslate') !== 'true';
                 localStorage.setItem('trackDynamicTranslate', isTracking ? 'true' : 'false');
-                const { default: toastr } = await import('../notifications.js');
+                const { default: toastr } = await import('../notifications.ts');
                 if (isTracking) {
                     trackMissingDynamicTranslate = new Set();
                     toastr.success('Dynamic translation tracking enabled.');

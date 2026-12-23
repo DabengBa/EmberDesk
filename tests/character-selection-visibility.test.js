@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));

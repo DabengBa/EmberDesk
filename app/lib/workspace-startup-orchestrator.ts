@@ -63,7 +63,7 @@ async function importNativeStartupModules() {
         import('./dialogs/popup.ts'), import('./dom/numeric-input-wheel.ts'), import('./dom/browser-fixes.ts'),
         import('./macros/autocomplete/MacroAutoComplete.js'), import('./world-info/world-info.js'),
         import('./characters/bulk-edit/bulk-edit.js'), import('./chat/reasoning/reasoning.js'), import('./chat/memory/chat-memory-service.js'),
-        import('./notifications.js'),
+        import('./notifications.ts'),
         import('./dom/RossAscends-mods.ts'), import('./chat/messages/chat-message-actions-controller.js'),
         import('./characters/filters.js'),
         import('./dom/dragdrop.ts'), import('./chat/chat-ops-service.js'),

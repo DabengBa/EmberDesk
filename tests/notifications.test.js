@@ -84,7 +84,7 @@ beforeEach(async () => {
     vi.doMock('@/styles/notifications.styles', () => ({
         notificationStyles: new Proxy({}, { get: () => ({}) }),
     }));
-    notifications = (await import('../app/lib/notifications.js')).default;
+    notifications = (await import('../app/lib/notifications.ts')).default;
     notifications.options = { showDuration: 0, hideDuration: 0 };
 });
 
@@ -118,7 +118,7 @@ describe('native notifications compatibility', () => {
 
     test('World Info cascade failure keeps references and reports through the real subscriber without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.ts', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
@@ -152,7 +152,7 @@ describe('native notifications compatibility', () => {
     test('World Info batch import reports HTTP 413 and clears progress without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
-        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.ts', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
@@ -235,9 +235,9 @@ describe('native notifications compatibility', () => {
     });
 
     test('actual World Info and Regex notification paths run through the startup subscriber without jQuery', async () => {
-        const notificationModule = await import('../app/lib/notifications.js');
+        const notificationModule = await import('../app/lib/notifications.ts');
         const native = notificationModule.default.native ?? notificationModule.default;
-        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.ts', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
@@ -247,7 +247,7 @@ describe('native notifications compatibility', () => {
         vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
         vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
         const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
-        const { createRegexPresetController } = await import('../app/lib/regex/regex-preset-controller.js');
+        const { createRegexPresetController } = await import('../app/lib/regex/regex-preset-controller.ts');
         const control = { worldInfoChid: 0, style: {} };
         globalThis.document.querySelector = selector => selector === '#import_character_info' ? control : globalThis.document.body;
         delete globalThis.jQuery;
@@ -258,7 +258,7 @@ describe('native notifications compatibility', () => {
         expect(first.classList.contains('interactable')).toBe(true);
         expect(first.attributes.title).toBe('Tap to close');
 
-        const regexSource = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
+        const regexSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/regex/index.ts', import.meta.url), 'utf8'));
         const initStart = regexSource.indexOf('export async function init()');
         const binding = regexSource.match(/^const toastr = .*;$/m)?.[0];
         expect(binding).toBeDefined();
@@ -310,7 +310,7 @@ describe('native notifications compatibility', () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
         const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
-        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.ts', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         runInNewContext(source.slice(start, end), { toastr: notifications, t });

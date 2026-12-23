@@ -5,4 +5,4 @@ export {
     getPasswordVisibilityState,
     getRecoveryStep,
     formatLockoutMessage,
-} from './auth-messages.js';
+} from './auth-messages.ts';

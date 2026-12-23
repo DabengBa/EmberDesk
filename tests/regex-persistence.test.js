@@ -2,7 +2,7 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
-import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
+import { createRegexListBridge } from '../app/lib/regex/list-controller.ts';
 import { deleteValueByPath, setValueByPath } from '../app/lib/utils/primitives.ts';
 import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.ts';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.ts';
@@ -11,7 +11,8 @@ import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from
 // Unit proof: production functions with controlled browser and persistence boundaries.
 // The lane creates isolated data/tmp roots; the invoking worker owns cleanup. Budget: 10s.
 function functions(path, start, end, context) {
-    const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const raw = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const source = path.endsWith('.ts') ? stripTypeScriptTypes(raw) : raw;
     const code = source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)))
         .replaceAll('export ', '');
     return runInNewContext(`(() => { ${code}; return { getRegexScripts, getScriptsByType, captureRegexTarget, getScriptsForTarget, saveScriptsByType, authorizeRegexTarget }; })()`, context);
@@ -38,7 +39,7 @@ function setup() {
     };
     context.getCurrentPresetAPI = () => manager.apiId;
     context.getCurrentPresetName = () => manager.getSelectedPresetName();
-    const api = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', context);
+    const api = functions('app/lib/regex/engine.ts', 'export function getRegexScripts(', '\n/**\n * Check if character', context);
     return { ...api, context, alice, bob, manager, preset, select: name => { selected = name; } };
 }
 
@@ -190,7 +191,7 @@ test('failed global authorization does not undo a different current value', asyn
 
 test('global toolbar setter mirrors the persisted scope and refresh contract', async () => {
     const s = setup();
-    const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/regex/index.ts', import.meta.url), 'utf8'));
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
     const reloadCurrentChat = vi.fn(async () => {});
@@ -555,7 +556,7 @@ test.each([true, false])('preset authorization %s rolls back only the captured n
 
 test('toolbar propagates strict authorization errors and does not undo a committed authorization on refresh failure', async () => {
     const s = setup();
-    const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/regex/index.ts', import.meta.url), 'utf8'));
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
     const reloadCurrentChat = vi.fn(async () => { throw new Error('refresh failed'); });
@@ -574,7 +575,7 @@ function presetControllerSetup() {
     const s = setup();
     s.context.feature_settings.regex = [{ id: 'a', disabled: false }, { id: 'b', disabled: true }];
     s.context.feature_settings.regex_presets = [{ id: 'p', name: 'P', isSelected: true, global: [{ id: 'b' }, { id: 'a' }], scoped: [], preset: [] }];
-    const source = readFileSync(new URL('../app/lib/regex/regex-preset-controller.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/regex/regex-preset-controller.ts', import.meta.url), 'utf8'));
     const create = runInNewContext(`(${source.slice(source.indexOf('export function')).replace('export ', '')})`, { t: x => x[0] });
     const controller = create({ getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [],
         getScriptsForTarget: s.getScriptsForTarget, captureTarget: type => type === 0 ? s.captureRegexTarget(type) : null,
@@ -609,8 +610,8 @@ function debugOrderSetup() {
         captureRegexTarget: s.captureRegexTarget, getScriptsForTarget: s.getScriptsForTarget,
         getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [], translate: text => text,
         saveScriptsByType: s.saveScriptsByType, regexListBridge: { refresh: vi.fn() } };
-    const save = extract('app/lib/regex/index.js', 'async function saveDebugOrder(', '\n/**', context);
-    const getGroups = extract('app/lib/regex/index.js', 'function getDebugGroups()', '\n/**', context);
+    const save = extract('app/lib/regex/index.ts', 'async function saveDebugOrder(', '\n/**', context);
+    const getGroups = extract('app/lib/regex/index.ts', 'function getDebugGroups()', '\n/**', context);
     return { ...s, save, getGroups };
 }
 
@@ -669,7 +670,7 @@ async function integratedPresetSetup() {
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, feature_settings: { regex: [{ id: 'r' }] },
         characters: [], this_chid: undefined, requestSettingsSave: vi.fn(),
         getPresetManager: () => manager, saveSettingsStrict: vi.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
-    const engine = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
+    const engine = functions('app/lib/regex/engine.ts', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     return { service, port, settings, presets, names, manager, context, engine, engineContext };
 }
 
@@ -779,7 +780,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         requestSettingsSave: vi.fn(),
         feature_settings: featureSettings, getPresetManager: () => null,
         saveSettingsStrict: () => settings.save(0, { strict: true }), withStrictSettingsSaveFailureHandler, writeExtensionField, console };
-    const engine = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
+    const engine = functions('app/lib/regex/engine.ts', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     const bridge = createRegexListBridge({ capture: engine.captureRegexTarget, read: engine.getScriptsForTarget,
         save: engine.saveScriptsByType, authorize: async () => {}, confirm: async () => true,
         edit: async () => {}, exportScripts: () => {}, afterChange: async () => {} });

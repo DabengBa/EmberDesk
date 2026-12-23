@@ -1,7 +1,7 @@
 import { createAuxiliaryPanelController } from '../auxiliary-panel-service';
-export { registerRegexShellContext } from '../regex/shell-context.js';
+export { registerRegexShellContext } from '../regex/shell-context.ts';
 export async function initRegexFeature(): Promise<void> {
-    const { init } = await import('../regex/index.js');
+    const { init } = await import('../regex/index.ts');
     await init();
 }
 import { dispatchDocumentEvent, subscribeDocumentEvent } from './panel-props-store';

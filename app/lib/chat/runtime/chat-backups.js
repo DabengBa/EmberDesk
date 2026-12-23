@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { getFileExtension } from '../../utils/index.ts';
 

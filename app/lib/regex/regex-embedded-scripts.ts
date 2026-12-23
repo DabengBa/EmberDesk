@@ -3,7 +3,7 @@
 import { accountStorage } from '../account-storage.ts';
 import { t } from '../i18n/index.ts';
 
-function renderEmbeddedScriptsConsentHtml(subject) {
+function renderEmbeddedScriptsConsentHtml(subject: 'preset' | 'character'): string {
     const heading = subject === 'preset'
         ? t`This preset has embedded regex script(s).`
         : t`This character has embedded regex script(s).`;
@@ -19,9 +19,11 @@ const DEPS = [
     'isPresetScriptsAllowed', 'disallowPresetScripts', 'allowPresetScripts',
     'getCurrentPresetAPI', 'getCurrentPresetName', 'RegexProvider', 'loadRegexScripts',
     'toastr', 'getPresetManager',
-];
+] as const;
 
-function purgeEmbeddedRegexScripts(d, { character }) {
+export type RegexEmbeddedScriptsDeps = Record<(typeof DEPS)[number], any>;
+
+function purgeEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps, { character }: { character?: { avatar?: string } }): void {
     const { characters, this_chid, disallowScopedScripts } = d;
     const avatar = character?.avatar;
     if (!avatar) return;
@@ -30,14 +32,14 @@ function purgeEmbeddedRegexScripts(d, { character }) {
     disallowScopedScripts(characters?.[this_chid]);
 }
 
-function purgePresetEmbeddedRegexScripts(d, { apiId, name }) {
+function purgePresetEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps, { apiId, name }: { apiId: string; name: string }): void {
     const { disallowPresetScripts } = d;
     const checkKey = `AlertRegex_${apiId}_${name}`;
     if (accountStorage.getItem(checkKey)) accountStorage.removeItem(checkKey);
     disallowPresetScripts(apiId, name);
 }
 
-async function checkCharEmbeddedRegexScripts(d) {
+async function checkCharEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps): Promise<void> {
     const {
         characters, this_chid, getScriptsByType, SCRIPT_TYPES, isScopedScriptsAllowed,
         callGenericPopup, POPUP_TYPE, allowScopedScripts,
@@ -64,7 +66,7 @@ async function checkCharEmbeddedRegexScripts(d) {
     await loadRegexScripts();
 }
 
-function notifyReloadCurrentChat(d, presetName) {
+function notifyReloadCurrentChat(d: RegexEmbeddedScriptsDeps, presetName: string): void {
     const { toastr, escapeHtml, reloadCurrentChat } = d;
     toastr.info(
         t`Reload the chat for regex to take effect` + '<br><u>' + t`Click here to reload immediately` + '</u>',
@@ -72,7 +74,7 @@ function notifyReloadCurrentChat(d, presetName) {
         { timeOut: 5000, escapeHtml: false, onclick: () => reloadCurrentChat() });
 }
 
-async function checkPresetEmbeddedRegexScripts(d) {
+async function checkPresetEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps): Promise<void> {
     const {
         getCurrentPresetAPI, getCurrentPresetName, getScriptsByType, SCRIPT_TYPES,
         isPresetScriptsAllowed, callGenericPopup, POPUP_TYPE,
@@ -93,14 +95,14 @@ async function checkPresetEmbeddedRegexScripts(d) {
                     if (getCurrentChatId()) await reloadCurrentChat();
                 }
             }
-        } else if (getCurrentChatId() && scripts.filter(script => !script.disabled).length > 0) {
+        } else if (getCurrentChatId() && scripts.filter((script: any) => !script.disabled).length > 0) {
             notifyReloadCurrentChat(d, name);
         }
     }
     await loadRegexScripts();
 }
 
-async function onMainApiChanged(d, { apiId }) {
+async function onMainApiChanged(d: RegexEmbeddedScriptsDeps, { apiId }: { apiId: string }): Promise<void> {
     const {
         getPresetManager, getCurrentChatId, isPresetScriptsAllowed, loadRegexScripts,
     } = d;
@@ -108,13 +110,13 @@ async function onMainApiChanged(d, { apiId }) {
     if (!presetManager) return;
     const presetName = presetManager.getSelectedPresetName();
     const presetScripts = presetManager.readPresetExtensionField({ path: 'regex_scripts' }) ?? [];
-    if (getCurrentChatId() && isPresetScriptsAllowed(apiId, presetName) && Array.isArray(presetScripts) && presetScripts.filter(script => !script.disabled).length > 0) {
+    if (getCurrentChatId() && isPresetScriptsAllowed(apiId, presetName) && Array.isArray(presetScripts) && presetScripts.filter((script: any) => !script.disabled).length > 0) {
         notifyReloadCurrentChat(d, presetName);
     }
     await loadRegexScripts();
 }
 
-function onPresetRenamed(d, { apiId, oldName, newName }) {
+function onPresetRenamed(d: RegexEmbeddedScriptsDeps, { apiId, oldName, newName }: { apiId: string; oldName: string; newName: string }): void {
     const { isPresetScriptsAllowed, disallowPresetScripts, allowPresetScripts } = d;
     const oldCheckKey = `AlertRegex_${apiId}_${oldName}`;
     const checkKey = `AlertRegex_${apiId}_${newName}`;
@@ -129,14 +131,17 @@ function onPresetRenamed(d, { apiId, oldName, newName }) {
     }
 }
 
-export function createRegexEmbeddedScripts(d) {
-    const bound = Object.fromEntries(DEPS.map(key => [key, d[key]]));
+export function createRegexEmbeddedScripts(d: RegexEmbeddedScriptsDeps) {
+    const bound = Object.defineProperties(
+        {},
+        Object.fromEntries(DEPS.map(key => [key, { enumerable: true, get: () => d[key] }])),
+    ) as RegexEmbeddedScriptsDeps;
     return {
-        purgeEmbeddedRegexScripts: (...args) => purgeEmbeddedRegexScripts(bound, ...args),
-        purgePresetEmbeddedRegexScripts: (...args) => purgePresetEmbeddedRegexScripts(bound, ...args),
+        purgeEmbeddedRegexScripts: (payload: { character?: { avatar?: string } }) => purgeEmbeddedRegexScripts(bound, payload),
+        purgePresetEmbeddedRegexScripts: (payload: { apiId: string; name: string }) => purgePresetEmbeddedRegexScripts(bound, payload),
         checkCharEmbeddedRegexScripts: () => checkCharEmbeddedRegexScripts(bound),
         checkPresetEmbeddedRegexScripts: () => checkPresetEmbeddedRegexScripts(bound),
-        onMainApiChanged: (...args) => onMainApiChanged(bound, ...args),
-        onPresetRenamed: (...args) => onPresetRenamed(bound, ...args),
+        onMainApiChanged: (payload: { apiId: string }) => onMainApiChanged(bound, payload),
+        onPresetRenamed: (payload: { apiId: string; oldName: string; newName: string }) => onPresetRenamed(bound, payload),
     };
 }

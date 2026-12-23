@@ -318,7 +318,7 @@ describe('chat workspace structure', () => {
 
     test('keeps the single-URL fallback model field on the React Providers tab', () => {
         const settingsSurface = (readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx'));
-        const helpersSource = readRepoFile('app/lib/settings-helpers.js');
+        const helpersSource = readRepoFile('app/lib/settings-helpers.ts');
         const scriptSource = readRepoFile('app/lib/generation/openai/openai-request.js');
 
         // The fallback model reuses the primary URL and key; it is a plain
@@ -334,7 +334,7 @@ describe('chat workspace structure', () => {
 
         // Retired four-field cleanup: separate fallback URL/key, enable toggle, and
         // the cost warning are gone from the React surface; fallback reuses the
-        // primary URL and key. (settings-helpers.js still names the retired keys
+        // primary URL and key. (settings-helpers.ts still names the retired keys
         // inside the load/save-time migration blocks that fold or strip them.)
         for (const marker of [
             'fallback_provider_enabled',

@@ -2,11 +2,7 @@
 import { regexFromString } from '../utils/string.ts';
 import { t } from '../i18n/index.ts';
 
-/**
- * @param {object} draft The current editor draft
- * @returns {string} The hint text
- */
-export function editorInfoFor(draft) {
+export function editorInfoFor(draft: { findRegex?: unknown } | null | undefined): string {
     const findRegex = String(draft?.findRegex ?? '');
     if (!findRegex) return t`Find Regex is empty`;
     try {
@@ -16,6 +12,6 @@ export function editorInfoFor(draft) {
             regex.flags.includes('i') ? t`Case insensitive` : t`Case sensitive`];
         return flags.join('. ');
     } catch (error) {
-        return error.message;
+        return error instanceof Error ? error.message : String(error);
     }
 }

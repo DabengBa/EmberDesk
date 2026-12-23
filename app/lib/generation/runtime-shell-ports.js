@@ -63,7 +63,7 @@ import {
 } from '../utils/index.ts';
 import { feature_settings } from '../settings/feature-settings.ts';
 import { secret_state, SECRET_KEYS } from './secrets.js';
-import { getRegexedString, regex_placement } from '../regex/engine.js';
+import { getRegexedString, regex_placement } from '../regex/engine.ts';
 import { t } from '../i18n/runtime.ts';
 import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
 import { appendFileContent } from '../chat/runtime/chats.js';

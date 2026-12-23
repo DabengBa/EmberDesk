@@ -1,19 +1,27 @@
 /** Regex debugger replacement rendering and step execution, kept apart from the panel controller. */
 import { escapeHtml, regexFromString } from '../utils/string.ts';
 
+export interface RegexDebugResult {
+    output: string;
+    highlightedOutput: string;
+    error: string | null;
+    charsCaptured: number;
+    charsAdded: number;
+    charsRemoved: number;
+}
+
 /**
  * Builds an HTML string for a replacement, highlighting literal parts in green
  * and keeping back-referenced parts plain.
- * @param {RegExpMatchArray} match The match object from `matchAll`.
- * @param {string} pattern The replacement pattern string (e.g., "new text $1").
- * @returns {string} The constructed HTML string.
  */
-function buildReplacementHtml(match, pattern) {
+function buildReplacementHtml(match: RegExpMatchArray, pattern: string): string {
     const container = document.createDocumentFragment();
     let lastIndex = 0;
     const backrefRegex = /\$\$|\$&|\$`|\$'|\$(\d{1,2})/g;
+    const matchInput = match.input ?? '';
+    const matchIndex = match.index ?? 0;
 
-    let reMatch;
+    let reMatch: RegExpExecArray | null;
     while ((reMatch = backrefRegex.exec(pattern)) !== null) {
         // Part of the pattern before the back-reference is a literal.
         const literalPart = pattern.substring(lastIndex, reMatch.index);
@@ -33,9 +41,9 @@ function buildReplacementHtml(match, pattern) {
             mark.innerText = match[0];
             container.appendChild(mark);
         } else if (backref === '$`') {
-            container.appendChild(document.createTextNode(match.input.substring(0, match.index)));
+            container.appendChild(document.createTextNode(matchInput.substring(0, matchIndex)));
         } else if (backref === '$\'') {
-            container.appendChild(document.createTextNode(match.input.substring(match.index + match[0].length)));
+            container.appendChild(document.createTextNode(matchInput.substring(matchIndex + match[0].length)));
         } else { // It's a numbered capture group, $n.
             const groupIndex = parseInt(reMatch[1], 10);
             if (groupIndex > 0 && groupIndex < match.length && match[groupIndex] !== undefined) {
@@ -71,12 +79,14 @@ function buildReplacementHtml(match, pattern) {
 
 const BACKREF_PATTERN = /\$\$|\$&|\$`|\$'|\$(\d{1,2})/g;
 
-function replacementStats(match, pattern) {
+function replacementStats(match: RegExpMatchArray, pattern: string): { added: number; kept: number; plain: string } {
     let added = 0;
     let kept = 0;
     let plain = '';
     let last = 0;
-    let reMatch;
+    let reMatch: RegExpExecArray | null;
+    const matchInput = match.input ?? '';
+    const matchIndex = match.index ?? 0;
     BACKREF_PATTERN.lastIndex = 0;
     while ((reMatch = BACKREF_PATTERN.exec(pattern)) !== null) {
         const literal = pattern.substring(last, reMatch.index);
@@ -90,11 +100,11 @@ function replacementStats(match, pattern) {
             kept += keptText.length;
             plain += keptText;
         } else if (backref === '$`') {
-            const part = match.input.substring(0, match.index);
+            const part = matchInput.substring(0, matchIndex);
             kept += part.length;
             plain += part;
         } else if (backref === '$\'') {
-            const part = match.input.substring(match.index + match[0].length);
+            const part = matchInput.substring(matchIndex + match[0].length);
             kept += part.length;
             plain += part;
         } else {
@@ -112,33 +122,44 @@ function replacementStats(match, pattern) {
     return { added, kept, plain };
 }
 
-function compileDebugRegex(findRegex) {
+function compileDebugRegex(findRegex: string): RegExp {
     const originalRegex = regexFromString(findRegex);
     if (!originalRegex) throw new Error('Invalid regex string');
     return new RegExp(originalRegex.source, originalRegex.flags.includes('g') ? originalRegex.flags : originalRegex.flags + 'g');
 }
 
-function emptyResult(text, error) {
+function emptyResult(text: string, error: string | null): RegexDebugResult {
     return { output: text, highlightedOutput: text, error, charsCaptured: 0, charsAdded: 0, charsRemoved: 0 };
 }
 
-function debugMatch(match, pattern, text, lastIndex, totals) {
+function debugMatch(
+    match: RegExpMatchArray,
+    pattern: string,
+    text: string,
+    lastIndex: number,
+    totals: { captured: number; added: number; removed: number },
+): { output: string; highlightedOutput: string; lastIndex: number } {
     const original = match[0];
+    const matchIndex = match.index ?? 0;
     totals.captured += original.length;
-    const preceding = text.substring(lastIndex, match.index);
+    const preceding = text.substring(lastIndex, matchIndex);
     const stats = replacementStats(match, pattern);
     totals.added += stats.added;
     totals.removed += original.length - stats.kept;
     const html = `<mark class='red_hl'>${escapeHtml(original)}</mark> → ${buildReplacementHtml(match, pattern)}`;
-    return { output: preceding + stats.plain, highlightedOutput: escapeHtml(preceding) + html, lastIndex: match.index + original.length };
+    return { output: preceding + stats.plain, highlightedOutput: escapeHtml(preceding) + html, lastIndex: matchIndex + original.length };
 }
 
-export function executeRegexScriptForDebugging(script, text) {
-    let globalRegex;
+export function executeRegexScriptForDebugging(
+    script: { findRegex: string; replaceString: string },
+    text: string,
+): RegexDebugResult {
+    let globalRegex: RegExp;
     try {
         globalRegex = compileDebugRegex(script.findRegex);
     } catch (error) {
-        return emptyResult(text, `Compile error: ${error.message}`);
+        const message = error instanceof Error ? error.message : String(error);
+        return emptyResult(text, `Compile error: ${message}`);
     }
 
     const matches = [...text.matchAll(globalRegex)];
@@ -162,7 +183,15 @@ export function executeRegexScriptForDebugging(script, text) {
         outputText += trailing;
         highlightedOutput += escapeHtml(trailing);
     } catch (error) {
-        return { output: text, highlightedOutput: escapeHtml(text), error: `Replace error: ${error.message}`, ...totals };
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+            output: text,
+            highlightedOutput: escapeHtml(text),
+            error: `Replace error: ${message}`,
+            charsCaptured: totals.captured,
+            charsAdded: totals.added,
+            charsRemoved: totals.removed,
+        };
     }
 
     return { output: outputText, highlightedOutput, error: null, charsCaptured: totals.captured, charsAdded: totals.added, charsRemoved: totals.removed };

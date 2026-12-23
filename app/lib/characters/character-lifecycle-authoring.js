@@ -1,7 +1,7 @@
 import { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } from './authoring-model.js';
 import { shouldRefreshCharacterAfterEdit } from './list-state.ts';
 import { getRequestHeaders } from '../request-context.ts';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 
 import {
     AUTHORING_FANOUT_FIELDS,

@@ -1,7 +1,7 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.js';
 import { Popup } from '../../dialogs/popup.ts';
 import { loader } from '../../dom/action-loader.ts';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { delay, download } from '../../utils/index.ts';

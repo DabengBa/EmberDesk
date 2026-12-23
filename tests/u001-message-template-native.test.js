@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { updateMessageElement } = await import('../app/lib/chat/messages/message-service.js');

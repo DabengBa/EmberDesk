@@ -1,5 +1,5 @@
 // Settings paths still owned by legacy/native surfaces, not the React form.
-export const LEGACY_OWNED_SETTINGS_PATHS = [
+export const LEGACY_OWNED_SETTINGS_PATHS: readonly string[] = [
     // Text-gen root + specialized surfaces (not general settings drawers)
     'preset_settings',
     'main_api',

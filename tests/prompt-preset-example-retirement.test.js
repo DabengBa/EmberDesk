@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { buildSettingsSavePayload } from '../app/lib/settings-helpers.js';
+import { buildSettingsSavePayload } from '../app/lib/settings-helpers.ts';
 import { isLegacyOpenAICompletionSource } from '../app/lib/generation/openai/openai-provider-capabilities.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
@@ -111,6 +111,6 @@ describe('retired example-dialogue preset data', () => {
         expect(openai).not.toMatch(/new_example_chat_prompt\s*:/);
         expect(openai).not.toContain('default_new_example_chat_prompt');
         expect(openai).toContain('\'new_example_chat_prompt\',');
-        expect(read('app/lib/settings-helpers.js')).not.toContain('\'oai_settings.new_example_chat_prompt\'');
+        expect(read('app/lib/settings-helpers.ts')).not.toContain('\'oai_settings.new_example_chat_prompt\'');
     });
 });

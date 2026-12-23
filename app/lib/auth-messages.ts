@@ -12,24 +12,24 @@ import { translate } from './i18n/index.ts';
  */
 
 export const loginMessages = {
-    get handleRequired() { return translate('Please enter a username'); },
-    get codeRequired() { return translate('Please enter a recovery code'); },
-    get genericError() { return translate('An error occurred. Please try again later.'); },
-    get incorrectCredentials() { return translate('Incorrect username or password'); },
-    get userDisabled() { return translate('This account is disabled'); },
-    get userNotFound() { return translate('User not found'); },
-    get incorrectCode() { return translate('Incorrect recovery code'); },
-    get missingFields() { return translate('Please fill in the required fields'); },
-    get tooManyLoginAttempts() { return translate('Too many attempts. Try again later or reset your password.'); },
-    get tooManyRecoveryAttempts() { return translate('Too many attempts. Try again later or contact your administrator.'); },
-    get passwordTooShort() { return translate('Password must be at least 8 characters long'); },
-    get signingIn() { return translate('Signing in...'); },
-    get showPassword() { return translate('Show password'); },
-    get hidePassword() { return translate('Hide password'); },
+    get handleRequired(): string { return translate('Please enter a username'); },
+    get codeRequired(): string { return translate('Please enter a recovery code'); },
+    get genericError(): string { return translate('An error occurred. Please try again later.'); },
+    get incorrectCredentials(): string { return translate('Incorrect username or password'); },
+    get userDisabled(): string { return translate('This account is disabled'); },
+    get userNotFound(): string { return translate('User not found'); },
+    get incorrectCode(): string { return translate('Incorrect recovery code'); },
+    get missingFields(): string { return translate('Please fill in the required fields'); },
+    get tooManyLoginAttempts(): string { return translate('Too many attempts. Try again later or reset your password.'); },
+    get tooManyRecoveryAttempts(): string { return translate('Too many attempts. Try again later or contact your administrator.'); },
+    get passwordTooShort(): string { return translate('Password must be at least 8 characters long'); },
+    get signingIn(): string { return translate('Signing in...'); },
+    get showPassword(): string { return translate('Show password'); },
+    get hidePassword(): string { return translate('Hide password'); },
 };
 
 /** Server error text → translation key for the same message. */
-const loginServerErrors = new Map([
+const loginServerErrors = new Map<string, string>([
     ['Incorrect credentials', 'Incorrect username or password'],
     ['User is disabled', 'This account is disabled'],
     ['User not found', 'User not found'],
@@ -42,35 +42,37 @@ const loginServerErrors = new Map([
 
 /**
  * Returns user-facing copy for known auth API errors.
- * @param {unknown} message Server error message
- * @returns {string} Localized error message
  */
-export function getLoginErrorMessage(message) {
+export function getLoginErrorMessage(message: unknown): string {
     if (typeof message !== 'string') {
         return loginMessages.genericError;
     }
 
-    return loginServerErrors.has(message) ? translate(loginServerErrors.get(message)) : (message || loginMessages.genericError);
+    const key = loginServerErrors.get(message);
+    return key ? translate(key) : (message || loginMessages.genericError);
 }
 
 /**
  * Builds the post-login home URL, preserving all query params except noauto.
- * @param {string} href Current location href
- * @returns {string} Redirect href
  */
-export function buildHomeRedirectUrl(href) {
+export function buildHomeRedirectUrl(href: string): string {
     const currentUrl = new URL(href);
     currentUrl.searchParams.delete('noauto');
     currentUrl.pathname = '/';
     return currentUrl.toString();
 }
 
+export interface PasswordVisibilityState {
+    type: 'text' | 'password';
+    iconClassName: string;
+    ariaPressed: 'true' | 'false';
+    ariaLabel: string;
+}
+
 /**
  * Gets the next visible state for the password field and toggle button.
- * @param {string} currentType Current password input type
- * @returns {{type: string, iconClassName: string, ariaPressed: string, ariaLabel: string}}
  */
-export function getPasswordVisibilityState(currentType) {
+export function getPasswordVisibilityState(currentType: string): PasswordVisibilityState {
     if (currentType === 'password') {
         return {
             type: 'text',
@@ -90,40 +92,36 @@ export function getPasswordVisibilityState(currentType) {
 
 /**
  * Determines which recovery step is active.
- * @param {{step1Display: string, step2Display: string}} state Recovery section display state
- * @returns {1|2}
  */
-export function getRecoveryStep(state) {
+export function getRecoveryStep(state: { step1Display: string; step2Display: string }): 1 | 2 {
     return state.step1Display === 'none' && state.step2Display !== 'none' ? 2 : 1;
 }
 
 /**
  * Formats the login lockout countdown copy.
- * @param {number} remaining Seconds remaining
- * @returns {string}
  */
-export function formatLockoutMessage(remaining) {
+export function formatLockoutMessage(remaining: number): string {
     const template = translate('Account locked. Try again in ${0} seconds.');
     return template.replace('${0}', String(remaining));
 }
 
 export const setupMessages = {
-    get handleRequired() { return translate('Please enter a username'); },
-    get passwordRequired() { return translate('Please enter a password'); },
-    get passwordMismatch() { return translate('The passwords do not match'); },
-    get genericError() { return translate('An error occurred. Please try again later.'); },
-    get userExists() { return translate('This username is already taken'); },
-    get setupComplete() { return translate('Setup complete. Signing you in...'); },
-    get missingFields() { return translate('Please fill in the required fields'); },
-    get passwordTooShort() { return translate('Password must be at least 8 characters long'); },
-    get creating() { return translate('Creating...'); },
-    get setting() { return translate('Setting up...'); },
-    get showPassword() { return translate('Show password'); },
-    get hidePassword() { return translate('Hide password'); },
+    get handleRequired(): string { return translate('Please enter a username'); },
+    get passwordRequired(): string { return translate('Please enter a password'); },
+    get passwordMismatch(): string { return translate('The passwords do not match'); },
+    get genericError(): string { return translate('An error occurred. Please try again later.'); },
+    get userExists(): string { return translate('This username is already taken'); },
+    get setupComplete(): string { return translate('Setup complete. Signing you in...'); },
+    get missingFields(): string { return translate('Please fill in the required fields'); },
+    get passwordTooShort(): string { return translate('Password must be at least 8 characters long'); },
+    get creating(): string { return translate('Creating...'); },
+    get setting(): string { return translate('Setting up...'); },
+    get showPassword(): string { return translate('Show password'); },
+    get hidePassword(): string { return translate('Hide password'); },
 };
 
 /** Server error text → translation key for the same message. */
-const setupServerErrors = new Map([
+const setupServerErrors = new Map<string, string>([
     ['Setup already completed', 'Setup is already complete. Please sign in.'],
     ['Missing required fields', 'Please fill in the required fields'],
     ['Password must be at least 8 characters long', 'Password must be at least 8 characters long'],
@@ -133,23 +131,20 @@ const setupServerErrors = new Map([
 
 /**
  * Returns user-facing copy for known setup API errors.
- * @param {unknown} message Server error message
- * @returns {string}
  */
-export function getSetupErrorMessage(message) {
+export function getSetupErrorMessage(message: unknown): string {
     if (typeof message !== 'string') {
         return setupMessages.genericError;
     }
 
-    return setupServerErrors.has(message) ? translate(setupServerErrors.get(message)) : (message || setupMessages.genericError);
+    const key = setupServerErrors.get(message);
+    return key ? translate(key) : (message || setupMessages.genericError);
 }
 
 /**
  * Gets the next visible state for a setup password field and toggle button.
- * @param {string} currentType Current password input type
- * @returns {{type: string, iconClassName: string, ariaPressed: string, ariaLabel: string}}
  */
-export function getSetupPasswordVisibilityState(currentType) {
+export function getSetupPasswordVisibilityState(currentType: string): PasswordVisibilityState {
     if (currentType === 'password') {
         return {
             type: 'text',
@@ -169,12 +164,12 @@ export function getSetupPasswordVisibilityState(currentType) {
 
 /**
  * Builds the setup request body for the selected setup mode.
- * @param {'fresh'|'set-password'} mode Setup mode
- * @param {{handle: string, name: string, password: string}} data Form data
- * @returns {{handle?: string, name?: string, password: string}}
  */
-export function buildSetupRequestBody(mode, data) {
-    const body = { password: data.password };
+export function buildSetupRequestBody(
+    mode: 'fresh' | 'set-password',
+    data: { handle: string; name: string; password: string },
+): { handle?: string; name?: string; password: string } {
+    const body: { handle?: string; name?: string; password: string } = { password: data.password };
     if (mode === 'fresh') {
         body.handle = data.handle;
         body.name = data.name;

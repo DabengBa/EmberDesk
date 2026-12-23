@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
 import { openWorkspacePopupPanel } from '../../workspace/popup-panels.ts';
 import { requestSettingsSave } from '../../settings/workspace-settings.ts';

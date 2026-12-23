@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { DOMPurify } from '../../shared-libs.ts';
 
 import { chat } from '../../../stores/chat-store.ts';
@@ -8,7 +8,7 @@ import { system_avatar, systemUserName } from '../../constants.ts';
 import { saveChatConditional } from '../../chat/chat-ops-service.js';
 import { eventSource, event_types } from '../../events.ts';
 import { feature_settings } from '../ui-ports.js';
-import { getRegexedString, regex_placement } from '../../regex/engine.js';
+import { getRegexedString, regex_placement } from '../../regex/engine.ts';
 import { addOneMessage, updateMessageBlock } from '../../chat/messages/message-service.js';
 import { chat_completion_sources, oai_settings } from '../openai/openai-context.js';
 import { model_list } from '../openai/openai-connection.js';

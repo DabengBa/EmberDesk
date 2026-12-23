@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { publishCharacterLibraryPanelProps, clearCharacterLibraryPanelProps } from './library-panel-store.ts';
 import {
     characters,
@@ -69,7 +69,7 @@ import {
 } from './list-render-state.js';
 import { parseCharacterLibraryFetchResponse } from './query-helpers.ts';
 import { getRequestHeaders } from '../request-context.ts';
-import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
+import { markPerfInteractionMetric } from '../workspace-perf-hooks.ts';
 import { saveSettingsDebounced } from '../settings/runtime.ts';
 import { resetChatStateWithOptions } from '../chat/session-runtime.js';
 import { authoringCharacterOperations, openCharacterFilePicker } from './authoring-runtime.js';

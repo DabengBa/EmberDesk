@@ -3,7 +3,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('regex and tool-binding popup surfaces have one declarative React owner', () => {
     const panels = readRepoFile('app/workspace-panels.tsx');
-    const regex = readRepoFile('app/lib/regex/index.js');
+    const regex = readRepoFile('app/lib/regex/index.ts');
     const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.js');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
     const store = readRepoFile('app/lib/workspace/popup-panels.ts');
@@ -56,7 +56,7 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
 });
 
 test('native regex popup commands and popup options are preserved', () => {
-    const source = readRepoFile('app/lib/regex/index.js');
+    const source = readRepoFile('app/lib/regex/index.ts');
     for (const token of [
         'callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true })',
         'callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true })',

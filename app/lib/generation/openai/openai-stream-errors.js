@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { renderTemplateAsync } from '../../templates.ts';
 import { Popup } from '../ui-ports.js';
 

@@ -1,4 +1,4 @@
-import notificationOwner from '../notifications.js';
+import notificationOwner from '../notifications.ts';
 import { reloadCurrentChat } from '../chat/chat-ops-service.js';
 import { openWorkspacePopupPanel } from '../workspace/popup-panels.ts';
 import { getCharactersOwner } from '../../stores/characters-store.ts';
@@ -13,29 +13,51 @@ import {
     POPUP_RESULT,
     getPresetManager,
     saveSettingsStrict,
-} from './shell-context.js';
+} from './shell-context.ts';
 import { escapeHtml, uuidv4 } from '../utils/string.ts';
 import { download, getFileText } from '../utils/files.ts';
-import { allowPresetScripts, allowScopedScripts, authorizeRegexTarget, captureRegexTarget, disallowPresetScripts, disallowScopedScripts, getCurrentPresetAPI, getCurrentPresetName, getRegexScripts, getScriptsByType, getScriptsForTarget, isPresetScriptsAllowed, isScopedScriptsAllowed, RegexProvider, runRegexScript, saveScriptsByType, SCRIPT_TYPES } from './engine.js';
-import { createRegexListBridge } from './list-controller.js';
-import { createRegexEmbeddedScripts } from './regex-embedded-scripts.js';
-import { runForDebug as runDebugGroups } from './regex-debug-runner.js';
-import { editorInfoFor } from './regex-editor-info.js';
-function runForDebug(groups, input, options) { return runDebugGroups(groups, input, options, { getScriptsByType }); }
-import { migrateRegexSettings as migrateSettings } from './regex-settings-migration.js';
-import { createRegexImportController } from './regex-import-controller.js';
-import { createRegexPresetController } from './regex-preset-controller.js';
+import {
+    allowPresetScripts,
+    allowScopedScripts,
+    authorizeRegexTarget,
+    captureRegexTarget,
+    disallowPresetScripts,
+    disallowScopedScripts,
+    getCurrentPresetAPI,
+    getCurrentPresetName,
+    getRegexScripts,
+    getScriptsByType,
+    getScriptsForTarget,
+    isPresetScriptsAllowed,
+    isScopedScriptsAllowed,
+    RegexProvider,
+    runRegexScript,
+    saveScriptsByType,
+    SCRIPT_TYPES,
+    type RegexTarget,
+} from './engine.ts';
+import { createRegexListBridge } from './list-controller.ts';
+import { createRegexEmbeddedScripts } from './regex-embedded-scripts.ts';
+import { runForDebug as runDebugGroups, type RegexDebugGroup, type RegexDebugRunOptions } from './regex-debug-runner.ts';
+import { editorInfoFor } from './regex-editor-info.ts';
+import { migrateRegexSettings as migrateSettings } from './regex-settings-migration.ts';
+import { createRegexImportController } from './regex-import-controller.ts';
+import { createRegexPresetController } from './regex-preset-controller.ts';
 import { publishRegexPanelProps } from './panel-store.ts';
 import { t, translate } from '../i18n/index.ts';
 
+function runForDebug(groups: RegexDebugGroup[], input: string, options: RegexDebugRunOptions) {
+    return runDebugGroups(groups, input, options, { getScriptsByType });
+}
+
 const charactersOwner = getCharactersOwner();
-let characters = charactersOwner.getCharacters();
-let this_chid = charactersOwner.getCharacterId();
+let characters: any = charactersOwner.getCharacters();
+let this_chid: any = charactersOwner.getCharacterId();
 charactersOwner.subscribe(state => {
     characters = state.characters;
     this_chid = state.characterId;
 });
-function getCurrentChatId() {
+function getCurrentChatId(): string | undefined {
     return selectChatId(characters, this_chid);
 }
 
@@ -44,37 +66,10 @@ const toastr = notificationOwner.native ?? notificationOwner;
 // Re-exports for legacy extensions
 export { getRegexScripts };
 
-const sanitizeFileName = name => name.replace(/[\s.<>:"/\\|?*\x00-\x1F\x7F]/g, '_').toLowerCase();
-
-/**
- * @typedef {import('../characters/char-data.ts').RegexScriptData} RegexScript
- */
-
-/**
- * @typedef {object} RegexPresetItem
- * @property {string} id - UUID of the regex script
- */
-
-/**
- * @typedef {object} RegexPreset
- * @property {string} id - UUID of the preset
- * @property {string} name - Name of the preset
- * @property {boolean} isSelected - Whether the preset is currently selected
- * @property {RegexPresetItem[]} global - The list of global preset items
- * @property {RegexPresetItem[]} scoped - The list of scoped preset items
- * @property {RegexPresetItem[]} preset - The list of preset preset items
- */
-
-/**
- * @typedef {object} RegexPresetState
- * @property {string[]} global - List of enabled global regex script IDs
- * @property {string[]} scoped - List of enabled scoped regex script IDs
- * @property {string[]} preset - List of enabled preset regex script IDs
- */
-
+const sanitizeFileName = (name: string): string => name.replace(/[\s.<>:"/\\|?*\x00-\x1F\x7F]/g, '_').toLowerCase();
 
 /** React imperative handle for the mounted debugger popup, if any. */
-const debuggerRef = { current: null };
+const debuggerRef: { current: { refresh: () => void } | null } = { current: null };
 
 const regexListBridge = createRegexListBridge({
     capture: captureRegexTarget,
@@ -98,13 +93,13 @@ const embeddedScripts = createRegexEmbeddedScripts({
     get characters() { return characters; },
     get this_chid() { return this_chid; },
     getCurrentChatId,
-    callGenericPopup: (...args) => callGenericPopup(...args),
+    callGenericPopup: (...args: any[]) => callGenericPopup(...args),
     get POPUP_TYPE() { return POPUP_TYPE; },
     escapeHtml, reloadCurrentChat, getScriptsByType, SCRIPT_TYPES,
     isScopedScriptsAllowed, disallowScopedScripts, allowScopedScripts,
     isPresetScriptsAllowed, disallowPresetScripts, allowPresetScripts,
     getCurrentPresetAPI, getCurrentPresetName, RegexProvider, loadRegexScripts,
-    toastr, getPresetManager: (...args) => getPresetManager(...args),
+    toastr, getPresetManager: (...args: any[]) => getPresetManager(...args),
 });
 const {
     purgeEmbeddedRegexScripts, purgePresetEmbeddedRegexScripts,
@@ -112,13 +107,13 @@ const {
     onMainApiChanged, onPresetRenamed,
 } = embeddedScripts;
 
-async function refreshRegexEffects() {
+async function refreshRegexEffects(): Promise<void> {
     await loadRegexScripts();
     if (getCurrentChatId()) await reloadCurrentChat();
     debuggerRef.current?.refresh();
 }
 
-async function loadRegexScripts() {
+async function loadRegexScripts(): Promise<void> {
     regexListBridge.refresh();
 }
 
@@ -126,15 +121,14 @@ const DEBUG_GROUP_ORDER = [
     { key: 'global', label: 'Global Scripts', type: SCRIPT_TYPES.GLOBAL },
     { key: 'preset', label: 'Preset Scripts', type: SCRIPT_TYPES.PRESET },
     { key: 'scoped', label: 'Character Scripts', type: SCRIPT_TYPES.SCOPED },
-];
+] as const;
 
 /**
  * Snapshot of the current rule lists for the debugger, in execution order.
- * @returns {{key:string,label:string,type:number,rules:{id:string,name:string,enabled:boolean,pattern:string}[]}[]}
  */
 function getDebugGroups() {
     return DEBUG_GROUP_ORDER.map(({ key, label, type }) => {
-        let target = null;
+        let target: RegexTarget | null = null;
         try { target = captureRegexTarget(type); } catch { /* An unavailable empty scope has no target. */ }
         return {
             key, label: translate(label), type, snapshot: { target },
@@ -150,25 +144,21 @@ function getDebugGroups() {
 
 /**
  * Persists a rule order dragged in the debugger for a single scope.
- * @param {string} groupKey Debug group key
- * @param {string[]} ids Rule ids in the desired order
- * @param {{target:object|null}} [snapshot] Target captured when the group was read
- * @returns {Promise<'saved'>}
  */
-async function saveDebugOrder(groupKey, ids, snapshot) {
+async function saveDebugOrder(groupKey: string, ids: string[], snapshot?: { target: RegexTarget | null }): Promise<'saved'> {
     const group = DEBUG_GROUP_ORDER.find(entry => entry.key === groupKey);
     if (!group) throw new Error(`Unknown regex scope: ${groupKey}`);
 
-
     // Bind the scope identity before writes so a mid-save context switch
     // cannot persist the order to a different character/preset.
-    let target = snapshot?.target ?? null;
+    let target: RegexTarget | null = snapshot?.target ?? null;
     if (!snapshot) {
         try {
             target = captureRegexTarget(group.type);
         } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
             if (ids.length === 0 && getScriptsByType(group.type).length === 0 &&
-                (error.message === 'Character not available' || error.message === 'Preset not available')) return 'saved';
+                (msg === 'Character not available' || msg === 'Preset not available')) return 'saved';
             throw error;
         }
     }
@@ -181,7 +171,7 @@ async function saveDebugOrder(groupKey, ids, snapshot) {
         throw new Error('Regex rules changed while saving order');
     }
 
-    const next = ids.map(id => live.find(script => script.id === id));
+    const next = ids.map(id => live.find(script => script.id === id)!);
     await saveScriptsByType(next, group.type, target);
     regexListBridge.refresh();
     return 'saved';
@@ -189,23 +179,25 @@ async function saveDebugOrder(groupKey, ids, snapshot) {
 
 /**
  * Opens the regex debugger popup.
- * @returns {Promise<void>}
  */
-async function onRegexDebuggerOpenClick() {
+async function onRegexDebuggerOpenClick(): Promise<void> {
     const debuggerHost = document.createElement('div');
     const popup = new Popup(debuggerHost, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
     const releasePanel = openWorkspacePopupPanel('regexDebugger', {
         getGroups: getDebugGroups,
         reorder: saveDebugOrder,
         runForDebug,
-        openEditor: (type, id) => {
-            void onRegexEditorOpenClick(id ?? false, type).catch(error => toastr.error(error.message, t`Not saved`));
+        openEditor: (type: number, id?: string) => {
+            void onRegexEditorOpenClick(id ?? false, type).catch(error => {
+                const msg = error instanceof Error ? error.message : String(error);
+                toastr.error(msg, t`Not saved`);
+            });
         },
         commands: {
-            openStepsPopup: html => callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true }),
-            openFinalPopup: ({ text, html }) => {
+            openStepsPopup: (html: string) => callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true }),
+            openFinalPopup: ({ text, html }: { text?: string; html?: string }) => {
                 const content = html !== undefined ? html : document.createElement('pre');
-                if (html === undefined) content.textContent = text;
+                if (html === undefined && typeof content !== 'string') content.textContent = text ?? '';
                 return callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true });
             },
         },
@@ -228,18 +220,20 @@ const regexImportController = createRegexImportController({
     authorizeRegexTarget,
 });
 
-const IMPORT_TARGET_TYPES = { global: SCRIPT_TYPES.GLOBAL, preset: SCRIPT_TYPES.PRESET, scoped: SCRIPT_TYPES.SCOPED };
+const IMPORT_TARGET_TYPES: Record<string, number> = {
+    global: SCRIPT_TYPES.GLOBAL,
+    preset: SCRIPT_TYPES.PRESET,
+    scoped: SCRIPT_TYPES.SCOPED,
+};
 
 /**
  * Runs the import-target picker and imports the selected files.
- * @param {File[]} files Files chosen in the React file input
- * @returns {Promise<void>}
  */
-async function importRegexFiles(files) {
+async function importRegexFiles(files: File[]): Promise<void> {
     if (!Array.isArray(files) || files.length === 0) return;
 
     const template = document.createElement('div');
-    const targetRef = { current: null };
+    const targetRef: { current: { getTarget: () => 'global' | 'preset' | 'scoped' } | null } = { current: null };
     const popup = new Popup(template, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Import`,
         cancelButton: t`Cancel`,
@@ -252,8 +246,8 @@ async function importRegexFiles(files) {
         ref: targetRef,
     }, template, () => { void popup.completeCancelled(); });
 
-    let result;
-    let targetValue;
+    let result: unknown;
+    let targetValue: string | undefined;
     try {
         result = await popup.show();
         if (result === POPUP_RESULT.AFFIRMATIVE) targetValue = targetRef.current?.getTarget?.();
@@ -269,7 +263,7 @@ async function importRegexFiles(files) {
         try {
             const { imported } = await regexImportController.importRegexFile(file, scriptType, { target });
             if (imported > 0) toastr.success(t`Imported ${imported} regex script(s).`);
-        } catch (error) {
+        } catch (error: any) {
             if (error?.stage === 'parse') {
                 toastr.error(t`Invalid JSON file.`);
             } else if (error?.stage === 'validate') {
@@ -285,7 +279,7 @@ async function importRegexFiles(files) {
 }
 
 const regexToolbar = {
-    openEditor: (type) => {
+    openEditor: (type: number) => {
         if (type === SCRIPT_TYPES.SCOPED && this_chid === undefined) {
             toastr.error(t`No character selected.`);
             return;
@@ -294,51 +288,53 @@ const regexToolbar = {
         return onRegexEditorOpenClick(false, type);
     },
     openDebugger: () => onRegexDebuggerOpenClick(),
-    importFiles: (files) => importRegexFiles(files),
-    setScopedAllowed: async (value) => {
+    importFiles: (files: File[]) => importRegexFiles(files),
+    setScopedAllowed: async (value: boolean) => {
         if (this_chid === undefined) throw new Error(t`No character selected.`);
         await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.SCOPED), value);
         await reloadCurrentChat();
     },
-    setPresetAllowed: async (value) => {
+    setPresetAllowed: async (value: boolean) => {
         await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.PRESET), value);
         await reloadCurrentChat();
     },
-    setGlobalAllowed: async (value) => {
+    setGlobalAllowed: async (value: boolean) => {
         await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.GLOBAL), value);
         await reloadCurrentChat();
     },
-    get globalAllowed() {
+    get globalAllowed(): boolean {
         return feature_settings?.regex_global_disabled !== true;
     },
-    get scopedAllowed() {
-        return isScopedScriptsAllowed(characters?.[this_chid]);
+    get scopedAllowed(): boolean {
+        const currentCharacter = this_chid != null && this_chid !== '' ? characters?.[Number(this_chid)] : undefined;
+        return isScopedScriptsAllowed(currentCharacter);
     },
-    get presetAllowed() {
+    get presetAllowed(): boolean {
         return isPresetScriptsAllowed(getCurrentPresetAPI(), getCurrentPresetName());
     },
-    get presetName() {
-        return getCurrentPresetName();
+    get presetName(): string | undefined {
+        return getCurrentPresetName() ?? undefined;
     },
-    get characterName() {
-        return characters[this_chid]?.name;
+    get characterName(): string | undefined {
+        return this_chid != null && this_chid !== '' ? characters[Number(this_chid)]?.name : undefined;
     },
-    onError: (message) => toastr.error(message, t`Not saved`),
+    onError: (message: string) => toastr.error(message, t`Not saved`),
 };
 
 /**
  * Opens the regex editor.
- * @param {string|boolean} existingId Existing ID
- * @param {SCRIPT_TYPES} scriptType Type of the script
- * @returns {Promise<'saved'|'cancelled'>}
  */
-async function onRegexEditorOpenClick(existingId, scriptType, target = captureRegexTarget(scriptType)) {
+async function onRegexEditorOpenClick(
+    existingId: string | boolean,
+    scriptType: number,
+    target: RegexTarget = captureRegexTarget(scriptType),
+): Promise<'saved' | 'cancelled'> {
     const host = document.createElement('div');
     const editorHost = document.createElement('div');
     host.append(editorHost);
     const array = getScriptsForTarget(target);
 
-    let initial = null;
+    let initial: any = null;
     if (existingId) {
         initial = array.find((script) => script.id === existingId);
         if (!initial) throw new Error('Regex rule no longer exists');
@@ -348,7 +344,7 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
         }
     }
 
-    const editorRef = { current: null };
+    const editorRef: { current: { validate: () => boolean; getDraft: () => any } | null } = { current: null };
     const popup = new Popup(host, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Save`,
         cancelButton: t`Cancel`,
@@ -358,22 +354,22 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
     const releasePanel = openWorkspacePopupPanel('regexEditor', {
         initial,
         ref: editorRef,
-        onRun: (script, input) => runRegexScript({ ...script, disabled: false }, input),
+        onRun: (script: any, input: string) => runRegexScript({ ...script, disabled: false }, input),
         infoFor: editorInfoFor,
     }, editorHost, () => { void popup.completeCancelled(); });
 
-    let popupResult;
-    let draft;
+    let popupResult: unknown;
+    let draft: Record<string, any> | undefined;
     try {
         popupResult = await popup.show();
-        if (popupResult) draft = editorRef.current?.getDraft();
+        if (popupResult) draft = editorRef.current?.getDraft?.();
     } finally {
         releasePanel();
     }
     if (!popupResult) return 'cancelled';
 
     if (!draft) return 'cancelled';
-    const newRegexScript = { ...draft, id: existingId ? String(existingId) : uuidv4() };
+    const newRegexScript: any = { ...draft, id: existingId ? String(existingId) : uuidv4() };
 
     // The popup can outlive a character/preset switch or another edit.
     const live = getScriptsForTarget(target);
@@ -391,12 +387,12 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
 
 /**
  * Pure info-block text for the regex editor's find-regex hint.
- * Lives in regex-editor-info.js to keep the panel controller focused.
+ * Lives in regex-editor-info.ts to keep the panel controller focused.
  */
 
 // Workaround for loading in sequence with other extensions
 // NOTE: Always puts extension at the top of the list, but this is fine since it's static
-export async function init() {
+export async function init(): Promise<void> {
     if (!Array.isArray(feature_settings.regex)) {
         feature_settings.regex = [];
     }
@@ -405,7 +401,7 @@ export async function init() {
         feature_settings.regex_presets = [];
     }
 
-    migrateSettings(feature_settings);
+    migrateSettings(feature_settings as { regex: any[] });
 
     const regexPanel = document.getElementById('RegexPanel');
     if (!regexPanel) {

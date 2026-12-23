@@ -1,5 +1,5 @@
 import { name1 } from '../generation/prompt-runtime.js';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { closeOptionsMenu } from '../../components/options-menu/options-menu-state.ts';
 import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '../workspace/auxiliary-panels.ts';
 import { is_send_press } from '../generation/facade.js';

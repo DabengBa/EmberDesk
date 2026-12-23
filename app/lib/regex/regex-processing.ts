@@ -1,10 +1,9 @@
-import { substituteParams as substituteWorkspaceParams, substituteParamsExtended as substituteWorkspaceParamsExtended } from './shell-context.js';
-import { RegexProvider } from './regex-provider.js';
-import { getRegexScripts } from './engine.js';
+import { substituteParams as substituteWorkspaceParams, substituteParamsExtended as substituteWorkspaceParamsExtended } from './shell-context.ts';
+import { RegexProvider } from './regex-provider.ts';
+import { getRegexScripts } from './engine.ts';
 
 /**
- * @readonly
- * @enum {number} Where the regex script should be applied
+ * Where the regex script should be applied
  */
 export const regex_placement = {
     /**
@@ -17,19 +16,32 @@ export const regex_placement = {
     // 4 - sendAs (legacy)
     WORLD_INFO: 5,
     REASONING: 6,
-};
+} as const;
+
+export type RegexPlacement = (typeof regex_placement)[keyof typeof regex_placement];
 
 /**
- * @readonly
- * @enum {number} How to substitute parameters in the find regex
+ * How to substitute parameters in the find regex
  */
 const substitute_find_regex = {
     NONE: 0,
     RAW: 1,
     ESCAPED: 2,
-};
+} as const;
 
-function sanitizeRegexMacro(x) {
+export interface RegexParams {
+    characterOverride?: string;
+    isMarkdown?: boolean;
+    isPrompt?: boolean;
+    isEdit?: boolean;
+    depth?: number;
+}
+
+export interface RegexScriptParams {
+    characterOverride?: string;
+}
+
+function sanitizeRegexMacro(x: unknown): unknown {
     return (x && typeof x === 'string') ?
         x.replaceAll(/[\n\r\t\v\f\0.^$*+?{}[\]\\/|()]/gs, function (s) {
             switch (s) {
@@ -53,13 +65,12 @@ function sanitizeRegexMacro(x) {
 
 /**
  * Parent function to fetch a regexed version of a raw string
- * @param {string} rawString The raw string to be regexed
- * @param {regex_placement} placement The placement of the string
- * @param {RegexParams} params The parameters to use for the regex script
- * @returns {string} The regexed string
- * @typedef {{characterOverride?: string, isMarkdown?: boolean, isPrompt?: boolean, isEdit?: boolean, depth?: number }} RegexParams The parameters to use for the regex script
  */
-export function getRegexedString(rawString, placement, { characterOverride, isMarkdown, isPrompt, isEdit, depth } = {}) {
+export function getRegexedString(
+    rawString: string,
+    placement: number | undefined,
+    { characterOverride, isMarkdown, isPrompt, isEdit, depth }: RegexParams = {},
+): string {
     // WTF have you passed me?
     if (typeof rawString !== 'string') {
         console.warn('getRegexedString: rawString is not a string. Returning empty string.');
@@ -88,12 +99,12 @@ export function getRegexedString(rawString, placement, { characterOverride, isMa
 
             // Check if the depth is within the min/max depth
             if (typeof depth === 'number') {
-                if (!isNaN(script.minDepth) && script.minDepth !== null && script.minDepth >= -1 && depth < script.minDepth) {
+                if (script.minDepth !== null && script.minDepth !== undefined && !isNaN(script.minDepth) && script.minDepth >= -1 && depth < script.minDepth) {
                     console.debug(`getRegexedString: Skipping script ${script.scriptName} because depth ${depth} is less than minDepth ${script.minDepth}`);
                     return;
                 }
 
-                if (!isNaN(script.maxDepth) && script.maxDepth !== null && script.maxDepth >= 0 && depth > script.maxDepth) {
+                if (script.maxDepth !== null && script.maxDepth !== undefined && !isNaN(script.maxDepth) && script.maxDepth >= 0 && depth > script.maxDepth) {
                     console.debug(`getRegexedString: Skipping script ${script.scriptName} because depth ${depth} is greater than maxDepth ${script.maxDepth}`);
                     return;
                 }
@@ -107,21 +118,21 @@ export function getRegexedString(rawString, placement, { characterOverride, isMa
 
     return finalString;
 }
+
 /**
  * Runs the provided regex script on the given string
- * @param {RegexScript} regexScript The regex script to run
- * @param {string} rawString The string to run the regex script on
- * @param {RegexScriptParams} params The parameters to use for the regex script
- * @returns {string} The new string
- * @typedef {{characterOverride?: string}} RegexScriptParams The parameters to use for the regex script
  */
-export function runRegexScript(regexScript, rawString, { characterOverride } = {}) {
+export function runRegexScript(
+    regexScript: any,
+    rawString: string,
+    { characterOverride }: RegexScriptParams = {},
+): string {
     let newString = rawString;
     if (!regexScript || !!(regexScript.disabled) || !regexScript?.findRegex || !rawString) {
         return newString;
     }
 
-    const getRegexString = () => {
+    const getRegexString = (): string => {
         switch (Number(regexScript.substituteRegex)) {
             case substitute_find_regex.NONE:
                 return regexScript.findRegex;
@@ -143,10 +154,10 @@ export function runRegexScript(regexScript, rawString, { characterOverride } = {
     }
 
     // Run replacement. Currently does not support the Overlay strategy
-    newString = rawString.replace(findRegex, function (match) {
-        const args = [...arguments];
+    newString = rawString.replace(findRegex, function (match: string, ...rest: any[]) {
+        const args = [match, ...rest];
         const replaceString = regexScript.replaceString.replace(/{{match}}/gi, '$0');
-        const replaceWithGroups = replaceString.replaceAll(/\$(\d+)|\$<([^>]+)>/g, (_, num, groupName) => {
+        const replaceWithGroups = replaceString.replaceAll(/\$(\d+)|\$<([^>]+)>/g, (_: string, num: string | undefined, groupName: string | undefined) => {
             if (num) {
                 // Handle numbered capture groups ($1, $2, etc.)
                 match = args[Number(num)];
@@ -176,12 +187,8 @@ export function runRegexScript(regexScript, rawString, { characterOverride } = {
 
 /**
  * Filters anything to trim from the regex match
- * @param {string} rawString The raw string to filter
- * @param {string[]} trimStrings The strings to trim
- * @param {RegexScriptParams} params The parameters to use for the regex filter
- * @returns {string} The filtered string
  */
-function filterString(rawString, trimStrings, { characterOverride } = {}) {
+function filterString(rawString: string, trimStrings: string[], { characterOverride }: RegexScriptParams = {}): string {
     let finalString = rawString;
     trimStrings.forEach((trimString) => {
         const subTrimString = substituteWorkspaceParams(trimString, { name2Override: characterOverride });

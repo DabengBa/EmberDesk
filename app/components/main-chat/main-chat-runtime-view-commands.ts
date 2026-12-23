@@ -3,7 +3,7 @@ import { getInstalledWorkspaceDrawerService } from '../../lib/workspace-drawer-d
 import { installMainChatPresentationRefresh } from '../../lib/chat/main-chat-store.ts';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
 import { extractMessageBias } from '../../lib/generation/prompt-runtime.js';
-import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
+import { getRegexedString, regex_placement } from '../../lib/regex/engine.ts';
 import { removeMacros } from '../../lib/generation/runtime.js';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
 import { saveChatConditional } from '../../lib/chat/chat-ops-service.js';

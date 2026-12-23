@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createWorkspaceStartupProfile } from '../app/lib/workspace-startup-profile.js';
+import { createWorkspaceStartupProfile } from '../app/lib/workspace-startup-profile.ts';
 
 test('records marks and successful and failed startup stages without changing their results', async () => {
     const profile = { marks: [], stages: [] };

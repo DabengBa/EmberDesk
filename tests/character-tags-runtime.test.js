@@ -6,7 +6,7 @@ import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-se
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
-vi.doMock('../app/lib/notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
 vi.doMock('../app/lib/characters/filters.js', () => {

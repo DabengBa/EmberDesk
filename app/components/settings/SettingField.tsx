@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef } from 'react';
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { getFieldErrorMessage, getValueAtPath } from '@/lib/settings-helpers.js';
+import { getFieldErrorMessage, getValueAtPath } from '@/lib/settings-helpers.ts';
 import { numericWheelValue } from '@/lib/workspace-drawer-service';
 import { useAutosizeTextareaRef } from '@/lib/autosize-textarea';
 import { FieldSwitch } from '@/components/fields/FieldSwitch';

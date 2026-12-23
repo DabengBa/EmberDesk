@@ -1,9 +1,16 @@
 /** Regex settings migration: one-time placement updates, isolated from the panel controller. */
 import { uuidv4 } from '../utils/string.ts';
 import { requestSettingsSave } from '../settings/save-entry.ts';
-import { regex_placement } from './engine.js';
+import { regex_placement } from './engine.ts';
 
-function migrateScriptPlacement(script) {
+interface MigratableRegexScript {
+    id?: string;
+    placement: number[];
+    markdownOnly?: boolean;
+    promptOnly?: boolean;
+}
+
+function migrateScriptPlacement(script: MigratableRegexScript): boolean {
     const state = { changed: false };
     if (script.placement.includes(regex_placement.MD_DISPLAY)) {
         script.placement = script.placement.length === 1
@@ -22,7 +29,7 @@ function migrateScriptPlacement(script) {
     return state.changed;
 }
 
-export function migrateRegexSettings(featureSettings) {
+export function migrateRegexSettings(featureSettings: { regex: MigratableRegexScript[] }): void {
     let performSave = false;
     for (const script of featureSettings.regex) {
         if (!script.id) {

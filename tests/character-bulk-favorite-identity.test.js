@@ -1,7 +1,7 @@
 /* global document */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const characters = [];
 const fetchMock = vi.fn();

@@ -127,7 +127,7 @@ describe('setup React sole owner route', () => {
         expect(routeSource).toContain('const setupMutation = useSetupMutation(');
         expect(routeSource).toContain('const setupForm = useSetupForm(');
         expect(partsSource).toContain('return useForm({');
-        expect(helperSource).toContain('from \'./auth-messages.js\';');
+        expect(helperSource).toContain('from \'./auth-messages.ts\';');
     });
 
     test('serves React from /setup with supported query context', async () => {

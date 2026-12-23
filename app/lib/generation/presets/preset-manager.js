@@ -1,4 +1,4 @@
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 import { getPath, setPath } from '../../utils/object-path.ts';
 
 import { eventSource, event_types } from '../../events.ts';

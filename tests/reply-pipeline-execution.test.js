@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const emit = vi.fn(async () => {});
 
@@ -9,7 +9,7 @@ vi.doMock('../app/lib/generation/ui-ports.js', () => ({
     feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'later', enabled: true }] },
     Popup: {},
 }));
-vi.doMock('../app/lib/regex/engine.js', () => ({ getRegexedString: vi.fn(), regex_placement: {} }));
+vi.doMock('../app/lib/regex/engine.ts', () => ({ getRegexedString: vi.fn(), regex_placement: {} }));
 const messageServiceMock = { updateMessageBlock: vi.fn(), addOneMessage: vi.fn() };
 vi.doMock('../app/lib/chat/messages/message-service.js', () => messageServiceMock);
 const openaiContextMock = { chat_completion_sources: { OPENAI: 'openai' }, oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'later' }] } } };

@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useState } from 'react';
-import { settingsTabDefinitions } from '@/lib/settings-helpers.js';
+import { settingsTabDefinitions } from '@/lib/settings-helpers.ts';
 import { resolveInitialSettingsTab, SETTINGS_ACTIVE_TAB_KEY } from './SettingsSurfaceHelpers';
 
 export function useSettingsTabState(initialTab: string | null, isCompact: boolean) {

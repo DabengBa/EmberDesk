@@ -1,8 +1,9 @@
 import { getCharactersOwner } from '../../stores/characters-store.ts';
-import { feature_settings, writeExtensionField, getPresetManager, saveSettingsStrict } from './shell-context.js';
+import { feature_settings, writeExtensionField, getPresetManager, saveSettingsStrict } from './shell-context.ts';
 import { setPath } from '../utils/object-path.ts';
 import { requestSettingsSave } from '../settings/save-entry.ts';
 import { withStrictSettingsSaveFailureHandler } from '../settings/runtime-settings-persistence.ts';
+import type { RegexScriptData } from '../characters/char-data.ts';
 
 const charactersOwner = getCharactersOwner();
 let characters = charactersOwner.getCharacters();
@@ -13,52 +14,55 @@ charactersOwner.subscribe(state => {
 });
 
 /**
- * @readonly
- * @enum {number} Regex scripts types
+ * Regex scripts types
  */
 export const SCRIPT_TYPES = {
     // ORDER MATTERS: defines the regex script priority
     GLOBAL: 0,
     PRESET: 2,
     SCOPED: 1,
-};
+} as const;
+
+export type ScriptType = (typeof SCRIPT_TYPES)[keyof typeof SCRIPT_TYPES];
 
 /**
  * Special type for unknown/invalid script types.
  */
 const SCRIPT_TYPE_UNKNOWN = -1;
 
-/**
- * @typedef {import('../characters/char-data.ts').RegexScriptData} RegexScript
- */
+export type RegexScript = RegexScriptData;
 
-/**
- * @typedef {object} GetRegexScriptsOptions
- * @property {boolean} allowedOnly Only return allowed scripts
- */
+export interface GetRegexScriptsOptions {
+    allowedOnly?: boolean;
+}
 
-/**
- * @type {Readonly<GetRegexScriptsOptions>}
- */
-const DEFAULT_GET_REGEX_SCRIPTS_OPTIONS = Object.freeze({ allowedOnly: false });
+const DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: Readonly<GetRegexScriptsOptions> = Object.freeze({ allowedOnly: false });
+
+export type RegexTarget =
+    | { type: typeof SCRIPT_TYPES.GLOBAL }
+    | { type: typeof SCRIPT_TYPES.SCOPED; avatar: string; character: any; index?: number }
+    | { type: typeof SCRIPT_TYPES.PRESET; manager: any; apiId: string; name: string; preset: any };
+
+interface PendingRegexAuthorizationToken {
+    list: string[];
+    allowed: boolean;
+    beforeIndex: number;
+    failed: boolean;
+    committed: boolean;
+    previous: PendingRegexAuthorizationToken | null;
+}
 
 /**
  * Retrieves the list of regex scripts by combining the scripts from the extension settings and the character data
- *
- * @param {GetRegexScriptsOptions} options Options for retrieving the regex scripts
- * @returns {RegexScript[]} An array of regex scripts, where each script is an object containing the necessary information.
  */
-export function getRegexScripts(options = DEFAULT_GET_REGEX_SCRIPTS_OPTIONS) {
+export function getRegexScripts(options: GetRegexScriptsOptions = DEFAULT_GET_REGEX_SCRIPTS_OPTIONS): RegexScript[] {
     return Object.values(SCRIPT_TYPES).flatMap(type => getScriptsByType(type, options));
 }
 
 /**
  * Retrieves the regex scripts for a specific type.
- * @param {SCRIPT_TYPES} scriptType The type of regex scripts to retrieve.
- * @param {GetRegexScriptsOptions} options Options for retrieving the regex scripts
- * @returns {RegexScript[]} An array of regex scripts for the specified type.
  */
-export function getScriptsByType(scriptType, { allowedOnly } = DEFAULT_GET_REGEX_SCRIPTS_OPTIONS) {
+export function getScriptsByType(scriptType: number, { allowedOnly }: GetRegexScriptsOptions = DEFAULT_GET_REGEX_SCRIPTS_OPTIONS): RegexScript[] {
     switch (scriptType) {
         case SCRIPT_TYPE_UNKNOWN:
             return [];
@@ -66,14 +70,17 @@ export function getScriptsByType(scriptType, { allowedOnly } = DEFAULT_GET_REGEX
             if (allowedOnly && feature_settings?.regex_global_disabled === true) return [];
             return feature_settings.regex ?? [];
         case SCRIPT_TYPES.SCOPED: {
-            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(characters?.[this_chid]?.avatar)) {
+            const currentChar = this_chid != null && this_chid !== '' ? characters?.[Number(this_chid)] : undefined;
+            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(currentChar?.avatar)) {
                 return [];
             }
-            const scopedScripts = characters[this_chid]?.data?.extensions?.regex_scripts;
+            const scopedScripts = currentChar?.data?.extensions?.regex_scripts;
             return Array.isArray(scopedScripts) ? scopedScripts : [];
         }
         case SCRIPT_TYPES.PRESET: {
-            if (allowedOnly && !feature_settings?.preset_allowed_regex?.[getCurrentPresetAPI()]?.includes(getCurrentPresetName())) {
+            const presetApi = getCurrentPresetAPI();
+            const presetName = getCurrentPresetName();
+            if (allowedOnly && (!presetApi || !presetName || !feature_settings?.preset_allowed_regex?.[presetApi]?.includes(presetName))) {
                 return [];
             }
             const presetManager = getPresetManager();
@@ -91,13 +98,11 @@ let globalRegexScopeWriteRevision = 0;
 
 /**
  * Capture the identity, not the current list, before any asynchronous work.
- * @param {SCRIPT_TYPES} scriptType Scope to capture
- * @returns {object} Opaque target, or throws when unavailable
  */
-export function captureRegexTarget(scriptType) {
+export function captureRegexTarget(scriptType: number): RegexTarget {
     if (scriptType === SCRIPT_TYPES.GLOBAL) return { type: scriptType };
     if (scriptType === SCRIPT_TYPES.SCOPED) {
-        const character = characters[this_chid];
+        const character = this_chid != null && this_chid !== '' ? characters[Number(this_chid)] : undefined;
         if (!character?.avatar) throw new Error('Character not available');
         return { type: scriptType, avatar: character.avatar, character };
     }
@@ -112,7 +117,7 @@ export function captureRegexTarget(scriptType) {
     throw new Error('Invalid regex script type');
 }
 
-function resolveRegexTarget(target) {
+function resolveRegexTarget(target: RegexTarget | null | undefined): RegexTarget {
     if (target?.type === SCRIPT_TYPES.GLOBAL) return target;
     if (target?.type === SCRIPT_TYPES.SCOPED) {
         const index = characters.indexOf(target.character);
@@ -128,10 +133,9 @@ function resolveRegexTarget(target) {
     throw new Error('Invalid regex target');
 }
 
-/** @param {object} target Captured target @returns {RegexScript[]} Current scripts */
-export function getScriptsForTarget(target) {
+export function getScriptsForTarget(target: RegexTarget): RegexScript[] {
     const resolved = resolveRegexTarget(target);
-    let scripts;
+    let scripts: unknown;
     if (resolved.type === SCRIPT_TYPES.GLOBAL) scripts = feature_settings.regex;
     if (resolved.type === SCRIPT_TYPES.SCOPED) scripts = resolved.character.data?.extensions?.regex_scripts;
     if (resolved.type === SCRIPT_TYPES.PRESET) scripts = resolved.manager.readPresetExtensionField({ name: resolved.name, path: 'regex_scripts' });
@@ -139,10 +143,9 @@ export function getScriptsForTarget(target) {
 }
 
 // Pending authorizations are tracked per target, not per settings document.
-const pendingRegexAuthorizations = new Map();
+const pendingRegexAuthorizations = new Map<string, PendingRegexAuthorizationToken>();
 
-/** @param {object} target Captured target @param {boolean} [allowed] Desired authorization @returns {Promise<void>} */
-export async function authorizeRegexTarget(target, allowed = true) {
+export async function authorizeRegexTarget(target: RegexTarget, allowed = true): Promise<void> {
     const resolved = resolveRegexTarget(target);
     if (resolved.type === SCRIPT_TYPES.GLOBAL) {
         const revision = ++globalRegexScopeWriteRevision;
@@ -174,7 +177,7 @@ export async function authorizeRegexTarget(target, allowed = true) {
     const scoped = resolved.type === SCRIPT_TYPES.SCOPED;
     const id = scoped ? resolved.avatar : resolved.name;
     const key = JSON.stringify(scoped ? [resolved.type, id] : [resolved.type, resolved.apiId, id]);
-    const getList = () => scoped ? feature_settings.character_allowed_regex : feature_settings.preset_allowed_regex?.[resolved.apiId];
+    const getList = (): string[] | undefined => scoped ? feature_settings.character_allowed_regex : feature_settings.preset_allowed_regex?.[resolved.apiId];
     const existing = getList();
     const beforeIndex = Array.isArray(existing) ? existing.indexOf(id) : -1;
     const before = beforeIndex !== -1;
@@ -182,9 +185,9 @@ export async function authorizeRegexTarget(target, allowed = true) {
         if (scoped) feature_settings.character_allowed_regex = [];
         else setPath(feature_settings, ['preset_allowed_regex', resolved.apiId], []);
     }
-    const list = getList();
+    const list = getList()!;
     const previous = pendingRegexAuthorizations.get(key);
-    const token = {
+    const token: PendingRegexAuthorizationToken = {
         list, allowed, beforeIndex, failed: false, committed: false,
         previous: previous?.list === list && previous.allowed === before ? previous : null,
     };
@@ -198,13 +201,13 @@ export async function authorizeRegexTarget(target, allowed = true) {
         if (pendingRegexAuthorizations.get(key) === token) {
             // A failed optimistic change is not a confirmed rollback point.
             // Keep an older pending write responsible if it settles later.
-            let rollback = token;
-            while (rollback.previous?.failed) rollback = rollback.previous;
+            let rollbackToken = token;
+            while (rollbackToken.previous?.failed) rollbackToken = rollbackToken.previous;
             if (current === list && current.includes(id) === allowed) {
-                const restoreAllowed = rollback.beforeIndex !== -1;
-                if (restoreAllowed && !current.includes(id)) current.splice(Math.min(rollback.beforeIndex, current.length), 0, id);
+                const restoreAllowed = rollbackToken.beforeIndex !== -1;
+                if (restoreAllowed && !current.includes(id)) current.splice(Math.min(rollbackToken.beforeIndex, current.length), 0, id);
                 if (!restoreAllowed && current.includes(id)) current.splice(current.indexOf(id), 1);
-                if (rollback.previous && !rollback.previous.committed) pendingRegexAuthorizations.set(key, rollback.previous);
+                if (rollbackToken.previous && !rollbackToken.previous.committed) pendingRegexAuthorizations.set(key, rollbackToken.previous);
                 else pendingRegexAuthorizations.delete(key);
             } else {
                 pendingRegexAuthorizations.delete(key);
@@ -224,16 +227,12 @@ export async function authorizeRegexTarget(target, allowed = true) {
 
 /**
  * Saves an array of regex scripts for a specific type.
- * @param {RegexScript[]} scripts An array of regex scripts to save.
- * @param {SCRIPT_TYPES} scriptType The type of regex scripts to save.
- * @param {object} [target] Captured target; enables strict persistence.
- * @returns {Promise<void>}
  */
-export async function saveScriptsByType(scripts, scriptType, target) {
+export async function saveScriptsByType(scripts: RegexScript[], scriptType: number, target?: RegexTarget): Promise<void> {
     if (target) {
         const resolved = resolveRegexTarget(target);
         if (resolved.type !== scriptType) throw new Error('Regex target type mismatch');
-        if (scriptType === SCRIPT_TYPES.GLOBAL) {
+        if (resolved.type === SCRIPT_TYPES.GLOBAL) {
             const revision = ++globalRegexWriteRevision;
             const hadPrevious = Object.hasOwn(feature_settings, 'regex');
             const previous = feature_settings.regex;
@@ -250,7 +249,7 @@ export async function saveScriptsByType(scripts, scriptType, target) {
                 }
                 throw error;
             }
-        } else if (scriptType === SCRIPT_TYPES.SCOPED) {
+        } else if (resolved.type === SCRIPT_TYPES.SCOPED) {
             await writeExtensionField(resolved.index, 'regex_scripts', scripts, { strict: true });
         } else {
             await resolved.manager.writePresetExtensionField({ name: resolved.name, path: 'regex_scripts', value: scripts, strict: true, expectedPreset: resolved.preset });
@@ -280,19 +279,15 @@ export async function saveScriptsByType(scripts, scriptType, target) {
 
 /**
  * Check if character's regexes are allowed to be used; if character is undefined, returns false
- * @param {Character|undefined} character
- * @returns {boolean}
  */
-export function isScopedScriptsAllowed(character) {
+export function isScopedScriptsAllowed(character: { avatar?: string } | null | undefined): boolean {
     return !!feature_settings?.character_allowed_regex?.includes(character?.avatar);
 }
 
 /**
  * Allow character's regexes to be used; if character is undefined, do nothing
- * @param {Character|undefined} character
- * @returns {void}
  */
-export function allowScopedScripts(character) {
+export function allowScopedScripts(character: { avatar?: string } | null | undefined): void {
     const avatar = character?.avatar;
     if (!avatar) {
         return;
@@ -309,10 +304,8 @@ export function allowScopedScripts(character) {
 
 /**
  * Disallow character's regexes to be used; if character is undefined, do nothing
- * @param {Character|undefined} character
- * @returns {void}
  */
-export function disallowScopedScripts(character) {
+export function disallowScopedScripts(character: { avatar?: string } | null | undefined): void {
     const avatar = character?.avatar;
     if (!avatar) {
         return;
@@ -330,11 +323,8 @@ export function disallowScopedScripts(character) {
 
 /**
  * Check if preset's regexes are allowed to be used
- * @param {string} apiId API ID
- * @param {string} presetName Preset name
- * @returns {boolean} True if allowed, false if not
  */
-export function isPresetScriptsAllowed(apiId, presetName) {
+export function isPresetScriptsAllowed(apiId: string | null | undefined, presetName: string | null | undefined): boolean {
     if (!apiId || !presetName) {
         return false;
     }
@@ -343,11 +333,8 @@ export function isPresetScriptsAllowed(apiId, presetName) {
 
 /**
  * Allow preset's regexes to be used
- * @param {string} apiId API ID
- * @param {string} presetName Preset name
- * @returns {void}
  */
-export function allowPresetScripts(apiId, presetName) {
+export function allowPresetScripts(apiId: string | null | undefined, presetName: string | null | undefined): void {
     if (!apiId || !presetName) {
         return;
     }
@@ -363,11 +350,8 @@ export function allowPresetScripts(apiId, presetName) {
 
 /**
  * Disallow preset's regexes to be used
- * @param {string} apiId API ID
- * @param {string} presetName Preset name
- * @returns {void}
  */
-export function disallowPresetScripts(apiId, presetName) {
+export function disallowPresetScripts(apiId: string | null | undefined, presetName: string | null | undefined): void {
     if (!apiId || !presetName) {
         return;
     }
@@ -384,20 +368,17 @@ export function disallowPresetScripts(apiId, presetName) {
 
 /**
  * Gets the current API ID from the preset manager.
- * @returns {string|null} Current API ID, or null if no preset manager
  */
-export function getCurrentPresetAPI() {
+export function getCurrentPresetAPI(): string | null {
     return getPresetManager()?.apiId ?? null;
 }
 
 /**
  * Gets the name of the currently selected preset.
- * @returns {string|null} The name of the currently selected preset, or null if no preset manager
  */
-export function getCurrentPresetName() {
+export function getCurrentPresetName(): string | null {
     return getPresetManager()?.getSelectedPresetName() ?? null;
 }
 
-
-export { RegexProvider } from './regex-provider.js';
-export { regex_placement, getRegexedString, runRegexScript } from './regex-processing.js';
+export { RegexProvider } from './regex-provider.ts';
+export { regex_placement, getRegexedString, runRegexScript } from './regex-processing.ts';

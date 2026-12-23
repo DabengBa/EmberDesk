@@ -23,7 +23,7 @@ import {
     workspaceDiagnostics,
 } from './character-lifecycle-context.js';
 import { shouldRefreshCharacterAfterEdit } from './list-state.ts';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 
 function parseCanonicalCardVersion(version) {
     try {

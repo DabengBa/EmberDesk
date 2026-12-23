@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { eventSource, event_types } from '../events.ts';
 import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '../workspace/popup-panels.ts';
 import { requireCharacterTagsShellContext } from './shell-context.js';

@@ -1,6 +1,6 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 

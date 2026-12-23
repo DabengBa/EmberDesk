@@ -1,6 +1,6 @@
 import { translate } from '../../lib/i18n/index.ts';
 import { createSettingsWriteOwner } from '@/lib/settings-write-owner';
-import { settingsTabDefinitions } from '@/lib/settings-helpers.js';
+import { settingsTabDefinitions } from '@/lib/settings-helpers.ts';
 import { useQuery } from '@tanstack/react-query';
 import type { z } from 'zod';
 

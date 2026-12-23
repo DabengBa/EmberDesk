@@ -1,6 +1,6 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
 const { createWorldInfoBookSync } = await import('../app/lib/world-info/world-info-book-sync.js');

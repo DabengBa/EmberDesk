@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import DOMPurify from 'dompurify';
 import { characters, create_save } from './workspace-characters.ts';
 import { checkEmbeddedWorld, setWorldInfoButtonClass } from '../world-info/world-info.js';

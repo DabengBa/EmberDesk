@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createRegexImportController } from '../app/lib/regex/regex-import-controller.js';
+import { createRegexImportController } from '../app/lib/regex/regex-import-controller.ts';
 
 // Unit lane: mocked dependencies, no real server or test files; lane owns
 // isolated data/tmp roots, caller cleans them. Unit budget: 10 seconds.

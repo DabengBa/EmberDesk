@@ -1,6 +1,6 @@
 import { MacroEnvBuilder } from './engine/MacroEnvBuilder.js';
 import { MacroEngine } from './engine/MacroEngine.js';
-import { registerRegexShellContext } from '../regex/shell-context.js';
+import { registerRegexShellContext } from '../regex/shell-context.ts';
 
 /**
  * @deprecated Function is not needed anymore, as the new signature of substituteParams is more flexible.

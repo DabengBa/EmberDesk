@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const state = { chat: [], chat_metadata: {}, characters: [{ chat: 'first', name: 'Alice', avatar: 'a.png' }], this_chid: 0, system_message_types: { NARRATOR: 'narrator' } };
 const shell = {

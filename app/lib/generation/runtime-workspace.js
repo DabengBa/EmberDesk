@@ -5,7 +5,7 @@ import {
     subscribeWorkspaceGenerationEvents,
     findRegenerateTurnStart,
 } from './facade.js';
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { this_chid, name2 } from '../characters/workspace-characters.ts';
 import { neutralCharacterName } from '../chat/session-runtime.js';
 import { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX } from '../chat/index.js';
@@ -20,7 +20,7 @@ import { getChat, getCurrentChatGenerationTarget } from '../chat/chat-ops-servic
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { getMainChatDistanceFromEnd, reactMainChatProjectionCleared } from '../../components/main-chat/main-chat-runtime.ts';
-import { syncWorkspaceConnectivityBanner, workspaceConnectivity } from '../workspace-connectivity-runtime.js';
+import { syncWorkspaceConnectivityBanner, workspaceConnectivity } from '../workspace-connectivity-runtime.ts';
 import { createWorkspacePreparationBridge } from './runtime-preparation.js';
 import { createWorkspaceEventInstaller } from './runtime-workspace-events.js';
 

@@ -1,5 +1,5 @@
 'use strict';
-import toastr from '../../notifications.js';
+import toastr from '../../notifications.ts';
 
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
 import { eventSource, event_types } from '../../events.ts';

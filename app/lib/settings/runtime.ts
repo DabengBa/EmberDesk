@@ -1,4 +1,4 @@
-import toastr from '../notifications.js';
+import toastr from '../notifications.ts';
 import { stopGeneration, sendTextareaMessage } from '../generation/facade.js';
 import {
     getBackgroundSettings,
@@ -60,7 +60,7 @@ import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts'
 import { createReactRuntimeProvider, type RuntimeContextLike } from './react-runtime-provider.ts';
 import type { SaveSettingsOptions } from './runtime-settings-persistence.ts';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.ts';
-import { measureStartupStage } from '../workspace-perf-hooks.js';
+import { measureStartupStage } from '../workspace-perf-hooks.ts';
 import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
