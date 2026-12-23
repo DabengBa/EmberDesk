@@ -373,7 +373,7 @@ export async function messageEdit(messageId: number) {
 }
 
 export function updateViewMessageIds(startIndex: number | null = null) {
-    return getChatViewCommands().updateViewMessageIds(startIndex as null | undefined);
+    return getChatViewCommands().updateViewMessageIds(startIndex);
 }
 
 export function getFirstDisplayedMessageId() {

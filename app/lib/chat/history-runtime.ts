@@ -113,7 +113,7 @@ export function installHistoryCommands() {
 export function installChatMemoryEvents() {
     eventSource.on(event_types.CHAT_CHANGED, closeChatMemoryPanel);
     eventSource.on(event_types.CHAT_CHANGED, () => void checkRubyPanel());
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && document) {
         document.addEventListener('emberdesk:ruby-open', () => void checkRubyPanel(true));
     }
 }
@@ -123,7 +123,7 @@ async function checkRubyPanel(manual = false) {
     const character = getSelectedCharacter();
     const chat = getCurrentChatId();
     const generation = ++rubyCheck;
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && document) {
         document.dispatchEvent(new CustomEvent('emberdesk:ruby-close'));
         if (!manual) document.dispatchEvent(new CustomEvent('emberdesk:ruby-status', { detail: { available: false } }));
     }
@@ -137,7 +137,7 @@ async function checkRubyPanel(manual = false) {
         }
         const view = await response.json() as { available?: boolean };
         if (generation !== rubyCheck) return;
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document) {
             document.dispatchEvent(new CustomEvent('emberdesk:ruby-status', { detail: view }));
             if (view.available && manual) {
                 document.dispatchEvent(new CustomEvent('emberdesk:ruby-show', { detail: { locator, view } }));
@@ -239,7 +239,7 @@ export function installChatHistoryRuntime() {
         highlight: (row: HTMLElement) => flashHighlight(row, debounce_timeout.extended),
         afterClose() {
             fixToastrForDialogs();
-            if (typeof document !== 'undefined') {
+            if (typeof document !== 'undefined' && document) {
                 document.getElementById('options_button')?.focus();
             }
         },

@@ -170,7 +170,7 @@ async function replaceCurrentChat(isCurrent: () => boolean) {
         if (chats.length && typeof chats[0] === 'object') {
             // pick existing chat
             character.chat = chats[0].file_name.replace('.jsonl', '');
-            if (typeof document !== 'undefined') {
+            if (typeof document !== 'undefined' && document) {
                 const chatField = document.getElementById('selected_chat_pole');
                 if (chatField && 'value' in chatField) (chatField as HTMLInputElement).value = character.chat;
             }
@@ -179,7 +179,7 @@ async function replaceCurrentChat(isCurrent: () => boolean) {
         } else {
             // start new chat
             character.chat = `${name2} - ${humanizedDateTime()}`;
-            if (typeof document !== 'undefined') {
+            if (typeof document !== 'undefined' && document) {
                 const chatField = document.getElementById('selected_chat_pole');
                 if (chatField && 'value' in chatField) (chatField as HTMLInputElement).value = character.chat;
             }
@@ -240,7 +240,7 @@ function resetChatStateWithOptions({ clearCharacters = true }: { clearCharacters
 }
 
 function setTemporaryChatStatus(isTemporary: boolean) {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || !document) return;
     const status = document.getElementById('temporary_chat_status');
     if (!status) return;
     status.hidden = !isTemporary;
@@ -251,7 +251,7 @@ function syncTemporaryChatStatus() {
     setTemporaryChatStatus(this_chid === undefined && name2 === neutralCharacterName);
 }
 
-async function getChatResult({ switchMenu = true, reconciledChatVersion }: { switchMenu?: boolean; reconciledChatVersion?: number } = {}) {
+async function getChatResult({ switchMenu = true, reconciledChatVersion }: { switchMenu?: boolean; reconciledChatVersion?: number | null } = {}) {
     return chatResultOperations.getChatResult({ switchMenu, reconciledChatVersion });
 }
 

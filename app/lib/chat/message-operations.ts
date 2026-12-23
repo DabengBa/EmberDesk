@@ -13,7 +13,7 @@ export function createMessageOperations(shell: MessageOperationsShell) {
     function addOneMessage<T>(message: T, options: AddOneMessageOptions = {}): T {
         const { insertAfter = null, scroll = true, insertBefore = null } = options;
         void shell.mountReactMainChatMessageListPanel();
-        if (!insertAfter && !insertBefore && scroll) {
+        if (insertAfter == null && insertBefore == null && scroll) {
             shell.scrollChatToBottom({ waitForFrame: true });
         }
         return message;

@@ -2,12 +2,19 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
-test('clearing a React-owned chat removes only zoomed character avatars without jQuery', async () => {
+function extractClearChatSource() {
     const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('export async function clearChat(');
     const bodyStart = source.indexOf('beginChatTransition()', start);
     const end = source.indexOf('\n}', bodyStart) + 2;
-    const clearSource = source.slice(start, end).replace('export ', '');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(bodyStart).toBeGreaterThan(start);
+    expect(end).toBeGreaterThan(bodyStart);
+    return source.slice(start, end).replace('export ', '');
+}
+
+test('clearing a React-owned chat removes only zoomed character avatars without jQuery', async () => {
+    const clearSource = extractClearChatSource();
     const avatars = [{ remove: vi.fn() }, { remove: vi.fn() }];
     const document = { querySelectorAll: vi.fn(() => avatars) };
     const state = { extension_prompts: { a: 1 }, chat: [1], is_delete_mode: false };
@@ -25,11 +32,7 @@ test('clearing a React-owned chat removes only zoomed character avatars without 
 });
 
 test.each(['native root', 'existing collection'])('clear updates the React projection without mutating rows from %s', async (kind) => {
-    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
-    const start = source.indexOf('export async function clearChat(');
-    const bodyStart = source.indexOf('beginChatTransition()', start);
-    const end = source.indexOf('\n}', bodyStart) + 2;
-    const clearSource = source.slice(start, end).replace('export ', '');
+    const clearSource = extractClearChatSource();
     const message = { remove: vi.fn() };
     const loadMore = { remove: vi.fn() };
     const root = { children: [message, loadMore] };

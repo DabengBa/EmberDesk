@@ -148,7 +148,7 @@ export async function clearChat({
             getWorkspaceBulkDeleteController().finish();
         }
 
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document) {
             document.querySelectorAll('.zoomed_avatar[forChar]').forEach(avatar => avatar.remove());
         }
 
@@ -322,7 +322,7 @@ function scheduleLoadedChatFocus(): void {
     delay(debounce_timeout.short).then(() => {
         unsubscribeFocus();
         if (focusContextChanged) return;
-        const activeElement = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+        const activeElement = typeof document !== 'undefined' && document ? (document.activeElement as HTMLElement | null) : null;
         if (activeElement?.matches('input, textarea, select, button, a, [contenteditable]')
             && (activeElement.offsetWidth || activeElement.offsetHeight || activeElement.getClientRects().length)) {
             return;

@@ -10,7 +10,7 @@ export function installWorkspaceRoutes(): void {
         charactersOwner: {
             getCharacters: () => charactersOwner.getCharacters(),
             getCharacterId: () => this_chid,
-            setCharacterId: (value: any) => setCharacterId(value),
+            setCharacterId: (value: Parameters<typeof setCharacterId>[0]) => setCharacterId(value),
             setActiveCharacter: (entityOrKey: unknown) => setActiveCharacter(entityOrKey),
         },
         chatStateOwner: {
@@ -18,8 +18,8 @@ export function installWorkspaceRoutes(): void {
         },
         chatOperationsOwner: {
             closeCurrentChat: () => closeCurrentChatService(),
-            selectCharacterById: (...args: any[]) => selectCharacterInLifecycle(...args),
-            getPastCharacterChats: (...args: any[]) => getPastCharacterChats(...args),
+            selectCharacterById: (...args: Parameters<typeof selectCharacterInLifecycle>) => selectCharacterInLifecycle(...args),
+            getPastCharacterChats: (characterId: string | number | null) => getPastCharacterChats(characterId == null ? null : Number(characterId)),
             openCharacterChat: (fileName: string, options?: Parameters<typeof openCharacterChatLegacy>[1]) => openCharacterChatLegacy(fileName, options),
         },
     });

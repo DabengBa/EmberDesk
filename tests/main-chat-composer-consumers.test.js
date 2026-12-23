@@ -51,6 +51,7 @@ test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', as
     service.setComposerDraftContext('a');
     const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const functionStart = source.indexOf('function scheduleLoadedChatFocus()');
+    expect(functionStart).toBeGreaterThanOrEqual(0);
     const blockStart = source.indexOf('{', functionStart) + 1;
     let depth = 1;
     let blockEnd = -1;
@@ -58,9 +59,9 @@ test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', as
         if (source[i] === '{') depth += 1;
         else if (source[i] === '}' && --depth === 0) { blockEnd = i; break; }
     }
+    expect(blockEnd).toBeGreaterThan(blockStart);
     let release;
     const wait = new Promise(resolve => { release = resolve; });
-    const oldFocus = vi.fn();
     const requestFocus = vi.fn(() => service.requestComposerFocus());
     let listener;
     const schedule = new Function('delay', 'debounce_timeout', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', source.slice(blockStart, blockEnd));
@@ -76,7 +77,6 @@ test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', as
     release();
     await wait;
     await Promise.resolve();
-    expect(oldFocus).not.toHaveBeenCalled();
     expect(requestFocus).toHaveBeenCalledTimes(change === 'edit' ? 1 : 0);
     expect(service.getComposerSnapshot().focusRequest).toBe(change === 'edit' ? 1 : 0);
 });

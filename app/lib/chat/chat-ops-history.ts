@@ -180,8 +180,8 @@ export async function saveChatConditional(shouldSave: () => boolean = () => true
         return false;
     }
 
+    if (key !== currentChatSaveKey() || pendingDeleteSaves.has(key) || chatVersions.get(key)?.deleting || !shouldSave()) return false;
     try {
-        if (key !== currentChatSaveKey() || pendingDeleteSaves.has(key) || chatVersions.get(key)?.deleting || !shouldSave()) return false;
         cancelDebouncedChatSave();
 
         state.isChatSaving = true;

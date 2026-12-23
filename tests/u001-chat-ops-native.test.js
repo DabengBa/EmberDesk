@@ -9,7 +9,11 @@ const renameSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/
 const sessionSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-session.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 
 test('opening a chat updates the hidden chat name before saving the character without jQuery', async () => {
-    const code = historySource.slice(historySource.indexOf('export async function openCharacterChatLegacy('), historySource.indexOf('/**\n * Fetches the metadata of all past chats'));
+    const start = historySource.indexOf('export async function openCharacterChatLegacy(');
+    const end = historySource.indexOf('/**\n * Fetches the metadata of all past chats', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const code = historySource.slice(start, end);
     const input = { value: 'old' };
     const state = { isChatSaving: false, characters: [{ chat: 'old' }], this_chid: 0, chat_metadata: { old: true }, mainChatVisibleStartIndices: new Map() };
     const save = vi.fn(async () => { expect(input.value).toBe('new'); });
@@ -80,7 +84,11 @@ test.each([
     ['missing focused element', null, true],
 ])('delayed chat focus handles %s without jQuery', async (_name, activeElement, shouldFocus) => {
     const start = sessionSource.indexOf('const focusContext = getComposerSnapshot().contextKey;');
-    const end = sessionSource.indexOf('\n    });', sessionSource.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n    });'.length;
+    const delayStart = sessionSource.indexOf('delay(debounce_timeout.short).then(() => {', start);
+    const end = sessionSource.indexOf('\n    });', delayStart) + '\n    });'.length;
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(delayStart).toBeGreaterThan(start);
+    expect(end).toBeGreaterThan(delayStart);
     const focus = vi.fn();
     let task;
     const schedule = new Function('delay', 'debounce_timeout', '$', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', sessionSource.slice(start, end));
