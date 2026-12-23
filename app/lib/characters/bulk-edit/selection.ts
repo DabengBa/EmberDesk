@@ -70,6 +70,7 @@ export class BulkEditOverlaySelection {
 
     clear(): void {
         this.selectedCharacters.length = 0;
+        this.lastSelected = { characterId: undefined, select: undefined };
     }
 
     toggleCharactersInRange(currentCharacter: Element, select: boolean, { containerId, characterClass, onToggle }: ToggleRangeOptions): void {

@@ -20,6 +20,8 @@ const CLI_OPTION_LOOKUP = new Map<string, CliOptionKey>();
 for (const key of Object.keys(CLI_DEFINITIONS) as CliOptionKey[]) {
     CLI_OPTION_LOOKUP.set(key, key);
     CLI_OPTION_LOOKUP.set(camelToKebab(key), key);
+    // yargs separated each capital in legacy flags such as --listen-address-i-pv4.
+    CLI_OPTION_LOOKUP.set(key.replace(/[A-Z]/g, '-$&').toLowerCase(), key);
 }
 
 function formatCliHelp(): string {
@@ -37,9 +39,7 @@ function formatCliHelp(): string {
 }
 
 function parseBooleanValue(raw: string): boolean {
-    const lower = raw.toLowerCase();
-    if (lower === 'false' || lower === '0') return false;
-    return true;
+    return !['false', '0', 'no', 'off'].includes(raw.toLowerCase());
 }
 
 function parseCliTokens(tokens: string[]): Record<string, unknown> {
@@ -51,28 +51,30 @@ function parseCliTokens(tokens: string[]): Record<string, unknown> {
             console.log(formatCliHelp());
             process.exit(0);
         }
+        if (token === '--version') {
+            const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+            console.log(pkg.version);
+            process.exit(0);
+        }
         if (!token.startsWith('--')) continue;
 
         const eqIdx = token.indexOf('=');
         const rawFlag = eqIdx === -1 ? token.slice(2) : token.slice(2, eqIdx);
         const inlineValue = eqIdx === -1 ? undefined : token.slice(eqIdx + 1);
 
-        let isNegated = false;
-        let resolvedKey = CLI_OPTION_LOOKUP.get(rawFlag);
+        const resolvedKey = CLI_OPTION_LOOKUP.get(rawFlag);
         if (!resolvedKey && rawFlag.startsWith('no-')) {
-            const candidate = CLI_OPTION_LOOKUP.get(rawFlag.slice(3));
-            if (candidate && CLI_DEFINITIONS[candidate].type === 'boolean') {
-                resolvedKey = candidate;
-                isNegated = true;
+            const key = CLI_OPTION_LOOKUP.get(rawFlag.slice(3));
+            if (key && (CLI_DEFINITIONS[key].type === 'boolean' || key === 'enableIPv4' || key === 'enableIPv6')) {
+                values[key] = false;
             }
+            continue;
         }
         if (!resolvedKey) continue;
 
         const def: CliOptionDefinition = CLI_DEFINITIONS[resolvedKey];
         if (def.type === 'boolean') {
-            if (isNegated) {
-                values[resolvedKey] = false;
-            } else if (inlineValue !== undefined) {
+            if (inlineValue !== undefined) {
                 values[resolvedKey] = parseBooleanValue(inlineValue);
             } else if (i + 1 < tokens.length && /^(?:true|false)$/i.test(tokens[i + 1])) {
                 values[resolvedKey] = parseBooleanValue(tokens[++i]);
@@ -86,10 +88,9 @@ function parseCliTokens(tokens: string[]): Record<string, unknown> {
             const list = Array.isArray(values[resolvedKey]) ? (values[resolvedKey] as string[]) : [];
             if (inlineValue !== undefined) {
                 list.push(inlineValue);
-            } else {
-                while (i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
-                    list.push(tokens[++i]);
-                }
+            }
+            while (i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
+                list.push(tokens[++i]);
             }
             values[resolvedKey] = list;
             continue;
@@ -127,7 +128,7 @@ function parseCliTokens(tokens: string[]): Record<string, unknown> {
 export type ParsedArgv = {
     isGlobal: boolean; configPath: string; dataRoot: string | null;
     port: number | null; listen: boolean | null; listenAddressIPv6: string | null; listenAddressIPv4: string | null;
-    enableIPv4: string | null; enableIPv6: string | null; dnsPreferIPv6: boolean | null; heartbeatInterval: number | null;
+    enableIPv4: boolean | string | null; enableIPv6: boolean | string | null; dnsPreferIPv6: boolean | null; heartbeatInterval: number | null;
     browserLaunchEnabled: boolean | null; browserLaunchHostname: string | null; browserLaunchPort: number | null;
     browserLaunchAvoidLocalhost: boolean | null; enableCorsProxy: boolean | null; disableCsrf: boolean | null;
     ssl: boolean | null; certPath: string | null; keyPath: string | null; keyPassphrase: string | null;
@@ -176,8 +177,8 @@ export function parseArgv(args: string[]): ParsedArgv {
         listen: (cliArguments.listen as boolean | undefined) ?? null,
         listenAddressIPv6: (cliArguments.listenAddressIPv6 as string | undefined) ?? null,
         listenAddressIPv4: (cliArguments.listenAddressIPv4 as string | undefined) ?? null,
-        enableIPv4: (cliArguments.enableIPv4 as string | undefined) ?? null,
-        enableIPv6: (cliArguments.enableIPv6 as string | undefined) ?? null,
+        enableIPv4: (cliArguments.enableIPv4 as boolean | string | undefined) ?? null,
+        enableIPv6: (cliArguments.enableIPv6 as boolean | string | undefined) ?? null,
         dnsPreferIPv6: (cliArguments.dnsPreferIPv6 as boolean | undefined) ?? null,
         heartbeatInterval: (cliArguments.heartbeatInterval as number | null | undefined) ?? null,
         browserLaunchEnabled: (cliArguments.browserLaunchEnabled as boolean | undefined) ?? null,

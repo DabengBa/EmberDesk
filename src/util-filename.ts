@@ -2,7 +2,7 @@ const illegalRe = /[/?<>\\:*|"]/g;
 // eslint-disable-next-line no-control-regex
 const controlRe = /[\x00-\x1f\x80-\x9f]/g;
 const reservedRe = /^\.+$/;
-const windowsReservedRe = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+const windowsReservedRe = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
 const windowsTrailingRe = /[. ]+$/;
 
 export type SanitizeReplacement = string | ((substring: string) => string);

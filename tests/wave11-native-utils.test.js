@@ -28,6 +28,10 @@ describe('Wave 11A native utilities', () => {
             expect(sanitizeFilename('com1.txt')).toBe('');
             expect(sanitizeFilename('LPT0')).toBe('');
             expect(sanitizeFilename('LPT9.log')).toBe('');
+            expect(sanitizeFilename('COM¹')).toBe('');
+            expect(sanitizeFilename('com².txt')).toBe('');
+            expect(sanitizeFilename('LPT¹')).toBe('');
+            expect(sanitizeFilename('lpt³.log')).toBe('');
             expect(sanitizeFilename('normal.txt...  ')).toBe('normal.txt');
         });
 
@@ -163,6 +167,48 @@ describe('Wave 11A native utilities', () => {
             } finally {
                 warnSpy.mockRestore();
             }
+        });
+
+        it('keeps legacy false boolean values and the --listen-address-i-pv4 alias', () => {
+            const parsed = parseArgv([
+                'node',
+                'server.js',
+                '--global=no',
+                '--ssl=off',
+                '--no-dataRoot',
+                '--listen-address-i-pv6', '::1',
+                '--listen-address-i-pv4', '1.2.3.4',
+            ]);
+            expect(parsed.isGlobal).toBe(false);
+            expect(parsed.ssl).toBe(false);
+            expect(parsed.dataRoot).toBeNull();
+            expect(parsed.listenAddressIPv6).toBe('::1');
+            expect(parsed.listenAddressIPv4).toBe('1.2.3.4');
+        });
+
+        it('supports --no-enableIPv4/6 negation and multi-value --requestProxyBypass', () => {
+            const parsed = parseArgv([
+                'node',
+                'server.js',
+                '--no-enableIPv4',
+                '--no-enableIPv6',
+                '--requestProxyBypass=alpha.example', 'beta.example',
+            ]);
+            expect(parsed.enableIPv4).toBe(false);
+            expect(parsed.enableIPv6).toBe(false);
+            expect(parsed.requestProxyBypass).toEqual(['alpha.example', 'beta.example']);
+        });
+
+        it('prints the actual package version and exits on --version', async () => {
+            const { spawnSync } = await import('node:child_process');
+            const { version } = await import('../package.json', { with: { type: 'json' } });
+            const result = spawnSync(process.execPath, ['--experimental-strip-types', 'server.js', '--version'], {
+                cwd: new URL('..', import.meta.url),
+                timeout: 5000,
+                encoding: 'utf8',
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout.trim().split('\n').at(-1)).toBe(version);
         });
     });
 });
