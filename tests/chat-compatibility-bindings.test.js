@@ -139,6 +139,6 @@ describe('app-owned chat compatibility bindings', () => {
         expect(native).toContain('HTMLInputElement, loadEarlierChatMessages, runHistoryRowCommand,');
         expect(native).toContain('openAlternateGreetings, openCharacterLibrary,');
         expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
-        expect(read('app/lib/chat/index.ts')).toContain('export * from \'./runtime-lifecycle.js\';');
+        expect(read('app/lib/chat/index.ts')).toContain('export * from \'./runtime-lifecycle.ts\';');
     });
 });

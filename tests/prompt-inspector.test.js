@@ -197,14 +197,14 @@ describe('prompt inspector wiring (structure)', () => {
     test('sendMessageAsUser delegates message construction to buildUserMessage', () => {
         const script = read('app/lib/chat/session-runtime.ts');
         const service = read('app/lib/chat/user-message-service.ts');
-        expect(script).toContain('import { createChatPublicationAccessors } from \'./index.js\';');
+        expect(script).toContain('import { createChatPublicationAccessors } from \'./index.ts\';');
         expect(script).toContain('const chatPublicationAccessors = createChatPublicationAccessors({');
-        expect(script).toContain('export const buildUserMessage = (...args) => chatPublicationAccessors.buildUserMessage(...args);');
-        expect(script).toContain('export const sendMessageAsUser = (...args) => chatPublicationAccessors.sendMessageAsUser(...args);');
+        expect(script).toMatch(/export const buildUserMessage = \(\.\.\.args\b[^)]*\)\s*=>\s*chatPublicationAccessors\.buildUserMessage\(\.\.\.args\);/);
+        expect(script).toMatch(/export const sendMessageAsUser = \(\.\.\.args\b[^)]*\)\s*=>\s*chatPublicationAccessors\.sendMessageAsUser\(\.\.\.args\);/);
         expect(service).toContain('await buildUserMessage(messageText, messageBias, { compact, name })');
         expect(service).toContain('await deps.populateAttachment(message, isCurrent)');
-        expect(script).toContain('regexUserInput: text => getRegexedString(text, regex_placement.USER_INPUT)');
-        expect(script).toContain('substitute: text => substituteParams(text)');
+        expect(script).toMatch(/regexUserInput:\s*\(?text(?::\s*string)?\)?\s*=>\s*getRegexedString\(text, regex_placement\.USER_INPUT\)/);
+        expect(script).toMatch(/substitute:\s*\(?text(?::\s*string)?\)?\s*=>\s*substituteParams\(text\)/);
     });
 
     test('pipeline preview shaping never touches runState', () => {

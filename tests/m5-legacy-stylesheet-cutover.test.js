@@ -51,6 +51,6 @@ describe('M5 legacy stylesheet cutover', () => {
         expect(globalCss).not.toMatch(/\.fillLeft\.openDrawer\s*\{/);
         expect(globalCss).not.toMatch(/\.fillRight\s*\{[\s\S]*?right:\s*0/);
         expect(globalCss).not.toMatch(/\.fillRight\.openDrawer\s*\{/);
-        expect(globalCss).toMatch(/#SettingsPanel:not\(\.openDrawer\),\s*#RegexPanel:not\(\.openDrawer\)\s*\{[\s\S]*?pointer-events:\s*none/);
+        expect(shellStyles).toMatch(/drawerContent[\s\S]*?':not\(\.openDrawer\)'[\s\S]*?pointerEvents:\s*'none'/);
     });
 });
