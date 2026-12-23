@@ -17,7 +17,7 @@ import { t, translate } from '../../lib/i18n/runtime.ts';
 import toastr from '../../lib/notifications.ts';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
 import { updateEditArrowClasses } from '../../lib/generation/service.ts';
-import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
+import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.ts';
 import { chat, chat_metadata, getChatMetadataSession } from '../../stores/chat-store.ts';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import {

@@ -13,33 +13,33 @@ import {
 } from '../../stores/characters-store';
 import { normalizeCharacterId } from './character-selection';
 import { getCurrentChatId as selectChatId } from '../chat/chat-operations.ts';
-import { createCharacterExportPopupAdapter } from './export-popup-adapter.js';
+import { createCharacterExportPopupAdapter } from './export-popup-adapter.ts';
 import { createExportPopupController } from '../history-panel-service';
 import { getWorkspaceShellChromeState } from '../workspace-shell-chrome';
 import { createPopper } from '../dom/floating-position';
 
 export { exportCharacter } from '../history-panel-service';
 export { updateCharacterSearchSort } from '../workspace-drawer-service';
-export { createCharacterImportExportOperations } from './import-export.js';
-export { createCharacterCardOperations } from './card-operations.js';
-export { createCharacterCompatibilityBindings } from './authoring-ops.js';
-export { createCharacterExportPopupAdapter } from './export-popup-adapter.js';
-export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from './authoring-ops.js';
-export { createCharacterQueries } from './character-queries.js';
-export { createCharacterReplaceCoordination } from './character-replace-coordination.js';
-export { createWorldInfoOwner } from './world-info-owner.js';
-export { default_user_avatar, getThumbnailUrl, getCharacterSource } from './character-display.js';
+export { createCharacterImportExportOperations } from './import-export.ts';
+export { createCharacterCardOperations } from './card-operations.ts';
+export { createCharacterCompatibilityBindings } from './authoring-ops.ts';
+export { createCharacterExportPopupAdapter } from './export-popup-adapter.ts';
+export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from './authoring-ops.ts';
+export { createCharacterQueries } from './character-queries.ts';
+export { createCharacterReplaceCoordination } from './character-replace-coordination.ts';
+export { createWorldInfoOwner } from './world-info-owner.ts';
+export { default_user_avatar, getThumbnailUrl, getCharacterSource } from './character-display.ts';
 export {
     createCharacterListEntities,
     createCharacterListPublication,
-} from './character-list-publication.js';
-export { characterToEntity, tagToEntity } from './character-display.js';
+} from './character-list-publication.ts';
+export { characterToEntity, tagToEntity } from './character-display.ts';
 export {
     installSharedHotswapPorts,
     resetSharedHotswapPorts,
     setRossHotswapPorts,
 } from './hotswap-ports';
-export { getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from './hotswap-operations.js';
+export { getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from './hotswap-operations.ts';
 
 export {
     createAuthoringOwner,
@@ -85,7 +85,7 @@ export function getCharacterExportPopup() {
         Popper: { createPopper },
         createExportPopupController,
         getCharacters: () => characters,
-        getThisChid: () => this_chid,
+        getThisChid: () => this_chid !== undefined ? Number(this_chid) : undefined,
     });
 }
 
@@ -112,7 +112,7 @@ export {
     FILTER_STATES,
     FilterHelper,
     fuzzySearchCategories,
-} from './filters.js';
+} from './filters.ts';
 export { requireCharacterTagsShellContext } from '../tags/shell-context.ts';
 export { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.ts';
 export { showUnifiedImportConfirm } from './import-confirm/dialog.ts';

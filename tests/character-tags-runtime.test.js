@@ -9,7 +9,7 @@ globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
-vi.doMock('../app/lib/characters/filters.js', () => {
+vi.doMock('../app/lib/characters/filters.ts', () => {
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { key, class: key.toLowerCase() }]));
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
@@ -106,8 +106,8 @@ test('React message rows own live character tag attributes while legacy projecti
 });
 
 test('React folder bridge opens nested folders and backs out via the real tag model without jQuery', () => {
-    const source = fs.readFileSync(new URL('../app/lib/characters/library-toolbar-state.js', import.meta.url), 'utf8');
-    const start = source.indexOf('export function createCharacterLibraryPanelBridge(ports) {');
+    const source = fs.readFileSync(new URL('../app/lib/characters/library-toolbar-state.ts', import.meta.url), 'utf8');
+    const start = source.indexOf('export function createCharacterLibraryPanelBridge(');
     const end = source.length;
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
@@ -144,7 +144,7 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
         runTagFilterActionFn: vi.fn(),
         perPageDefault: 50,
     };
-    const bridgeModuleSource = source.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
+    const bridgeModuleSource = stripTypeScriptTypes(source, { mode: 'strip' }).replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
     const createBridge = vm.runInNewContext(`${bridgeModuleSource}\ncreateCharacterLibraryPanelBridge;`, {
         $: () => { throw new Error('React folder bridge must not use jQuery'); },
     });

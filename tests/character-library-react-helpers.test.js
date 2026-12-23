@@ -80,10 +80,10 @@ describe('character library React panel scaffold', () => {
     });
 
     test('bridges the legacy workspace shell into the SPA character-library panel', () => {
-        const librarySource = read('app/lib/characters/library-runtime.js');
-        const bridgeSource = read('app/lib/characters/library-toolbar-state.js');
-        const domSource = read('app/lib/characters/library-runtime-dom.js');
-        const toolbarStateSource = read('app/lib/characters/library-toolbar-state.js');
+        const librarySource = read('app/lib/characters/library-runtime.ts');
+        const bridgeSource = read('app/lib/characters/library-toolbar-state.ts');
+        const domSource = read('app/lib/characters/library-runtime-dom.ts');
+        const toolbarStateSource = read('app/lib/characters/library-toolbar-state.ts');
         const listStateSource = read('app/lib/characters/list-state.ts');
 
         expect(bridgeSource).toContain('globalObject.__emberDeskCharacterLibraryPanelBridge');

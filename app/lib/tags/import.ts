@@ -3,7 +3,7 @@ import { escapeHtml, removeFromArray, uuidv4 } from '../utils/index.ts';
 import { renderTemplateFragment } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { t, translate } from '../i18n/runtime.ts';
-import { FILTER_STATES, isFilterState } from '../characters/filters.js';
+import { FILTER_STATES, isFilterState } from '../characters/filters.ts';
 import { requireCharacterTagsShellContext } from './shell-context.ts';
 import {
     tag_map,

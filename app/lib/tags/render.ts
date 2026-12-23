@@ -1,7 +1,7 @@
 import { uuidv4 } from '../utils/index.ts';
 import { t, translate } from '../i18n/runtime.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
-import { FILTER_STATES, isFilterState } from '../characters/filters.js';
+import { FILTER_STATES, isFilterState } from '../characters/filters.ts';
 import { accountStorage } from '../account-storage.ts';
 import { requireCharacterTagsShellContext } from './shell-context.ts';
 import { tags, TAG_FOLDER_TYPES, characterTagsService, compareTagsForSort, type Tag } from './core.ts';

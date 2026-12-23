@@ -7,14 +7,14 @@ const publish = vi.fn();
 const load = vi.fn(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: load }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
-vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: vi.fn() }));
 
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
-const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../app/lib/characters/character-lifecycle-service.js');
+const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../app/lib/characters/character-lifecycle-service.ts');
 let state, shell, props, finish, cleanup, draftIdentity, worldControl;
 
 beforeEach(() => {

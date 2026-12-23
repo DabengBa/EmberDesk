@@ -202,9 +202,9 @@ describe('world info card rendering', () => {
     });
 
     test('react world info host becomes sole visible owner and hides legacy workbench children', () => {
-        const script = read('app/lib/characters/world-info-runtime.js');
+        const script = read('app/lib/characters/world-info-runtime.ts');
         const presenter = read('app/lib/world-info/world-info.js');
-        const owner = read('app/lib/characters/world-info-owner.js');
+        const owner = read('app/lib/characters/world-info-owner.ts');
         const bridge = read('app/lib/workspace/panels-bridge.ts');
 
         expect(bridge).not.toContain('groupAuthoring');

@@ -7,17 +7,17 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
 const toolbar = read('app/components/character-library/CharacterLibraryToolbar.tsx');
 const workspacePanel = read('app/components/workspace/WorkspaceCharacterLibraryPanel.tsx');
-const library = read('app/lib/characters/library-runtime.js');
-const librarySearchPerf = read('app/lib/characters/library-search-perf.js');
-const libraryToolbar = read('app/lib/characters/library-toolbar-state.js');
-const libraryDom = read('app/lib/characters/library-runtime-dom.js');
+const library = read('app/lib/characters/library-runtime.ts');
+const librarySearchPerf = read('app/lib/characters/library-search-perf.ts');
+const libraryToolbar = read('app/lib/characters/library-toolbar-state.ts');
+const libraryDom = read('app/lib/characters/library-runtime-dom.ts');
 const bulkOverlay = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
 const bulkMenu = read('app/lib/characters/bulk-edit/menu.ts');
 const bulkEdit = read('app/lib/characters/bulk-edit/bulk-edit.ts');
 const powerUser = read('app/lib/settings/power-user.ts');
 const tags = read('app/lib/tags/index.ts');
-const lifecycle = read('app/lib/characters/character-lifecycle-service.js');
-const importExport = read('app/lib/characters/import-export.js');
+const lifecycle = read('app/lib/characters/character-lifecycle-service.ts');
+const importExport = read('app/lib/characters/import-export.ts');
 const perfRunner = read('scripts/interaction-performance-runner.mjs');
 
 const legacyIds = [
@@ -55,7 +55,7 @@ test('the visible React toolbar owns search, sort and bulk command hooks', () =>
 });
 
 test('runtime consumers resolve toolbar controls through current owner hooks', () => {
-    const searchInit = read('app/lib/characters/character-library-owner.js');
+    const searchInit = read('app/lib/characters/character-library-owner.ts');
     expect(searchInit).toContain('export function installCharacterLibrarySearch(');
     expect(read('app/lib/workspace-startup-orchestrator.ts')).toContain('installCharacterLibrarySearch(');
     expect(library).not.toContain('function initCharacterSearch()');

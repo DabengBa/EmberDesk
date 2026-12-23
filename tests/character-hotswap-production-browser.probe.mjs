@@ -18,7 +18,7 @@ function functionSource(source, marker) {
 }
 
 const ross = read('app/lib/dom/RossAscends-mods.ts');
-const authoringOps = read('app/lib/characters/authoring-ops.js');
+const authoringOps = read('app/lib/characters/authoring-ops.ts');
 
 const bulk = read('app/lib/characters/bulk-edit/bulk-edit.ts');
 const utils = read('app/lib/utils/utils.ts');

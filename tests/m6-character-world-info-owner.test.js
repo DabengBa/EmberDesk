@@ -13,7 +13,7 @@ test('character replacement coordination posts session, intent, ready and status
     });
 
 
-    const { createCharacterReplaceCoordination } = (vi.resetModules(), await import('../app/lib/characters/character-replace-coordination.js'));
+    const { createCharacterReplaceCoordination } = (vi.resetModules(), await import('../app/lib/characters/character-replace-coordination.ts'));
     const coordination = createCharacterReplaceCoordination({
         fetch: fetchMock,
         getRequestHeaders: () => ({ 'X-CSRF-Token': 'token' }),
@@ -37,7 +37,7 @@ test('character replacement coordination posts session, intent, ready and status
 });
 
 test('replacement requests resolve the current chat at request time', async () => {
-    const { createCharacterReplaceCoordination } = await import('../app/lib/characters/character-replace-coordination.js');
+    const { createCharacterReplaceCoordination } = await import('../app/lib/characters/character-replace-coordination.ts');
     let currentChat = 'first';
     const bodies = [];
     const owner = createCharacterReplaceCoordination({
@@ -59,7 +59,7 @@ test('character library sort snapshots and search commands use React-owned contr
         getElementById: id => id === 'emberdesk-react-character-sort' ? select : id === 'emberdesk-react-character-search' ? searchInput : null,
         querySelectorAll: selector => selector === '#emberdesk-react-character-sort option' ? options : [],
     };
-    const { createCharacterLibraryOwner } = await import('../app/lib/characters/character-library-owner.js');
+    const { createCharacterLibraryOwner } = await import('../app/lib/characters/character-library-owner.ts');
     const publish = vi.fn();
     const owner = createCharacterLibraryOwner({
         document: doc,
@@ -88,7 +88,7 @@ test('World Info legacy visibility uses one owner and excludes the React host', 
         classList: { toggle: (name, force) => force ? classes.add(name) : classes.delete(name) },
         dataset: {},
     };
-    const { createWorldInfoOwner } = (vi.resetModules(), await import('../app/lib/characters/world-info-owner.js'));
+    const { createWorldInfoOwner } = (vi.resetModules(), await import('../app/lib/characters/world-info-owner.ts'));
     const owner = createWorldInfoOwner({
         document: { getElementById: id => id === 'wi-holder' ? workbench : id === 'world-info-react-host' ? host : null },
         HTMLElement: undefined,

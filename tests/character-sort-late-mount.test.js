@@ -71,7 +71,7 @@ test('sort selection has no retired document-wide jQuery change owner', () => {
 });
 
 test('visible React toolbar and programmatic bridge route sort through the same command', () => {
-    const shell = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/lib/characters/library-runtime.ts', import.meta.url), 'utf8');
     const toolbar = readFileSync(new URL('../app/components/character-library/CharacterLibraryToolbar.tsx', import.meta.url), 'utf8');
     assert.match(toolbar, /applySortOption\(sortValue\)/);
     assert.match(shell, /verifyCharactersSearchSortRule\(\)/);

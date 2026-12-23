@@ -7,13 +7,13 @@ vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: 
 const emit = vi.fn(async () => {});
 const event_types = { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' };
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types }));
-vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.ts', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
-const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.ts');
 lifecycle.installCharacterLifecycleEvents((event, ...args) => emit(event_types[event], ...args));
 const { selectCharacterById, duplicateCharacter, select_selected_character, runCharacterNavigation } = lifecycle;
 let state, shell, order;

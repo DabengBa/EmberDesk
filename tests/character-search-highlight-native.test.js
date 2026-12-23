@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 test('real search-sort update flashes its actual select node and stops the animation', () => {
     const utils = stripTypeScriptTypes(readFileSync(new URL('../app/lib/utils/dom.ts', import.meta.url), 'utf8'));
-    const library = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
+    const library = readFileSync(new URL('../app/lib/characters/library-runtime.ts', import.meta.url), 'utf8');
     const classes = new Set(), properties = {};
     const select = { nodeType: 1, classList: { add: (...names) => names.forEach(name => classes.add(name)), remove: (...names) => names.forEach(name => classes.delete(name)) },
         style: { setProperty: (name, value) => { properties[name] = value; } }, get offsetWidth() { return 100; } };

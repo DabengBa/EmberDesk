@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createCharacterCompatibilityBindings } from '../app/lib/characters/authoring-ops.js';
+import { createCharacterCompatibilityBindings } from '../app/lib/characters/authoring-ops.ts';
 vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
 const { createWorldInfoPanelUi } = await import('../app/lib/world-info/world-info-panel-ui.js');
 

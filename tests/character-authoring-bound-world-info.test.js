@@ -79,7 +79,7 @@ describe('opening the bound book', () => {
 
 describe('character authoring opens the currently bound World Info book', () => {
     test('the authoring command opens that book directly instead of the general panel', () => {
-        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.js');
+        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.ts');
         const command = sliceCommand(authoringSource, 'openBoundWorldInfo');
 
         expect(command).toContain('boundName: payload?.draft?.characterWorld');
@@ -106,7 +106,7 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the mounted workbench repaints onto the opened book', () => {
-        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.js');
+        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.ts');
         const command = sliceCommand(authoringSource, 'openBoundWorldInfo', 1600);
 
         // Selection lives in workbench session state, so the declarative owner

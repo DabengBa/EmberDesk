@@ -62,7 +62,7 @@ import type { SaveSettingsOptions } from './runtime-settings-persistence.ts';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.ts';
 import { measureStartupStage } from '../workspace-perf-hooks.ts';
 import { deferredStartup } from '../workspace-startup-state.ts';
-import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
+import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.ts';
 import { generationCaller } from '../generation/runtime.js';
 
 const macroVariables = {
@@ -365,9 +365,9 @@ const settingsLifecycle = installWorkspaceSettingsLifecycle({
         changeMainAPI,
         getTagKeyForEntity,
         readTabActiveCharacter: () => settingsLifecycle.readTabActiveCharacter(),
-        setActiveCharacter: value => { writeActiveCharacter(value); },
+        setActiveCharacter: value => { writeActiveCharacter(String(value ?? '')); },
         setWorldInfoSettings,
-        setSelectedButton: value => { writeSelectedButton(value); },
+        setSelectedButton: value => { writeSelectedButton(String(value ?? '')); },
         initMacros,
         assignFeatureSettings: value => Object.assign(feature_settings, value),
     },

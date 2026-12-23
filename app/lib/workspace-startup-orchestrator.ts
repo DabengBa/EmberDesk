@@ -4,11 +4,11 @@ import { exportCharacter, mergeAttachmentFiles } from './history-panel-service';
 import { getInstalledWorkspaceDrawerService, openWorkspaceShellPromptManager } from './workspace-drawer-domain';
 import { animation_duration, animation_easing } from './workspace-motion';
 import { characters, getCharacterExportPopup, name2, this_chid } from './characters/workspace-characters';
-import { createCharacterExportCommand } from './characters/card-operations.js';
+import { createCharacterExportCommand } from './characters/card-operations.ts';
 import { t } from './i18n/index.ts';
-import { installCharacterLibrarySearch } from './characters/character-library-owner.js';
+import { installCharacterLibrarySearch } from './characters/character-library-owner.ts';
 import { createChatCompatibilityBindings } from './chat/runtime-lifecycle.ts';
-import { createCharacterCompatibilityBindings } from './characters/authoring-ops.js';
+import { createCharacterCompatibilityBindings } from './characters/authoring-ops.ts';
 import { installWorkspaceUiContexts } from './workspace-ui-contexts';
 import { createPromptManagerDomain } from './prompt-manager';
 import { createGenerationPromptBridges } from './generation/facade.js';
@@ -65,13 +65,13 @@ async function importNativeStartupModules() {
         import('./characters/bulk-edit/bulk-edit.ts'), import('./chat/reasoning/reasoning.ts'), import('./chat/memory/chat-memory-service.ts'),
         import('./notifications.ts'),
         import('./dom/RossAscends-mods.ts'), import('./chat/messages/chat-message-actions-controller.ts'),
-        import('./characters/filters.js'),
+        import('./characters/filters.ts'),
         import('./dom/dragdrop.ts'), import('./chat/chat-ops-service.ts'),
         import('./generation/presets/PromptManager.js'), import('./generation/tools/tool-bindings.js'),
         import('./chat/messages/message-service.ts'), import('./generation/prompt-runtime.js'),
         import('./chat/runtime/chat-recovery-coordinator.ts'),
         import('./workspace/interaction-commands.ts'),
-        import('./characters/character-lifecycle-service.js'),
+        import('./characters/character-lifecycle-service.ts'),
         import('./generation/pipeline/reply-pipeline-core.js'),
         import('./tool-bindings-core'),
         import('./settings/feature-settings.ts'),
@@ -274,7 +274,7 @@ export async function loadWorkspaceNativeStartupTasks() {
                 closeCharacterExportPopup: popup.closeCharacterExportPopup,
                 getSelectedAvatar: () => this_chid == null ? undefined : characters[Number(this_chid)]?.avatar,
             });
-            return (format: string) => command(format, popup.getExportPopupTarget());
+            return (format: string) => command(format, popup.getExportPopupTarget() as { avatar?: string; presaved?: boolean } | undefined);
         },
         createPromptPanelProps: buildPromptPanelPropsFactory(deps),
         installOpenAIServices: () => {
@@ -330,7 +330,7 @@ export async function loadWorkspaceNativeStartupTasks() {
         hydrateFeatures: buildFeatureHydrator(deps),
         preparationTasks: {
             initCharacterSearch: () => installCharacterLibrarySearch({
-                document, debounce,
+                document, debounce: <T extends (...args: any[]) => unknown>(fn: T) => debounce(fn) as unknown as T,
                 applyFilter: (query: string) => filters.entitiesFilter.setFilterData(filters.FILTER_TYPES.SEARCH, query),
             }),
             bindMessageEditAutofit,

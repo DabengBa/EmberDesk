@@ -2,7 +2,7 @@ import { DOMPurify } from '../../shared-libs.ts';
 import { t } from '../../i18n/runtime.ts';
 import { renderTemplateAsync } from '../../templates.ts';
 import { getChatMessageUiPorts } from './ui-ports.ts';
-import { runCharacterNavigation } from '../../characters/character-lifecycle-workspace.js';
+import { runCharacterNavigation } from '../../characters/character-lifecycle-workspace.ts';
 import { characters, this_chid } from '../../characters/workspace-characters.ts';
 import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from '../style-tags.ts';
 

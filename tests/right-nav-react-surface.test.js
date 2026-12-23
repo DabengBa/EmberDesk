@@ -13,7 +13,7 @@ function readRepoFile(relativePath) {
 describe('right navigation panel React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/right-nav/RightNavPanel.tsx');
-    const script = readRepoFile('app/lib/characters/library-runtime.js');
+    const script = readRepoFile('app/lib/characters/library-runtime.ts');
     const rossMods = readRepoFile('app/lib/dom/RossAscends-mods.ts');
     const bulkOverlay = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
 
@@ -74,7 +74,7 @@ describe('right navigation panel React surface', () => {
             expect(domHandlers).not.toContain(`getElementById('${id}')?.addEventListener`);
         }
         expect(toolbar).toContain('onClick={bridge.onCreateCharacter}');
-        expect(readRepoFile('app/lib/characters/library-toolbar-state.js')).toContain('onCreateCharacter: () => ports.runCharacterNavigation(\'create\')');
+        expect(readRepoFile('app/lib/characters/library-toolbar-state.ts')).toContain('onCreateCharacter: () => ports.runCharacterNavigation(\'create\')');
         expect(entry).toContain('onNavigate: runCharacterNavigation');
     });
 

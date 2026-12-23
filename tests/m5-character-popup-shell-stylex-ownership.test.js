@@ -20,7 +20,7 @@ describe('M5 character popup shell StyleX ownership', () => {
 
     test('migrated shell preserves legacy appearance, computed variables, viewport fallbacks and display contract', () => {
         const base = read('app/styles/workspace-effects.css');
-        const script = read('app/lib/characters/export-popup-adapter.js');
+        const script = read('app/lib/characters/export-popup-adapter.ts');
         const popup = read('app/components/character-popup/CharacterPopup.tsx');
 
         expect(base).toContain('body:has(#character_popup.open)');

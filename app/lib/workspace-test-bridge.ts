@@ -54,7 +54,7 @@ async function loadFoundationModule(): Promise<Record<string, unknown>> {
 type ContextModules = {
     foundation: Record<string, unknown>;
     chatMod: typeof import('./chat/index.ts');
-    charLifecycle: typeof import('./characters/character-lifecycle-service.js');
+    charLifecycle: typeof import('./characters/character-lifecycle-service.ts');
     charsMod: typeof import('./characters/workspace-characters');
     settingsMod: typeof import('./settings/workspace-settings');
     chatState: typeof import('../stores/chat-store');
@@ -70,7 +70,7 @@ function loadContextModules(): Promise<ContextModules> {
     cachedContextModules ??= Promise.all([
         loadFoundationModule(),
         import('./chat/index.ts'),
-        import('./characters/character-lifecycle-service.js'),
+        import('./characters/character-lifecycle-service.ts'),
         import('./characters/workspace-characters'),
         import('./settings/workspace-settings'),
         import('../stores/chat-store'),
@@ -306,7 +306,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'popup-panels': () => import('./workspace/popup-panels') as Promise<Record<string, unknown>>,
     'settings': () => import('./settings/workspace-settings') as Promise<Record<string, unknown>>,
     'characters': () => import('./characters/workspace-characters') as Promise<Record<string, unknown>>,
-    'character-lifecycle': () => import('./characters/character-lifecycle-service.js') as Promise<Record<string, unknown>>,
+    'character-lifecycle': () => import('./characters/character-lifecycle-service.ts') as Promise<Record<string, unknown>>,
     'chat': () => import('./chat/index.ts') as Promise<Record<string, unknown>>,
     'chat-ops': () => import('./chat/chat-ops-service.ts') as Promise<Record<string, unknown>>,
     'chat-render-model': () => import('./chat/chat-render-model.ts') as Promise<Record<string, unknown>>,
@@ -315,8 +315,8 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'generation-service': () => import('./generation/service') as Promise<Record<string, unknown>>,
     'generation-attempt': () => import('./generation/attempt-executor') as Promise<Record<string, unknown>>,
     'settings-runtime': () => import('./settings/runtime.ts') as Promise<Record<string, unknown>>,
-    'character-library-runtime': () => import('./characters/library-runtime.js') as Promise<Record<string, unknown>>,
-    'character-lifecycle-ports': () => import('./characters/lifecycle-ports.js') as Promise<Record<string, unknown>>,
+    'character-library-runtime': () => import('./characters/library-runtime.ts') as Promise<Record<string, unknown>>,
+    'character-lifecycle-ports': () => import('./characters/lifecycle-ports.ts') as Promise<Record<string, unknown>>,
     'chat-session-runtime': () => import('./chat/session-runtime.ts') as Promise<Record<string, unknown>>,
     'chat-history-runtime': () => import('./chat/history-runtime.ts') as Promise<Record<string, unknown>>,
     'main-chat-runtime': () => import('../components/main-chat/main-chat-runtime.ts') as Promise<Record<string, unknown>>,

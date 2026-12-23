@@ -1,6 +1,6 @@
 import { download, debounce, parseJsonFile, getFileBuffer, getCharaFilename, getSanitizedFilename, equalsIgnoreCaseAndAccents, normalizeArray, addLongPressEvent, escapeHtml } from '../utils/index.ts';
 import { extractDataFromPng, checkOverwriteExistingData, callGenericPopup, Popup, POPUP_TYPE, showLocalDialog, beginLocalDialogOperation, DragAndDropHandler, createWorkspacePanelCommandPort } from './ui-ports.js';
-import { FILTER_TYPES, FilterHelper } from '../characters/filters.js';
+import { FILTER_TYPES, FilterHelper } from '../characters/filters.ts';
 import { debounce_timeout } from '../constants.ts';
 
 import { renderTemplateFragment } from '../templates.ts';
@@ -35,7 +35,7 @@ import { createWorldInfoWorkbenchFacade } from './world-info-workbench-facade.js
 import { createWorldInfoSelectorRuntime } from './world-info-selector-runtime.js';
 import { shouldRemountWorldInfoCommand } from './world-info-react-commands.js';
 import { publishWorldInfoPanelProps } from './panel-store.ts';
-import { createWorldInfoOwner } from '../characters/world-info-owner.js';
+import { createWorldInfoOwner } from '../characters/world-info-owner.ts';
 import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '../workspace-drawer-domain.ts';
 
 import { METADATA_KEY, MAX_SCAN_DEPTH, world_info, selected_world_info, world_names, world_info_depth, setWorldInfoSetting, setSelectedWorldInfo, applyWorldInfoSettings, updateWorldInfoRuntimeSettings } from './world-info-state.js';

@@ -3,7 +3,7 @@ import { expect, vi, test } from 'vitest';
 vi.doMock('../app/lib/tags/core.ts', () => ({ tag_map: {} }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ includesIgnoreCaseAndAccents: vi.fn() }));
 
-const filters = await import('../app/lib/characters/filters.js');
+const filters = await import('../app/lib/characters/filters.ts');
 
 test('the domain owner exposes one live filter with the injected refresh callback', () => {
     const refresh = vi.fn();

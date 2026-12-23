@@ -12,7 +12,7 @@ import {
     getCharacterListPaginationRangeLabel,
     shouldSuppressCharacterDeleteListReprintState,
     syncCharacterListRowIdentity,
-} from '../app/lib/characters/list-render-state.js';
+} from '../app/lib/characters/list-render-state.ts';
 
 function createFakeRow(id, avatar) {
     const attributes = new Map([

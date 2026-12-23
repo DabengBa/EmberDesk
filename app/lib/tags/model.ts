@@ -1,6 +1,6 @@
 import toastr from '../notifications.ts';
 import { escapeHtml } from '../utils/index.ts';
-import { FILTER_TYPES } from '../characters/filters.js';
+import { FILTER_TYPES } from '../characters/filters.ts';
 import { requireCharacterTagsShellContext } from './shell-context.ts';
 import { tag_map, TAG_FOLDER_DEFAULT_TYPE, characterTagsService, compareTagsForSort, type Tag } from './core.ts';
 import { resolveTagListElements, printTagList } from './render.ts';

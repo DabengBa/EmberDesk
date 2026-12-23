@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.js';
+import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.ts';
 import { createExportPopupController } from '../app/lib/history-panel-service.ts';
 
 test('compiled character adapter preserves lazy positioning, focus, and export targets', () => {

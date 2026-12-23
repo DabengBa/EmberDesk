@@ -5,7 +5,7 @@ import { createWorkspaceConnectivityController } from '../app/lib/realtime/works
 
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
-vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.ts', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/chat/messages/message-service.ts', () => ({
     ensureMessageMediaIsArray(message) {
         if (message && typeof message === 'object') {

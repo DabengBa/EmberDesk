@@ -68,7 +68,7 @@ test('the three popup surfaces are published declaratively, not mounted imperati
     const panels = read('app/workspace-panels.tsx');
     const tags = read('app/lib/tags/index.ts') + read('app/lib/tags/popup.ts');
     const bulk = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts') + read('app/lib/characters/bulk-edit/tag-popup.ts');
-    const lifecycle = read('app/lib/characters/character-lifecycle-service.js') + read('app/lib/characters/character-lifecycle-world-popup.js');
+    const lifecycle = read('app/lib/characters/character-lifecycle-service.ts') + read('app/lib/characters/character-lifecycle-world-popup.ts');
     const host = read('app/components/workspace/WorkspaceDeclarativePopupPanels.tsx');
 
     expect(panels).not.toContain('export function mountTagManagement(');

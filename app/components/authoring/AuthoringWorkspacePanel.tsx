@@ -6,7 +6,7 @@ import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { AuthoringCommands } from '../../lib/workspace/commands';
-import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../lib/characters/authoring-model.js';
+import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../lib/characters/authoring-model.ts';
 import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';

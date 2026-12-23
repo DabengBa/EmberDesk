@@ -24,7 +24,7 @@ const favsToHotswap = vi.fn();
 vi.doMock('../app/lib/events.ts', () => ({
     eventSource: { on: vi.fn(), emit: vi.fn(() => Promise.resolve()) }, event_types: {},
 }));
-vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.ts', () => ({ acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../app/lib/dom/action-loader.ts', () => ({
     loader: { show: vi.fn(() => ({ hide: hideLoader })), ToastMode: { STATIC: 'static' } },
