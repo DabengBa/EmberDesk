@@ -2,7 +2,7 @@ import { CHAT_TRUNCATION, debounce_timeout } from '../constants.ts';
 import { formatLocaleDateTime } from '../i18n/ui-locale.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, getChatMessageCommands, deleteMainChatMessageListScrollSnapshot, getCurrentChatId, getMainChatReactVisibleWindow, hasMainChatMessageListScrollRestore, humanizedDateTime, mountReactMainChatMessageListPanel, saveTokenCache, sortMoments, timestampToMoment, unshallowCharacter, waitUntilCondition } from './chat-ops-shell.js';
 import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
-import { scrollChatToBottom } from './messages/message-service.js';
+import { scrollChatToBottom } from './messages/message-service.ts';
 import { beginWorkspaceSessionScope } from '../workspace-session-scope.ts';
 import { renameChat as renameChatOperation } from './chat-operations.js';
 import { chatVersions, pendingDeleteSaves, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.js';

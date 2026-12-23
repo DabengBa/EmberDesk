@@ -1,6 +1,6 @@
 import { createChatMessageCommands } from './chat-message-commands.ts';
 import type { MainChatCommands } from '../../lib/workspace/commands.ts';
-import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-message-row-commands.js';
+import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-message-row-commands.ts';
 import { uuidv4 } from '../../lib/utils/index.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.ts';
 import { t } from '../../lib/i18n/runtime.ts';

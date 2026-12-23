@@ -1,12 +1,12 @@
 import toastr from '../../notifications.ts';
-import { buildChatMessageRichBodyRender } from './chat-message-render-service.js';
-import { getChatMessageUiPorts } from './ui-ports.js';
-import { highlightCodeBlock } from './highlight-code-block.js';
+import { buildChatMessageRichBodyRender } from './chat-message-render-service.ts';
+import { getChatMessageUiPorts } from './ui-ports.ts';
+import { highlightCodeBlock } from './highlight-code-block.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 function shell() {
     return requireMessageShellContext();
 }
-const state = new Proxy({}, {
+const state: Record<string, any> = new Proxy({} as Record<string, any>, {
     get: (_, key) => shell().state[key],
     set: (_, key, value) => {
         shell().state[key] = value;
@@ -16,14 +16,14 @@ const state = new Proxy({}, {
     ownKeys: () => Reflect.ownKeys(shell().state),
     getOwnPropertyDescriptor: (_, key) => Object.getOwnPropertyDescriptor(shell().state, key),
 });
-const copyText = (...args) => shell().copyText(...args);
-const mountReactMainChatMessageListPanel = (...args) => shell().mountReactMainChatMessageListPanel(...args);
-const scheduleMainChatMessageListPanelRefresh = (...args) => shell().scheduleMainChatMessageListPanelRefresh(...args);
-const t = (...args) => shell().t(...args);
-import { ensureMessageMediaIsArray, getMediaDisplay, getMediaIndex, appendMediaToMessage } from './message-service-media.js';
-import { messageFormatting } from './message-service-formatting.js';
-import { cleanUpMessage, processImageAttachment, replaceGenerationRecoveryMessage, saveReply } from './message-service-reply.js';
-import { formatGenerationTimer, scrollChatToBottom, scrollOnMediaLoad, getCharacterAvatar, formatCharacterAvatar } from './message-service-scroll.js';
+const copyText = (...args: any[]) => shell().copyText(...args);
+const mountReactMainChatMessageListPanel = (...args: any[]) => shell().mountReactMainChatMessageListPanel(...args);
+const scheduleMainChatMessageListPanelRefresh = (...args: any[]) => shell().scheduleMainChatMessageListPanelRefresh(...args);
+const t = (...args: any[]) => shell().t(...args);
+import { ensureMessageMediaIsArray, getMediaDisplay, getMediaIndex, appendMediaToMessage } from './message-service-media.ts';
+import { messageFormatting } from './message-service-formatting.ts';
+import { cleanUpMessage, processImageAttachment, replaceGenerationRecoveryMessage, saveReply } from './message-service-reply.ts';
+import { formatGenerationTimer, scrollChatToBottom, scrollOnMediaLoad, getCharacterAvatar, formatCharacterAvatar } from './message-service-scroll.ts';
 export { ensureMessageMediaIsArray, getMediaDisplay, getMediaIndex, appendMediaToMessage, messageFormatting, cleanUpMessage, processImageAttachment, replaceGenerationRecoveryMessage, saveReply, formatGenerationTimer, scrollChatToBottom, scrollOnMediaLoad, getCharacterAvatar, formatCharacterAvatar };
 /**
  * Re-renders a message block with updated content.
@@ -32,15 +32,19 @@ export { ensureMessageMediaIsArray, getMediaDisplay, getMediaIndex, appendMediaT
  * @param {object} [options={}] Optional arguments
  * @param {boolean} [options.rerenderMessage=true] Retained for compatibility; React renders from the model.
  */
-export function updateMessageBlock(messageId, message, _options = {}) {
+export function updateMessageBlock(
+    messageId: number,
+    message?: Record<string, any> | null,
+    _options: { rerenderMessage?: boolean } = {},
+): void {
     if (message && state.chat[messageId] !== message) {
         state.chat[messageId] = message;
     }
     void mountReactMainChatMessageListPanel();
 }
-export function addCopyToCodeBlocks(messageElement) {
+export function addCopyToCodeBlocks(messageElement: ParentNode | null | undefined): void {
     const skipFrontend = state.power_user?.frontend_frames?.skip_highlight !== false;
-    const codeBlocks = messageElement?.querySelectorAll('pre code') ?? [];
+    const codeBlocks = messageElement?.querySelectorAll<HTMLElement>('pre code') ?? [];
     for (const codeElement of codeBlocks) {
         if (skipFrontend && getChatMessageUiPorts().isFrontendContent(codeElement.closest('pre')?.textContent)) {
             continue;
@@ -68,7 +72,10 @@ export function addCopyToCodeBlocks(messageElement) {
  * @param {number} [options.messageId] Message ID
  * @returns {string} Formatted message HTML
  */
-export function getMessageTextHTML(message, { messageId = state.chat.indexOf(message) }) {
+export function getMessageTextHTML(
+    message: Record<string, any>,
+    { messageId = state.chat.indexOf(message) }: { messageId?: number } = {},
+): string {
     return buildChatMessageRichBody(message, { messageId }).messageHtml;
 }
 /**
@@ -79,7 +86,10 @@ export function getMessageTextHTML(message, { messageId = state.chat.indexOf(mes
  * @param {number} [options.messageId]
  * @returns {ReturnType<typeof buildChatMessageRichBodyRender>}
  */
-function buildChatMessageRichBody(message, { messageId = state.chat.indexOf(message) } = {}) {
+function buildChatMessageRichBody(
+    message: Record<string, any>,
+    { messageId = state.chat.indexOf(message) }: { messageId?: number } = {},
+) {
     return buildChatMessageRichBodyRender(message, {
         messageId,
         formatMessage: messageFormatting,
@@ -97,14 +107,27 @@ function buildChatMessageRichBody(message, { messageId = state.chat.indexOf(mess
  * @param {number} [options.forceId=null] Force the message ID
  * @returns {HTMLElement|undefined} The message element, or undefined when React owns rendering
  */
-export function addOneMessage(_mes, { insertAfter = null, scroll = true, insertBefore = null, forceId: _forceId = null } = {}) {
+export interface AddOneMessageOptions {
+    insertAfter?: number | null;
+    scroll?: boolean;
+    insertBefore?: number | null;
+    forceId?: number | null;
+}
+
+export function addOneMessage(
+    _mes?: Record<string, any>,
+    { insertAfter = null, scroll = true, insertBefore = null, forceId: _forceId = null }: AddOneMessageOptions = {},
+): void {
     void mountReactMainChatMessageListPanel();
     if (!insertAfter && !insertBefore && scroll) {
         scrollChatToBottom({ waitForFrame: true });
     }
 }
 /** Compatibility adapter: React owns the message row. */
-export function updateMessageElement(_mes, { messageElement } = {}) {
+export function updateMessageElement(
+    _mes?: Record<string, any>,
+    { messageElement }: { messageElement?: HTMLElement | null } = {},
+): HTMLElement | null | undefined {
     scheduleMainChatMessageListPanelRefresh();
     return messageElement;
 }

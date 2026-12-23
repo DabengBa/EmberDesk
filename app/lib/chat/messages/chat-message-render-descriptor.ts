@@ -8,7 +8,7 @@ export const MAIN_CHAT_RICH_BODY_RENDERER_REASONS = Object.freeze({
 
 /**
  * Builds pure render decisions for a stored, finalized chat message row.
- * Rich-body HTML is owned by chat-message-render-service.js (no DOM insertion).
+ * Rich-body HTML is owned by chat-message-render-service.ts (no DOM insertion).
  * Avatar resolution and row DOM application remain with callers (script.js / React).
  *
  * @param {object} message Chat message object
@@ -17,7 +17,43 @@ export const MAIN_CHAT_RICH_BODY_RENDERER_REASONS = Object.freeze({
  * @param {string} [options.timestamp=''] Already formatted timestamp text
  * @returns {object} Descriptor for stable row identity and known message flags
  */
-export function buildChatMessageRenderDescriptor(message, { messageId, timestamp = '' } = {}) {
+export interface ChatMessageRenderDescriptorOptions {
+    messageId?: number;
+    timestamp?: string;
+}
+
+export interface ChatMessageRowPopulationOptions {
+    avatarImg?: string;
+    messageTitle?: string;
+    timestampTitle?: string;
+    timerValue?: string;
+    timerTitle?: string;
+}
+
+export interface ChatMessageRendererContractOptions {
+    rowState?: 'finalized' | 'editing' | 'streaming' | 'unsafe';
+    hasMesText?: boolean;
+    hasProtectedReasoning?: boolean;
+}
+
+export interface MainChatRowLifecycleContractOptions {
+    hasEditingRows?: boolean;
+    hasStreamingRows?: boolean;
+    hasUnsafeRows?: boolean;
+}
+
+export interface MainChatWindowingContractOptions {
+    renderedMessageIds?: Array<string | number>;
+    totalMessageCount?: number;
+    showMoreVisible?: boolean;
+    anchorMessageId?: string | number | null;
+    scrollTop?: number;
+}
+
+export function buildChatMessageRenderDescriptor(
+    message: Record<string, any> | null | undefined,
+    { messageId, timestamp = '' }: ChatMessageRenderDescriptorOptions = {},
+) {
     const extra = message?.extra ?? {};
     const isUser = Boolean(message?.is_user);
     const isSystem = Boolean(message?.is_system);
@@ -83,13 +119,16 @@ export function buildChatMessageRenderDescriptor(message, { messageId, timestamp
  * @param {string} [options.timerTitle=''] Generation timer title
  * @returns {object} Stable row metadata population decisions
  */
-export function buildChatMessageRowPopulation(descriptor, {
-    avatarImg,
-    messageTitle = '',
-    timestampTitle = '',
-    timerValue = '',
-    timerTitle = '',
-} = {}) {
+export function buildChatMessageRowPopulation(
+    descriptor: ReturnType<typeof buildChatMessageRenderDescriptor>,
+    {
+        avatarImg,
+        messageTitle = '',
+        timestampTitle = '',
+        timerValue = '',
+        timerTitle = '',
+    }: ChatMessageRowPopulationOptions = {},
+) {
     return {
         attributes: descriptor.attributes,
         avatarSrc: avatarImg,
@@ -120,7 +159,7 @@ export function classifyChatMessageRendererContract({
     rowState = 'finalized',
     hasMesText = false,
     hasProtectedReasoning = false,
-} = {}) {
+}: ChatMessageRendererContractOptions = {}) {
     if (!hasMesText) {
         return createRendererContract('unsupported-with-reason', MAIN_CHAT_RICH_BODY_RENDERER_REASONS.MISSING_MES_TEXT);
     }
@@ -184,7 +223,7 @@ export function buildMainChatRowLifecycleContract({
     hasEditingRows = false,
     hasStreamingRows = false,
     hasUnsafeRows = false,
-} = {}) {
+}: MainChatRowLifecycleContractOptions = {}) {
     return {
         lifecycleOwner: 'react-message-list-controller',
         phase7Candidate: 'react-row-lifecycle-owner',
@@ -216,7 +255,7 @@ export function buildMainChatWindowingContract({
     showMoreVisible = false,
     anchorMessageId = null,
     scrollTop = 0,
-} = {}) {
+}: MainChatWindowingContractOptions = {}) {
     const normalizedRenderedIds = Array.isArray(renderedMessageIds)
         ? renderedMessageIds.map(id => String(id))
         : [];
@@ -241,7 +280,7 @@ export function buildMainChatWindowingContract({
     };
 }
 
-function createRendererContract(phase7Candidate, reason) {
+function createRendererContract(phase7Candidate: string, reason: string) {
     return {
         // Structurally unsupported rows stay unowned rather than restoring a
         // product dual-path legacy renderer. React remains the sole list owner.
@@ -252,7 +291,7 @@ function createRendererContract(phase7Candidate, reason) {
     };
 }
 
-function getMessageRole({ isUser, isSystem }) {
+function getMessageRole({ isUser, isSystem }: { isUser: boolean; isSystem: boolean }): 'user' | 'system' | 'character' {
     if (isUser) {
         return 'user';
     }
@@ -264,7 +303,7 @@ function getMessageRole({ isUser, isSystem }) {
     return 'character';
 }
 
-function isStrictlyOrderedIds(ids) {
+function isStrictlyOrderedIds(ids: string[]): boolean {
     let previous = -1;
     for (const id of ids) {
         const next = Number(id);
@@ -276,7 +315,7 @@ function isStrictlyOrderedIds(ids) {
     return true;
 }
 
-function getMessageState(flags) {
+function getMessageState(flags: { isError: boolean; isStopped: boolean; isEdited: boolean }): 'error' | 'stopped' | 'edited' | 'complete' {
     if (flags.isError) {
         return 'error';
     }
@@ -292,7 +331,7 @@ function getMessageState(flags) {
     return 'complete';
 }
 
-function hasMeaningfulValue(value) {
+function hasMeaningfulValue(value: unknown): boolean {
     if (Array.isArray(value)) {
         return value.length > 0;
     }

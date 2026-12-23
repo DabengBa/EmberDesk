@@ -81,7 +81,7 @@ describe('TanStack Hotkeys adoption', () => {
         const templatesSource = readFileSync(new URL('../app/lib/templates.ts', import.meta.url), 'utf8');
         expect(templatesSource).toContain('data-open-hotkeys-dialog');
 
-        const systemMessagesSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
+        const systemMessagesSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.ts', import.meta.url), 'utf8');
         expect(systemMessagesSource).toContain(OPEN_HOTKEYS_CHEATSHEET_EVENT);
 
         const rootSource = readFileSync(new URL('../app/components/hotkeys/AppHotkeysRoot.tsx', import.meta.url), 'utf8');

@@ -1,12 +1,12 @@
 import { DOMPurify } from '../../shared-libs.ts';
 import { t } from '../../i18n/runtime.ts';
 import { renderTemplateAsync } from '../../templates.ts';
-import { getChatMessageUiPorts } from './ui-ports.js';
+import { getChatMessageUiPorts } from './ui-ports.ts';
 import { runCharacterNavigation } from '../../characters/character-lifecycle-workspace.js';
 import { characters, this_chid } from '../../characters/workspace-characters.ts';
 import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from '../style-tags.ts';
 
-export async function openGlobalStylesPreferenceDialog() {
+export async function openGlobalStylesPreferenceDialog(): Promise<void> {
     const entityId = getCurrentEntityId();
     const preference = new StylesPreference(entityId);
     const currentValue = preference.get();
@@ -14,14 +14,14 @@ export async function openGlobalStylesPreferenceDialog() {
     container.innerHTML = DOMPurify.sanitize((await renderTemplateAsync('globalStylesPreference')) ?? '');
     const template = container.firstElementChild ?? container;
     for (const radio of template.querySelectorAll('input[name="global_styles_preference"]')) {
-        radio.addEventListener('change', function () {
+        radio.addEventListener('change', function (this: HTMLInputElement) {
             const allowed = this.id === 'global_styles_allowed';
             preference.set(allowed);
             runCharacterNavigation('current');
             setGlobalStylesButtonClass(allowed);
         });
     }
-    const currentPreferenceRadio = template.querySelector(currentValue ? '#global_styles_allowed' : '#global_styles_forbidden');
+    const currentPreferenceRadio = template.querySelector<HTMLInputElement>(currentValue ? '#global_styles_allowed' : '#global_styles_forbidden');
     if (currentPreferenceRadio) currentPreferenceRadio.checked = true;
     await getChatMessageUiPorts().callGenericPopup(template, getChatMessageUiPorts().POPUP_TYPE.TEXT, '', { wide: false, large: false, okButton: t`Done` });
     const newValue = preference.get();
@@ -31,10 +31,12 @@ export async function openGlobalStylesPreferenceDialog() {
     }
 }
 
-export async function checkForCreatorNotesStyles() {
+export async function checkForCreatorNotesStyles(): Promise<void> {
     if (this_chid === undefined) return;
-    const notes = characters[this_chid].data?.creator_notes || characters[this_chid].creatorcomment;
-    const avatarId = characters[this_chid].avatar;
+    const character = (characters as Record<string | number, any>)[this_chid];
+    if (!character) return;
+    const notes = character.data?.creator_notes || character.creatorcomment;
+    const avatarId = character.avatar;
     const styleContents = getStyleContentsFromMarkdown(notes);
     if (!styleContents) {
         setGlobalStylesButtonClass(null);
@@ -68,7 +70,7 @@ export async function checkForCreatorNotesStyles() {
     setGlobalStylesButtonClass(preference.get());
 }
 
-function setGlobalStylesButtonClass(state) {
+function setGlobalStylesButtonClass(state: boolean | null): void {
     const button = document.getElementById('creators_note_styles_button');
     button?.classList.toggle('empty', state === null);
     button?.classList.toggle('allowed', state === true);

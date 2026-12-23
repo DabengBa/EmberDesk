@@ -7,8 +7,8 @@ const emit = vi.fn(async () => {});
 const notificationInfo = vi.fn();
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: notificationInfo } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
-vi.doMock('../app/lib/chat/messages/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
-vi.doMock('../app/lib/chat/messages/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
+vi.doMock('../app/lib/chat/messages/chat-message-render-descriptor.ts', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
+vi.doMock('../app/lib/chat/messages/chat-message-render-service.ts', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
 vi.doMock('../app/lib/chat/external-media-policy.ts', () => ({ isCharacterExternalMediaAllowed: vi.fn() }));
 vi.doMock('../app/lib/chat/message-css-policy.ts', () => ({ filterMessageInlineStyles: vi.fn() }));
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
@@ -17,7 +17,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
-const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../app/lib/chat/messages/message-service.js');
+const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../app/lib/chat/messages/message-service.ts');
 const { createUserMessageService } = await import('../app/lib/chat/user-message-service.js');
 const { registerGenerationShellContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
 const { GenerationStreamSession, getCurrentGenerationContextIdentity, updateEditArrowClasses } = await import('../app/lib/generation/service.ts');
@@ -304,7 +304,7 @@ test('real stream session passes live ownership to real saveReply', async () => 
 });
 
 test('recovery replacement does not mutate the prior message when image conversion loses ownership', async () => {
-    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.js');
+    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.ts');
     const original = { mes: 'original', extra: { media: ['existing'] } };
     state.chat.push(original);
     let release;
@@ -321,7 +321,7 @@ test('recovery replacement does not mutate the prior message when image conversi
 });
 
 test('recovery replacement stops after received event if ownership is lost', async () => {
-    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.js');
+    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.ts');
     state.chat.push({ mes: 'original', extra: {} });
     let release;
     emit.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
@@ -335,7 +335,7 @@ test('recovery replacement stops after received event if ownership is lost', asy
 });
 
 test('owned recovery replacement updates the existing message and emits in order', async () => {
-    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.js');
+    const { replaceGenerationRecoveryMessage } = await import('../app/lib/chat/messages/message-service.ts');
     const message = { mes: 'original', extra: {} };
     state.chat.push(message);
     const render = vi.fn();

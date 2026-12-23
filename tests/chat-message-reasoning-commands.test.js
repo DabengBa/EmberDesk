@@ -164,7 +164,7 @@ describe('reasoning row event ownership', () => {
         const f = fixture();
         const tag = (strings, ...values) => strings.reduce((s, part, i) => s + part + (values[i] ?? ''), '');
         const mock = (path, factory) => vi.doMock(path, factory);
-        mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: vi.fn() }));
+        mock('../app/lib/chat/messages/message-service.ts', () => ({ messageFormatting: vi.fn(), updateMessageBlock: vi.fn() }));
         mock('../app/lib/chat/message-shell-context.ts', () => ({ requireMessageShellContext: () => ({ state: { get chat() { return f.chat; }, get main_api() { return ''; } }, saveChatDebounced: vi.fn(), substituteParams: x => x, getChatMessageCommands: () => f.commands }) }));
         mock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn() }, event_types: {} }));
         mock('../app/lib/regex/engine.ts', () => ({ getRegexedString: x => x, regex_placement: {} }));

@@ -4,7 +4,7 @@ import { createDateWrapper } from '../../utils/time.ts';
 function shell() {
     return requireMessageShellContext();
 }
-const state = new Proxy({}, {
+const state: Record<string, any> = new Proxy({} as Record<string, any>, {
     get: (_, key) => shell().state[key],
     set: (_, key, value) => {
         shell().state[key] = value;
@@ -16,10 +16,8 @@ const state = new Proxy({}, {
 });
 /**
  * Returns the URL of the avatar for the given character Id.
- * @param {number|string} characterId Character Id
- * @returns {string} Avatar URL
  */
-export function getCharacterAvatar(characterId) {
+export function getCharacterAvatar(characterId: number | string): string {
     const character = state.characters[characterId];
     const avatarImg = character?.avatar;
     if (!avatarImg || avatarImg === 'none') {
@@ -27,23 +25,19 @@ export function getCharacterAvatar(characterId) {
     }
     return formatCharacterAvatar(avatarImg);
 }
-export function formatCharacterAvatar(characterAvatar) {
+export function formatCharacterAvatar(characterAvatar: string): string {
     return `characters/${characterAvatar}`;
 }
 /**
  * Formats the title for the generation timer.
- * @param {MessageTimestamp} gen_started Date when generation was started
- * @param {MessageTimestamp} gen_finished Date when generation was finished
- * @param {number} tokenCount Number of tokens generated (0 if not available)
- * @param {number?} [reasoningDuration=null] Reasoning duration (null if no reasoning was done)
- * @param {number?} [timeToFirstToken=null] Time to first token
- * @returns {Object} Object containing the formatted timer value and title
- * @example
- * const { timerValue, timerTitle } = formatGenerationTimer(gen_started, gen_finished, tokenCount);
- * console.log(timerValue); // 1.2s
- * console.log(timerTitle); // Generation queued: 12:34:56 7 Jan 2021\nReply received: 12:34:57 7 Jan 2021\nTime to generate: 1.2 seconds\nToken rate: 5 t/s
  */
-export function formatGenerationTimer(gen_started, gen_finished, tokenCount, reasoningDuration = null, timeToFirstToken = null) {
+export function formatGenerationTimer(
+    gen_started: string | number | Date | null | undefined,
+    gen_finished: string | number | Date | null | undefined,
+    tokenCount: number,
+    reasoningDuration: number | null = null,
+    timeToFirstToken: number | null = null,
+): { timerValue?: string; timerTitle?: string } {
     if (!gen_started || !gen_finished) {
         return {};
     }
@@ -57,7 +51,7 @@ export function formatGenerationTimer(gen_started, gen_finished, tokenCount, rea
         `Reply received: ${finish.format(dateFormat)}`,
         `Time to generate: ${seconds} seconds`,
         timeToFirstToken ? `Time to first token: ${timeToFirstToken / 1000} seconds` : '',
-        reasoningDuration > 0 ? `Time to think: ${reasoningDuration / 1000} seconds` : '',
+        (reasoningDuration ?? 0) > 0 ? `Time to think: ${(reasoningDuration ?? 0) / 1000} seconds` : '',
         tokenCount > 0 ? `Token rate: ${Number(tokenCount / seconds).toFixed(3)} t/s` : '',
     ].filter(x => x).join('\n').trim();
     if (isNaN(seconds) || seconds < 0) {
@@ -67,10 +61,8 @@ export function formatGenerationTimer(gen_started, gen_finished, tokenCount, rea
 }
 /**
  * Scrolls the chat to the bottom if configured to do so.
- * @param {object} [options] Options
- * @param {boolean} [options.waitForFrame] If true, waits for the animation frame before scrolling
  */
-export function scrollChatToBottom({ waitForFrame } = {}) {
+export function scrollChatToBottom({ waitForFrame }: { waitForFrame?: boolean } = {}): void {
     const doScroll = () => {
         const element = state.chatElement;
         if (element) {
@@ -91,9 +83,9 @@ export function scrollChatToBottom({ waitForFrame } = {}) {
     // https://gist.github.com/paulirish/5d52fb081b3570c81e3a#file-what-forces-layout-md
     requestId = requestAnimationFrame(() => doScroll());
 }
-let requestId = null;
+let requestId: number | null = null;
 const mainChatMessageRenderGeneration = 0;
-export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGeneration) {
+export function scrollOnMediaLoad(renderGeneration: number = mainChatMessageRenderGeneration): void {
     if (renderGeneration !== mainChatMessageRenderGeneration) {
         return;
     }
@@ -109,16 +101,16 @@ export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGenera
             if (currentElement.complete) {
                 incrementAndCheck();
             } else {
-                currentElement.addEventListener('load', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
+                currentElement.addEventListener('load', incrementAndCheck, { once: true });
+                currentElement.addEventListener('error', incrementAndCheck, { once: true });
             }
         }
         if (currentElement instanceof HTMLMediaElement) {
             if (currentElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
                 incrementAndCheck();
             } else {
-                currentElement.addEventListener('loadeddata', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
+                currentElement.addEventListener('loadeddata', incrementAndCheck, { once: true });
+                currentElement.addEventListener('error', incrementAndCheck, { once: true });
             }
         }
     }

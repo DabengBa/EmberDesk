@@ -1,4 +1,4 @@
-import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { Popup } from '../../dialogs/popup.ts';
 import { loader } from '../../dom/action-loader.ts';
 import toastr from '../../notifications.ts';
@@ -89,7 +89,7 @@ export function createChatHistoryCommands({
                     file.className = 'chat-file-name';
                     file.textContent = deleteFileName;
                     content.append(title, file);
-                    const uiPorts: any = getChatMessageUiPorts();
+                    const uiPorts = getChatMessageUiPorts();
                     const result = await uiPorts.callGenericPopup(
                         content,
                         uiPorts.POPUP_TYPE.CONFIRM,
@@ -149,32 +149,32 @@ export function createChatHistoryCommands({
         errorText.className = 'chat-rename-error';
         errorText.hidden = true;
         popupText.append(errorText);
-        let currentPopup: any;
+        let currentPopup: Popup | undefined;
         const rename = createHistoryRenameCommand(oldFileName, {
             isCurrent,
             invalid: () => {
                 errorText.textContent = t`Enter a chat name.`;
                 errorText.hidden = false;
-                currentPopup.mainInput.setAttribute('aria-invalid', 'true');
-                currentPopup.mainInput.focus();
+                currentPopup?.mainInput?.setAttribute('aria-invalid', 'true');
+                currentPopup?.mainInput?.focus();
             },
             busy: (value: boolean) => {
-                if (value) currentPopup.dlg.setAttribute('aria-busy', 'true');
-                else currentPopup.dlg.removeAttribute('aria-busy');
-                currentPopup.mainInput.disabled = value;
-                currentPopup.buttonControls.querySelectorAll('button').forEach((button: HTMLButtonElement) => { button.disabled = value; });
-                if (!value) currentPopup.mainInput.focus();
+                if (value) currentPopup?.dlg?.setAttribute('aria-busy', 'true');
+                else currentPopup?.dlg?.removeAttribute('aria-busy');
+                if (currentPopup?.mainInput) currentPopup.mainInput.disabled = value;
+                currentPopup?.buttonControls?.querySelectorAll('button').forEach((button: HTMLButtonElement) => { button.disabled = value; });
+                if (!value) currentPopup?.mainInput?.focus();
             },
             rename: async (name: string) => { renamed = await renameChat(oldFileName, name); return renamed; },
             failed: () => { errorText.textContent = t`Chat was not renamed. Check the name and connection, then try again.`; errorText.hidden = false; },
         });
-        const uiPorts: any = getChatMessageUiPorts();
+        const uiPorts = getChatMessageUiPorts();
         const result = await uiPorts.callGenericPopup(popupText, uiPorts.POPUP_TYPE.INPUT, oldFileName, {
             okButton: t`Rename chat`,
             cancelButton: t`Cancel`,
-            onClosing: async (popup: any) => {
+            onClosing: async (popup: Popup) => {
                 currentPopup = popup;
-                return rename(popup.result === uiPorts.POPUP_RESULT.AFFIRMATIVE, popup.mainInput.value);
+                return rename(popup.result === uiPorts.POPUP_RESULT.AFFIRMATIVE, popup.mainInput?.value ?? '');
             },
         });
         const current = getTarget();
@@ -237,14 +237,14 @@ export function createChatHistoryCommands({
                 openHistory();
             },
             confirmNew: async () => {
-                const uiPorts: any = getChatMessageUiPorts();
+                const uiPorts = getChatMessageUiPorts();
                 const isCurrent = captureCurrentTarget();
                 let deleteCurrentChat = false;
                 const result = await Popup.show.confirm(t`Start new chat?`, await renderTemplateAsync('newChatConfirm'), {
                     okButton: t`Start new chat`,
                     cancelButton: t`Cancel`,
                     customButtons: [{ text: t`Start in a new window`, result: uiPorts.POPUP_RESULT.CUSTOM1, beforeCancel: true }],
-                    onClosing: async (popup: any) => {
+                    onClosing: async (popup: Popup) => {
                         if (popup.result !== uiPorts.POPUP_RESULT.CUSTOM1) return true;
                         if (!isCurrent() || isSending()) return false;
                         // Reserve the tab before awaiting the chat save, while the click still has user activation.

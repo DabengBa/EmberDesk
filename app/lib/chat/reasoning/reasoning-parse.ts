@@ -1,5 +1,5 @@
 import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '../../constants.ts';
-import { updateMessageBlock } from '../messages/message-service.js';
+import { updateMessageBlock } from '../messages/message-service.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { getRegexedString, regex_placement } from '../../regex/engine.ts';

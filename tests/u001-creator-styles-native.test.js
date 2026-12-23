@@ -1,7 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const stylesSource = source.slice(source.indexOf('async function openGlobalStylesPreferenceDialog()')).replaceAll('export ', '');
 
 function setup({ stored = 'false', result = 1001 } = {}) {

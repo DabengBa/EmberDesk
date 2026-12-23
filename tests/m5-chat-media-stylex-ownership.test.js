@@ -13,7 +13,7 @@ describe('M5 chat message media StyleX ownership', () => {
             read('app/styles/m3-chat.m3-chat-styles.styles-part3.ts'),
         ].join('\n');
         const bridge = read('app/lib/chat/media-presentation.ts');
-        const service = read('app/lib/chat/messages/chat-message-render-service.js');
+        const service = read('app/lib/chat/messages/chat-message-render-service.ts');
         const row = read('app/components/main-chat/MainChatMessageRow.tsx');
         const config = read('vite.config.ts');
         const host = [

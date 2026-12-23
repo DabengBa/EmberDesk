@@ -1,7 +1,7 @@
 import { describe, expect, vi, test } from 'vitest';
-import { dispatchChatEditShortcut, isChatShortcutModalOpen } from '../app/lib/chat/messages/chat-shortcut-edit-commands.js';
+import { dispatchChatEditShortcut, isChatShortcutModalOpen } from '../app/lib/chat/messages/chat-shortcut-edit-commands.ts';
 import { buildMainChatSnapshotFromLegacyChat } from '../app/lib/chat/chat-render-model.js';
-import { createChatMessageRowCommands } from '../app/lib/chat/messages/chat-message-row-commands.js';
+import { createChatMessageRowCommands } from '../app/lib/chat/messages/chat-message-row-commands.ts';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 function fixture(overrides = {}) {

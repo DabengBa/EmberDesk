@@ -1,12 +1,12 @@
 import { describe, expect, vi, test } from 'vitest';
-import { getMessageUid, preserveMessageUid } from '../app/lib/chat/messages/message-uid.js';
+import { getMessageUid, preserveMessageUid } from '../app/lib/chat/messages/message-uid.ts';
 import { fetchWithCsrfRecovery, loadCsrfToken } from '../app/lib/request-context.ts';
 import { createWorkspaceConnectivityController } from '../app/lib/realtime/workspace-connectivity.ts';
 
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
-vi.doMock('../app/lib/chat/messages/message-service.js', () => ({
+vi.doMock('../app/lib/chat/messages/message-service.ts', () => ({
     ensureMessageMediaIsArray(message) {
         if (message && typeof message === 'object') {
             message.extra ??= {};

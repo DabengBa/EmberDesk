@@ -1,7 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/messages/message-service.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-service.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const code = source.slice(source.indexOf('export function updateMessageBlock('), source.indexOf('export function addCopyToCodeBlocks(')).replace('export ', '');
 
 test.each([true, false])('message block refresh updates the model and schedules React with rerenderMessage=%s', rerenderMessage => {

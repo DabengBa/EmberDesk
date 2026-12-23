@@ -55,7 +55,7 @@ import { select_rm_characters } from '../characters/library-runtime.js';
 import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
 import { getLastMessageId } from '../macros/legacy-macros.js';
 import { humanizedDateTime } from '../dom/RossAscends-mods.ts';
-import { system_message_types } from './messages/system-messages.js';
+import { system_message_types } from './messages/system-messages.ts';
 
 function createShellState(ports) {
     const { neutralCharacterName, getChatSaveTimeout, setChatSaveTimeout } = ports;

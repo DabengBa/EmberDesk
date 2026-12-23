@@ -2,7 +2,7 @@ import { useHotkeys } from '@tanstack/react-hotkeys';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
 import type { MainChatCommands } from '../../lib/workspace/commands';
 import type { MainChatSnapshot } from '../../stores/chat-store';
-import { isChatShortcutModalOpen } from '../../lib/chat/messages/chat-shortcut-edit-commands.js';
+import { isChatShortcutModalOpen } from '../../lib/chat/messages/chat-shortcut-edit-commands.ts';
 
 const ACTIVE_GENERATION_PHASES = new Set([
     'connecting',

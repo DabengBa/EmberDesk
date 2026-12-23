@@ -9,7 +9,7 @@ import { MainChatGreetingPicker } from './MainChatGreetingPicker';
 import { WorkspaceEmptyState } from './WorkspaceEmptyState';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
 import { TurnSummaryCard } from './TurnSummaryCard';
-import { projectChatTurnCards } from '../../lib/chat/messages/chat-turn-card-projection.js';
+import { projectChatTurnCards } from '../../lib/chat/messages/chat-turn-card-projection.ts';
 import { Button } from '@astryxdesign/core';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 

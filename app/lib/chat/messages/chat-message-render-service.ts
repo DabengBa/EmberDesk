@@ -10,7 +10,7 @@
 import { MEDIA_DISPLAY, MEDIA_TYPE } from '../../constants.ts';
 import {
     buildChatMessageRenderDescriptor,
-} from './chat-message-render-descriptor.js';
+} from './chat-message-render-descriptor.ts';
 import { chatMediaPresentationClasses } from '../media-presentation.ts';
 import { humanFileSize } from '../../utils/index.ts';
 
@@ -27,12 +27,32 @@ export const RENDER_SERVICE_OWNER = 'render-service';
  * @param {number} [options.mediaIndex] Preferred gallery media index
  * @returns {object} Rich-body render result (HTML strings only; insertsDom is always false)
  */
-export function buildChatMessageRichBodyRender(message, {
-    messageId,
-    formatMessage,
-    mediaDisplay,
-    mediaIndex,
-} = {}) {
+export type FormatMessageFn = (
+    text: string,
+    name?: string,
+    isSystem?: boolean,
+    isUser?: boolean,
+    messageId?: number,
+    sanitizerOverrides?: Record<string, unknown>,
+    isReasoning?: boolean,
+) => string;
+
+export interface ChatMessageRichBodyOptions {
+    messageId?: number;
+    formatMessage?: FormatMessageFn;
+    mediaDisplay?: string;
+    mediaIndex?: number;
+}
+
+export function buildChatMessageRichBodyRender(
+    message: Record<string, any> | null | undefined,
+    {
+        messageId,
+        formatMessage,
+        mediaDisplay,
+        mediaIndex,
+    }: ChatMessageRichBodyOptions = {},
+) {
     if (typeof formatMessage !== 'function') {
         throw new TypeError('buildChatMessageRichBodyRender requires formatMessage');
     }
@@ -121,11 +141,11 @@ export function buildChatMessageRichBodyRender(message, {
  * @param {string} [override]
  * @returns {string}
  */
-function resolveMediaDisplay(message, override) {
+function resolveMediaDisplay(message: Record<string, any> | null | undefined, override?: string): string {
     const value = override
         || message?.extra?.media_display
         || MEDIA_DISPLAY.LIST;
-    return Object.values(MEDIA_DISPLAY).includes(value) ? value : MEDIA_DISPLAY.LIST;
+    return (Object.values(MEDIA_DISPLAY) as string[]).includes(value) ? value : MEDIA_DISPLAY.LIST;
 }
 
 /**
@@ -134,8 +154,8 @@ function resolveMediaDisplay(message, override) {
  * @param {number} [override]
  * @returns {number}
  */
-function resolveMediaIndex(message, override) {
-    if (Number.isInteger(override) && override >= 0) {
+function resolveMediaIndex(message: Record<string, any> | null | undefined, override?: number): number {
+    if (typeof override === 'number' && Number.isInteger(override) && override >= 0) {
         return override;
     }
     const value = Number(message?.extra?.media_index ?? 0);
@@ -146,13 +166,13 @@ function resolveMediaIndex(message, override) {
  * @param {object} message
  * @returns {Array<object>}
  */
-function getMediaAttachments(message) {
+function getMediaAttachments(message: Record<string, any> | null | undefined): Array<Record<string, any>> {
     const media = message?.extra?.media;
     if (Array.isArray(media) && media.length > 0) {
         return media;
     }
 
-    const attachments = [];
+    const attachments: Array<Record<string, any>> = [];
     if (message?.extra?.image) {
         attachments.push({
             type: MEDIA_TYPE.IMAGE,
@@ -191,7 +211,7 @@ function getMediaAttachments(message) {
  * @param {object} message
  * @returns {Array<object>}
  */
-function getFileAttachments(message) {
+function getFileAttachments(message: Record<string, any> | null | undefined): Array<Record<string, any>> {
     if (Array.isArray(message?.extra?.files) && message.extra.files.length > 0) {
         return message.extra.files;
     }
@@ -206,7 +226,10 @@ function getFileAttachments(message) {
  * @param {object} options
  * @returns {string}
  */
-function buildMediaHtml(attachments, { mediaDisplay, mediaIndex, fallbackTitle }) {
+function buildMediaHtml(
+    attachments: Array<Record<string, any>>,
+    { mediaDisplay, mediaIndex, fallbackTitle }: { mediaDisplay: string; mediaIndex: number; fallbackTitle: string },
+): string {
     const p = chatMediaPresentationClasses;
     if (mediaDisplay === MEDIA_DISPLAY.GALLERY) {
         const index = Math.min(Math.max(mediaIndex, 0), attachments.length - 1);
@@ -231,7 +254,12 @@ function buildMediaHtml(attachments, { mediaDisplay, mediaIndex, fallbackTitle }
  * @param {string} fallbackTitle
  * @returns {string}
  */
-function buildMediaAttachmentHtml(attachment, index, fallbackTitle, p = chatMediaPresentationClasses) {
+function buildMediaAttachmentHtml(
+    attachment: Record<string, any>,
+    index: number,
+    fallbackTitle: string,
+    p = chatMediaPresentationClasses,
+): string {
     const type = attachment?.type || MEDIA_TYPE.IMAGE;
     const url = escapeHtml(attachment?.url ?? '');
     const title = escapeHtml(attachment?.title || fallbackTitle || '');
@@ -290,7 +318,11 @@ function buildMediaAttachmentHtml(attachment, index, fallbackTitle, p = chatMedi
  * @param {string} controlsHtml
  * @returns {string}
  */
-function injectGalleryControls(blockHtml, controlsHtml, p = chatMediaPresentationClasses) {
+function injectGalleryControls(
+    blockHtml: string,
+    controlsHtml: string,
+    p = chatMediaPresentationClasses,
+): string {
     // Insert gallery controls before the closing div of the media container and mark swipes.
     return blockHtml
         .replace('class="mes_media_container', `class="mes_media_container img_swipes ${p.imageContainer(true, true)}`)
@@ -301,7 +333,7 @@ function injectGalleryControls(blockHtml, controlsHtml, p = chatMediaPresentatio
  * @param {Array<object>} files
  * @returns {string}
  */
-function buildFileHtml(files) {
+function buildFileHtml(files: Array<Record<string, any>>): string {
     return files.map((file, index) => {
         const name = escapeHtml(file?.name ?? '');
         const nameAttr = escapeHtml(file?.name ?? '');
@@ -323,7 +355,7 @@ function buildFileHtml(files) {
  * @param {unknown} value
  * @returns {string}
  */
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')

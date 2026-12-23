@@ -1,22 +1,24 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const systemSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
+const systemSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.ts', import.meta.url), 'utf8');
 const toolSource = readFileSync(new URL('../app/lib/generation/tools/tool-calling.js', import.meta.url), 'utf8');
 
 test('native modules import message, generation and chat-ops owners without the runtime command bridge', () => {
-    expect(systemSource).toContain('import { addOneMessage } from \'./message-service.js\';');
+    expect(systemSource).toContain('import { addOneMessage } from \'./message-service.ts\';');
     expect(systemSource).toContain('import { setSending } from \'../../generation/shared-state-runtime.ts\';');
-    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'../../chat/messages/message-service.js\';');
+    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'../../chat/messages/message-service.ts\';');
     expect(toolSource).toContain('import { saveChatConditional } from \'../../chat/chat-ops-service.js\';');
     expect(systemSource).not.toMatch(/requestAddOneMessage|requestSetSendButtonState/);
     expect(toolSource).not.toMatch(/requestAddOneMessage|requestSaveChatConditional/);
 });
 
 test('system messages use the message-service owner and preserve send-button state', () => {
-    const start = systemSource.indexOf('export function sendSystemMessage(');
-    const end = systemSource.indexOf('\n}\n', start) + 3;
-    const functionSource = systemSource.slice(start, end).replace('export function', 'function');
+    const strippedSystemSource = stripTypeScriptTypes(systemSource, { mode: 'strip' });
+    const start = strippedSystemSource.indexOf('export function sendSystemMessage(');
+    const end = strippedSystemSource.indexOf('\n}\n', start) + 3;
+    const functionSource = strippedSystemSource.slice(start, end).replace('export function', 'function');
     const liveChat = [];
     const message = { mes: 'system message' };
     const addOneMessage = vi.fn();

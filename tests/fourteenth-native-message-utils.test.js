@@ -76,7 +76,7 @@ test('image swipe emits the native row before save and media refresh even if $ e
 });
 
 test('message adapters no longer use jQuery or collection-specific shell contracts', () => {
-    for (const file of ['app/lib/chat/messages/message-service.js', 'app/lib/chat/runtime/chats.ts', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
+    for (const file of ['app/lib/chat/messages/message-service.ts', 'app/lib/chat/runtime/chats.ts', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
         const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
         expect(source).not.toMatch(/\.jquery\b|\.pushStack\(|typeof \$ === 'function'|chatElement\?\.\[0\]|chatElement\[0\]/);
     }
@@ -88,7 +88,7 @@ vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../app/lib/frontend-frames/frontend-frame.ts', () => ({ isFrontendContent: () => false }));
 vi.doMock('../app/lib/utils/utils.ts', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
-const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.js');
+const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.ts');
 
 // Small DOM fixture; calls the actual module export and registered shell.
 class Element {

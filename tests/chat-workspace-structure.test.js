@@ -200,7 +200,7 @@ describe('chat workspace structure', () => {
     });
 
     test('routes message body formatting through the framework-neutral render service without DOM insertion', () => {
-        const serviceSource = readRepoFile('app/lib/chat/messages/chat-message-render-service.js');
+        const serviceSource = readRepoFile('app/lib/chat/messages/chat-message-render-service.ts');
 
         expectContainsMarkers(serviceSource, [
             'export const RENDER_SERVICE_OWNER = \'render-service\';',
@@ -217,10 +217,10 @@ describe('chat workspace structure', () => {
         expect(serviceSource).not.toMatch(/\$\(/);
         expect(serviceSource).not.toMatch(/\bjQuery\s*\(/);
 
-        const messageServiceSource = readRepoFile('app/lib/chat/messages/message-service.js');
+        const messageServiceSource = readRepoFile('app/lib/chat/messages/message-service.ts');
         expectContainsMarkers(messageServiceSource, [
             'buildChatMessageRichBodyRender',
-            'function buildChatMessageRichBody(message, { messageId = state.chat.indexOf(message) } = {}) {',
+            'function buildChatMessageRichBody(',
             'return buildChatMessageRichBody(message, { messageId }).messageHtml;',
 
         ], { contractName: 'message service render delegation' });
@@ -231,7 +231,7 @@ describe('chat workspace structure', () => {
     });
 
     test('normalizes media and refreshes React main-chat snapshots', () => {
-        const scriptSource = readRepoFile('app/lib/chat/messages/message-service-media.js');
+        const scriptSource = readRepoFile('app/lib/chat/messages/message-service-media.ts');
 
         expectContainsMarkers(scriptSource, [
             'ensureMessageMediaIsArray(mes);',

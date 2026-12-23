@@ -9,7 +9,7 @@ import { saveChatConditional } from '../../chat/chat-ops-service.js';
 import { eventSource, event_types } from '../../events.ts';
 import { feature_settings } from '../ui-ports.js';
 import { getRegexedString, regex_placement } from '../../regex/engine.ts';
-import { addOneMessage, updateMessageBlock } from '../../chat/messages/message-service.js';
+import { addOneMessage, updateMessageBlock } from '../../chat/messages/message-service.ts';
 import { chat_completion_sources, oai_settings } from '../openai/openai-context.js';
 import { model_list } from '../openai/openai-connection.js';
 import { getChatCompletionModel } from '../openai/openai-parameters.js';

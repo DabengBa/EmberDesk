@@ -56,11 +56,11 @@ import {
 import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
 import { removeReasoningFromString } from '../chat/reasoning/reasoning.ts';
-import { system_message_types } from '../chat/messages/system-messages.js';
+import { system_message_types } from '../chat/messages/system-messages.ts';
 import { event_types, eventSource } from '../events.ts';
 
 import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from './service.ts';
-import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.js';
+import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.ts';
 import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from './generation-shell-context.js';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 
@@ -440,7 +440,7 @@ export * from './facade.js';
 export * from './prompt-runtime.js';
 export { main_api } from '../settings/workspace-settings.ts';
 export { registerGenerationUiPorts } from './ui-ports.js';
-export { ensureMessageMediaIsArray, getCharacterAvatar, scrollOnMediaLoad } from '../chat/messages/message-service.js';
+export { ensureMessageMediaIsArray, getCharacterAvatar, scrollOnMediaLoad } from '../chat/messages/message-service.ts';
 export {
     oai_settings,
     chat_completion_sources,
