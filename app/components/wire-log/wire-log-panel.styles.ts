@@ -84,7 +84,6 @@ export const panelStyles = stylex.create({
         cursor: 'pointer',
         padding: '4px 10px',
         whiteSpace: 'nowrap',
-        opacity: { ':disabled': 0.55 },
     },
     buttonActive: {
         borderColor: 'var(--SmartThemeQuoteColor)',

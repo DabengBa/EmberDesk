@@ -1,5 +1,5 @@
+import { Stack, Text } from '@astryxdesign/core';
 import { useCallback, useMemo, useState } from 'react';
-import * as stylex from '@stylexjs/stylex';
 
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { WireLogDetail } from './WireLogDetail';
@@ -138,32 +138,32 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
     );
 
     return (
-        <div {...stylex.props(styles.root)} data-wire-log-browser={compact ? 'compact' : 'full'}>
+        <Stack xstyle={styles.root} data-wire-log-browser={compact ? 'compact' : 'full'}>
             <WireLogBrowserMeta config={config} configBusy={configToggle.isPending} onToggle={handleToggleConfig} onRefresh={handleRefresh} />
             {configError ? (
-                <div {...stylex.props(styles.status, styles.statusError)} role="alert">{configError}</div>
+                <Stack xstyle={[styles.status, styles.statusError]} role="alert">{configError}</Stack>
             ) : null}
 
             <WireLogBrowserFilters keyword={keyword} modelFilter={modelFilter} statusFilter={statusFilter} dateFilter={dateFilter} setKeyword={setKeyword} setModelFilter={setModelFilter} setStatusFilter={setStatusFilter} setDateFilter={setDateFilter} />
-            <div {...stylex.props(styles.meta)}>
-                <span>
+            <Stack xstyle={styles.meta}>
+                <Text>
                     {listState === 'ready'
                         ? translate('${0} / ${1} records').replace('${0}', String(visibleEntries.length)).replace('${1}', String(entries.length))
                         : listState === 'loading' ? translate('Loading…') : translate('The list failed to load')}
-                </span>
-            </div>
+                </Text>
+            </Stack>
 
             {listState === 'error' ? (
-                <div {...stylex.props(styles.status, styles.statusError)} role="alert">{listError}</div>
+                <Stack xstyle={[styles.status, styles.statusError]} role="alert">{listError}</Stack>
             ) : null}
 
             {listState === 'ready' && entries.length === 0 ? (
-                <p {...stylex.props(styles.emptyNote)}>
+                <Text as="p" xstyle={styles.emptyNote}>
                     {translate('No records yet. Once tracing is on, every real upstream generation leaves a request/response record here.')}
-                </p>
+                </Text>
             ) : null}
 
-            <div {...stylex.props(styles.layout)}>
+            <Stack xstyle={styles.layout}>
                 <WireLogBrowserList entries={visibleEntries} selectedId={selectedId} listState={listState} onSelect={handleSelect} />
                 <WireLogDetail
                     record={record}
@@ -172,7 +172,7 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
                     onDelete={handleDelete}
                     isDeleting={deleteMutation.isPending}
                 />
-            </div>
-        </div>
+            </Stack>
+        </Stack>
     );
 }

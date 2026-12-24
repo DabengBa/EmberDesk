@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { translate } from '../../lib/i18n/index.ts';
 import { downloadJson } from './wire-log-helpers';
 import { wireLogStyles as styles } from './wire-log.styles';
@@ -15,14 +15,14 @@ export interface WireLogDetailToolbarProps {
 /** Toolbar with record-level copy, download and delete actions. */
 export function WireLogDetailToolbar({ record, replyText, isDeleting, onDelete, onCopy }: WireLogDetailToolbarProps) {
     return (
-        <div {...stylex.props(styles.toolbar)}>
+        <Stack xstyle={styles.toolbar}>
             <strong>{record.id}</strong>
-            <span {...stylex.props(styles.toolbarSpacer)} />
-            <button type="button" className="menu_button" data-wire-log-copy="record" {...stylex.props(styles.button)} onClick={() => onCopy('record')}>{translate('Copy JSON')}</button>
-            <button type="button" className="menu_button" data-wire-log-download="record" {...stylex.props(styles.button)} onClick={() => downloadJson(record, record.id)}>{translate('Download JSON')}</button>
-            <button type="button" className="menu_button" data-wire-log-copy="messages" {...stylex.props(styles.button)} onClick={() => onCopy('messages')}>{translate('Copy messages')}</button>
-            {replyText !== null ? <button type="button" className="menu_button" data-wire-log-copy="reply" {...stylex.props(styles.button)} onClick={() => onCopy('reply')}>{translate('Copy response text')}</button> : null}
-            {onDelete ? <button type="button" className="menu_button" data-wire-log-delete={record.id} {...stylex.props(styles.button)} disabled={isDeleting} onClick={() => onDelete(record.id)}>{isDeleting ? translate('Deleting…') : translate('Delete')}</button> : null}
-        </div>
+            <Text xstyle={styles.toolbarSpacer}>{''}</Text>
+            <Button label={translate('Copy JSON')} size="sm" data-wire-log-copy="record" xstyle={styles.button} onClick={() => onCopy('record')} />
+            <Button label={translate('Download JSON')} size="sm" data-wire-log-download="record" xstyle={styles.button} onClick={() => downloadJson(record, record.id)} />
+            <Button label={translate('Copy messages')} size="sm" data-wire-log-copy="messages" xstyle={styles.button} onClick={() => onCopy('messages')} />
+            {replyText !== null ? <Button label={translate('Copy response text')} size="sm" data-wire-log-copy="reply" xstyle={styles.button} onClick={() => onCopy('reply')} /> : null}
+            {onDelete ? <Button label={isDeleting ? translate('Deleting…') : translate('Delete')} size="sm" data-wire-log-delete={record.id} xstyle={styles.button} isDisabled={isDeleting} onClick={() => onDelete(record.id)} /> : null}
+        </Stack>
     );
 }

@@ -218,9 +218,7 @@ export const macroBrowserStyles = stylex.create({
         color: 'var(--frost-blue)',
     },
     sourceCore: {
-        ':not(.isExtension)': {
-            color: 'var(--success-green)',
-        },
+        color: 'var(--success-green)',
     },
     detailHeader: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5em', marginBottom: '0.75em' },
     detailSource: { fontSize: '1em', marginTop: '0.15em' },
