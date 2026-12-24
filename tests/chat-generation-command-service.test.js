@@ -33,7 +33,7 @@ test.each([
 ])('typed entry policy for %s options %j and dryRun %s', (type, options, dryRun, captureComposer, regenerate, foreground) => {
     expect(typedSharedState.prepareGenerationEnvelope(type, options, dryRun)).toEqual({ captureComposer, regenerate, foreground });
 });
-    test('the synchronous shared state and installed lifecycle share the entry policy', async () => {
+test('the synchronous shared state and installed lifecycle share the entry policy', async () => {
     const facade = await import('../app/lib/generation/shared-state.ts');
     const runtime = await import('../app/lib/generation/attempt-executor.ts');
     const lifecycle = runtime.createGenerationLifecycleService(() => ({ chatId: 'chat', contextRevision: 0 }));

@@ -387,7 +387,6 @@ test('bulk editor uses live character owner and persists only valid captured ava
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
     const { Popup } = await import('../app/lib/dialogs/popup.ts');
-    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
     const cleanup = vi.fn();
@@ -477,7 +476,6 @@ test('tag initialization handles delegated manager click and registers events wi
     const freshShell = await import('../app/lib/tags/shell-context.ts');
     const { eventSource } = await import('../app/lib/events.ts');
     const { Popup } = await import('../app/lib/dialogs/popup.ts');
-    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
         closest(selector) { return selector === '.tags_view' ? this : null; }

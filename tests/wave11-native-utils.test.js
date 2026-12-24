@@ -40,7 +40,7 @@ describe('Wave 11A native utilities', () => {
             expect(sanitizeFilename('a/b:c', { replacement: () => '-' })).toBe('a-b-c');
             expect(sanitizeFilename('a/b', { replacement: '?' })).toBe('ab');
             expect(sanitizeFilename('a/b', { replacement: '$$' })).toBe('a$$b');
-            expect(sanitizeFilename('a/b', { replacement: "$'" })).toBe("a$'b");
+            expect(sanitizeFilename('a/b', { replacement: '$\'' })).toBe('a$\'b');
             expect(sanitizeFilename('...', { replacement: '.' })).toBe('');
             expect(sanitizeFilename('a/', { replacement: '.' })).toBe('a');
         });

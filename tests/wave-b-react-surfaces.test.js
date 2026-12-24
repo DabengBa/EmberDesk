@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
-import fs from 'node:fs';
-import path from 'node:path';
-import url from 'node:url';
-
-const repoRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 
 describe('Wave B React surfaces', () => {
     test('macro help details are declarative React rather than inserted DOM', () => {
