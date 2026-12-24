@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
@@ -115,12 +115,12 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
                     {phase === 'importing' ? translate('Importing…') : translate('Import complete')}
                 </output>
-                {rows.length > 0 && <ul {...mergeSx('external-import-results', styles.results)}>
-                    {rows.map((row, index) => <li key={index} {...stylex.props(styles.resultRow)}>
+                {rows.length > 0 && <Stack as="ul" className="external-import-results" xstyle={styles.results}>
+                    {rows.map((row, index) => <Stack as="li" key={index} xstyle={styles.resultRow}>
                         <span>{row.input}</span>
                         <strong>{translate(resultLabels[row.result])}</strong>
-                    </li>)}
-                </ul>}
+                    </Stack>)}
+                </Stack>}
             </>}
             {phase === 'edit' ? <footer {...stylex.props(styles.footer)}>
                 <ContractButton label="Cancel" onClick={dismiss} />

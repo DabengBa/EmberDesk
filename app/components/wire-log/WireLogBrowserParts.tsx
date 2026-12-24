@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import { formatTimestamp, formatUsage } from './wire-log-helpers';
@@ -87,11 +88,11 @@ export interface WireLogBrowserListProps {
 
 export function WireLogBrowserList({ entries, selectedId, listState, onSelect }: WireLogBrowserListProps) {
     return (
-        <ul {...stylex.props(styles.list)} aria-label={translate('Wire Log records')}>
+        <Stack as="ul" xstyle={styles.list} aria-label={translate('Wire Log records')}>
             {entries.map(entry => {
                 const isActive = entry.id === selectedId;
                 return (
-                    <li key={entry.id}>
+                    <Stack as="li" key={entry.id}>
                         <button type="button" {...stylex.props(styles.row, isActive ? styles.rowActive : null)} aria-pressed={isActive} data-wire-log-entry={entry.id} onClick={() => onSelect(entry.id)}>
                             <span {...stylex.props(styles.rowTitle)}>
                                 <span {...stylex.props(styles.rowTime)}>{formatTimestamp(entry.ts)}</span>
@@ -103,10 +104,10 @@ export function WireLogBrowserList({ entries, selectedId, listState, onSelect }:
                             <span {...stylex.props(styles.rowSub)}>{entry.id}</span>
                             {entry.error ? <span {...stylex.props(styles.rowSub)}>{entry.error}</span> : null}
                         </button>
-                    </li>
+                    </Stack>
                 );
             })}
-            {listState === 'ready' && entries.length > 0 ? <li {...stylex.props(styles.emptyNote)}>{translate('No records match the current filters.')}</li> : null}
-        </ul>
+            {listState === 'ready' && entries.length > 0 ? <Stack as="li" xstyle={styles.emptyNote}>{translate('No records match the current filters.')}</Stack> : null}
+        </Stack>
     );
 }

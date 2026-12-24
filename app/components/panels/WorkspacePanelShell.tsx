@@ -1,3 +1,4 @@
+import { Collapsible } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { workspacePanelStyles } from '../../styles/workspace-panels.styles.js';
@@ -32,29 +33,8 @@ const panelShellStyles = stylex.create({
         borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 70%, transparent)',
         borderRadius: '5px',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 70%, var(--black50a) 30%)',
-        padding: {
-            default: '2px 5px',
-            '[open]': '2px 5px 5px',
-        },
+        padding: '2px 5px',
         fontSize: 'calc(var(--mainFontSize) * 0.9)',
-    },
-    diagnosticsSummary: {
-        width: 'fit-content',
-        cursor: 'pointer',
-        color: {
-            default: 'var(--SmartThemeEmColor)',
-            ':hover': 'var(--SmartThemeBodyColor)',
-            ':focus-visible': 'var(--SmartThemeBodyColor)',
-        },
-        listStylePosition: 'inside',
-        outlineWidth: { ':focus-visible': '1px' },
-        outlineStyle: { ':focus-visible': 'solid' },
-        outlineColor: { ':focus-visible': 'var(--interactable-outline-color)' },
-        outlineOffset: { ':focus-visible': '2px' },
-        borderRadius: { ':focus-visible': '3px' },
-        marginBottom: {
-            [stylex.when.ancestor('[open]')]: '5px',
-        },
     },
 });
 
@@ -155,11 +135,12 @@ export function WorkspacePanelShell({
                 ) : null}
                 {children}
                 {!hideDiagnostics && (slots.length > 0 || status !== 'idle') ? (
-                    <details
-                        {...stylex.props(panelShellStyles.diagnostics, stylex.defaultMarker())}
+                    <Collapsible
+                        defaultIsOpen={false}
+                        trigger="Diagnostics"
+                        xstyle={panelShellStyles.diagnostics}
                         data-workspace-panel-diagnostics={kind}
                     >
-                        <summary {...stylex.props(panelShellStyles.diagnosticsSummary)}>Diagnostics</summary>
                         <div className="flex-container flexFlowColumn gap4">
                             <div className="flex-container justifyspacebetween alignitemscenter gap8">
                                 <span>Status</span>
@@ -197,7 +178,7 @@ export function WorkspacePanelShell({
                                 </div>
                             ) : null}
                         </div>
-                    </details>
+                    </Collapsible>
                 ) : null}
             </div>
         </section>

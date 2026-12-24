@@ -294,4 +294,7 @@ export const loginStyles = stylex.create({
             [reducedMotion]: 'none',
         },
     },
+    hidden: {
+        display: 'none',
+    },
 });

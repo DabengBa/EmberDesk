@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
@@ -115,14 +116,14 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
                 else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
             }}>
             <section {...stylex.props(chrome.panel, styles.panel)}>
-                <header {...stylex.props(chrome.header)}>
+                <Stack as="header" xstyle={chrome.header}>
                     <strong {...stylex.props(chrome.title)}>对话记忆</strong><span {...stylex.props(chrome.scope)}>当前会话</span>
                     <span {...stylex.props(chrome.spacer)} />
                     <button type="button" aria-label="关闭对话记忆" {...stylex.props(chrome.button)} onClick={requestClose}>关闭</button>
-                </header>
-                <nav aria-label="对话记忆视图" {...stylex.props(chrome.header)}>
+                </Stack>
+                <Stack as="nav" aria-label="对话记忆视图" xstyle={chrome.header}>
                     {['管理', '设置', '历史'].map(name => <button type="button" key={name} aria-pressed={tab === name} {...stylex.props(chrome.button, tab === name && chrome.buttonActive)} onClick={() => setTab(name)}>{name}</button>)}
-                </nav>
+                </Stack>
                 <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
                     <div {...stylex.props(styles.muted)}>{view.settings.enabled ? '记忆已启用' : '记忆已关闭'} · 共 {view.stats.totalTurns} 轮 · 原文 {view.stats.verbatimTurns} 轮 · 生效摘要 {view.stats.summarizedTurns} 轮 · 队列 {view.queueDepth}{view.running ? ' · 正在处理' : ''}</div>
                     {error && <div role="alert" {...stylex.props(styles.error)}>{error}</div>}

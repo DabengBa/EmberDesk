@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { useStore } from '@tanstack/react-form';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -202,8 +203,10 @@ export function SettingsSurface({
     }, [hasUnsavedChanges, onDirtyStateChange]);
 
     return (
-        <main
-            className={`settings-page ${stylex.props(settingsStyles.page, isCompact && settingsStyles.pageOverlay, isCompact && settingsDrawerStyles.settingsPage).className ?? ''}`}
+        <Stack
+            as="main"
+            xstyle={[settingsStyles.page, isCompact && settingsStyles.pageOverlay, isCompact && settingsDrawerStyles.settingsPage]}
+            className="settings-page"
             data-settings-surface={variant}
             data-doc-id="page.settings"
         >
@@ -343,6 +346,6 @@ export function SettingsSurface({
                     <SettingsDiagnosticsPanel payloadSummary={payloadSummary} />
                 )}
             </div>
-        </main>
+        </Stack>
     );
 }

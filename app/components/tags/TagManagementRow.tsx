@@ -166,11 +166,10 @@ export function TagManagementRow({
 
     return (
         <div
-            className={`tag_view_item ${stylex.props(tagStyles.tagViewItem).className ?? ''}`}
+            className={`tag_view_item ${stylex.props(tagStyles.tagViewItem, dragging && s.dragging).className ?? ''}`}
             id={tag.id}
             data-tag-id={tag.id}
             aria-busy={disabled || undefined}
-            style={dragging ? { opacity: 0.5 } : undefined}
             onDragOver={event => {
                 event.preventDefault();
                 onDragOver(tag.id);

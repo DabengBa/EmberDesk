@@ -230,7 +230,13 @@ export const m3SelectChatStyles = stylex.create({
             [TOUCH_OR_NARROW]: '44px',
         },
     },
-
+    recoveryUnsentLabel: {
+        display: 'block',
+    },
+    recoveryUnsentText: {
+        display: 'block',
+        width: '100%',
+    },
 });
 
 /**

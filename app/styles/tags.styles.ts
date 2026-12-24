@@ -91,4 +91,7 @@ export const tagSurfaceStyles = stylex.create({
         minHeight: '1.2em',
         opacity: 0.85,
     },
+    dragging: {
+        opacity: 0.5,
+    },
 });

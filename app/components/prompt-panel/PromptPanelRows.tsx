@@ -1,6 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Badge } from '@astryxdesign/core';
+import { Badge, Stack } from '@astryxdesign/core';
 import { listStyles } from './prompt-list.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate } from '../../lib/i18n/index.ts';
@@ -35,11 +35,11 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
     onEditContent: (id: string, draft: string, presetName?: string) => void;
 }) {
     return (
-        <ul ref={reorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} aria-label={translate('Prompt order')}>
-            <li role="presentation" className={`prompt-panel-list-head ${stylex.props(listStyles.row, listStyles.header).className}`}>
+        <Stack as="ul" ref={reorder.containerRef} className="prompt-panel-list" xstyle={listStyles.list} aria-label={translate('Prompt order')}>
+            <Stack as="li" role="presentation" className="prompt-panel-list-head" xstyle={[listStyles.row, listStyles.header]}>
                 <span className={`prompt-panel-head-name ${stylex.props(listStyles.headerName).className}`}>{translate('Name')}</span>
                 <span className={`prompt-panel-head-tokens ${stylex.props(listStyles.headerTokens).className}`}>Tokens</span>
-            </li>
+            </Stack>
             {state.order.map((entry, index) => {
                 const prompt = state.promptsById[entry.identifier];
                 const locked = Boolean(prompt?.marker);
@@ -48,9 +48,11 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                 const expanded = !locked && expandedId === entry.identifier;
                 const isAbsolute = (prompt?.injection_position ?? 0) === INJECTION_POSITION_ABSOLUTE;
                 return (
-                    <li
+                    <Stack
+                        as="li"
                         key={`${state.presetName ?? ''}:${entry.identifier}`}
-                        className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${reorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, locked && listStyles.lockedItem, expanded && listStyles.itemExpanded, reorder.drag?.id === entry.identifier && listStyles.itemDragging, reorder.drag?.targetId === entry.identifier && reorder.drag.targetIndex !== index && (reorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
+                        className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${reorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''}`}
+                        xstyle={[listStyles.item, locked && listStyles.lockedItem, expanded && listStyles.itemExpanded, reorder.drag?.id === entry.identifier && listStyles.itemDragging, reorder.drag?.targetId === entry.identifier && reorder.drag.targetIndex !== index && (reorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)]}
                         data-prompt-identifier={entry.identifier}
                         data-drop-position={reorder.drag?.targetId === entry.identifier && reorder.drag.targetIndex !== index ? (reorder.drag.before ? 'before' : 'after') : undefined}
                     >
@@ -205,13 +207,13 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                 )}
                             </div>
                         ) : null}
-                    </li>
+                    </Stack>
                 );
             })}
             {state.order.length === 0 ? (
-                <li className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No prompt order data yet')}</li>
+                <Stack as="li" className="prompt-panel-empty" xstyle={listStyles.note}>{translate('No prompt order data yet')}</Stack>
             ) : null}
-        </ul>
+        </Stack>
     );
 }
 
@@ -227,13 +229,15 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
 }) {
     if (!enabled) return null;
     return (
-        <ul ref={reorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} aria-label={translate('Pipeline step order')}>
+        <Stack as="ul" ref={reorder.containerRef} className="prompt-panel-list" xstyle={listStyles.list} aria-label={translate('Pipeline step order')}>
             {steps.map((step, index) => {
                 const expanded = expandedStepId === step.id;
                 return (
-                    <li
+                    <Stack
+                        as="li"
                         key={step.id}
-                        className={`prompt-panel-item${expanded ? ' prompt-panel-item-expanded' : ''}${reorder.drag?.id === step.id ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, expanded && listStyles.itemExpanded, reorder.drag?.id === step.id && listStyles.itemDragging, reorder.drag?.targetId === step.id && reorder.drag.targetIndex !== index && (reorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
+                        className={`prompt-panel-item${expanded ? ' prompt-panel-item-expanded' : ''}${reorder.drag?.id === step.id ? ' prompt-panel-item-dragging' : ''}`}
+                        xstyle={[listStyles.item, expanded && listStyles.itemExpanded, reorder.drag?.id === step.id && listStyles.itemDragging, reorder.drag?.targetId === step.id && reorder.drag.targetIndex !== index && (reorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)]}
                         data-step-id={step.id}
                         data-drop-position={reorder.drag?.targetId === step.id && reorder.drag.targetIndex !== index ? (reorder.drag.before ? 'before' : 'after') : undefined}
                     >
@@ -278,14 +282,14 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                                 </div>
                             </div>
                         ) : null}
-                    </li>
+                    </Stack>
                 );
             })}
             {steps.length === 0 ? (
-                <li><button type="button" {...stylex.props(listStyles.menuButton, listStyles.pipelineEmpty)} onClick={() => bridge.addPipelineStep()}>
+                <Stack as="li"><button type="button" {...stylex.props(listStyles.menuButton, listStyles.pipelineEmpty)} onClick={() => bridge.addPipelineStep()}>
                     <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Add step')}
-                </button></li>
+                </button></Stack>
             ) : null}
-        </ul>
+        </Stack>
     );
 }

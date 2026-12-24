@@ -235,4 +235,7 @@ export const worldInfoWorkbenchStylesPart3 = stylex.create({
         margin: 0,
         whiteSpace: 'nowrap',
     },
+    contents: {
+        display: 'contents',
+    },
 });

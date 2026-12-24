@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -36,10 +36,10 @@ function useRecoveryEvent(bridge: RecoveryDraftBridge, setItems: (value: Array<{
 }
 
 function PendingDeleteRow({ item, busy, onRetry }: { item: { account: string; avatar: string; chat: string }; busy: boolean; onRetry: (item: { account: string; avatar: string; chat: string }) => void }) {
-    return <li {...stylex.props(m3SelectChatStyles.recoveryRow)}>
+    return <Stack as="li" xstyle={m3SelectChatStyles.recoveryRow}>
         <span>{item.chat} · {item.avatar}</span>{' '}
         <button type="button" className="menu_button" disabled={busy} onClick={() => onRetry(item)}>{translate('Retry deletion')}</button>
-    </li>;
+    </Stack>;
 }
 
 function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
@@ -59,7 +59,7 @@ function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
         <p>{translate('The server response was not confirmed. Retry uses the same deletion request; it will not delete a newer version.')}</p>
         {error && <p role="alert">{error}</p>}
         {actionError && <p role="alert">{actionError}</p>}
-        <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{items.map(item => <PendingDeleteRow key={`${item.avatar}:${item.chat}`} item={item} busy={busy} onRetry={retry} />)}</ul>
+        <Stack as="ul" xstyle={m3SelectChatStyles.recoveryList}>{items.map(item => <PendingDeleteRow key={`${item.avatar}:${item.chat}`} item={item} busy={busy} onRetry={retry} />)}</Stack>
     </section>;
 }
 
@@ -88,7 +88,7 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
         <Heading level={3} {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Recovery drafts')}</Heading>
         {error && <p role="alert">{translate('Recovery drafts could not be read from this browser.')}</p>}
         {notice && <output>{notice}</output>}
-        <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{drafts.map(draft => <li {...stylex.props(m3SelectChatStyles.recoveryRow)} key={draft.id}>
+        <Stack as="ul" xstyle={m3SelectChatStyles.recoveryList}>{drafts.map(draft => <Stack as="li" xstyle={m3SelectChatStyles.recoveryRow} key={draft.id}>
             <span {...stylex.props(m3SelectChatStyles.recoveryIdentity)}>{draft.identity.chat}<small {...stylex.props(m3SelectChatStyles.recoveryMeta)}>{recoveryDate.format(draft.updatedAt).replaceAll('-', '/')}</small></span>
             <button type="button" {...stylex.props(m3SelectChatStyles.miniButton, m3SelectChatStyles.restoreButton)} disabled={busy !== null} onClick={() => {
                 setBusy(draft.id);
@@ -99,13 +99,13 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
             {' '}<button type="button" {...stylex.props(m3SelectChatStyles.miniButton, m3SelectChatStyles.ghostButton)} aria-expanded={shown === draft.id} onClick={() => setShown(shown === draft.id ? null : draft.id)}>{translate(shown === draft.id ? 'Hide unsent text' : 'Show unsent text')}</button>
             {shown === draft.id && <div {...stylex.props(m3SelectChatStyles.recoveryText)}>
                 <p>{translate('Select and copy the text you need. Nothing is inserted or overwritten automatically. Export contains the complete recovery data.')}</p>
-                {getRecoveryUnsentText(draft.snapshot).map((item, index) => <label key={`${item.kind}-${item.messageId ?? ''}-${index}`} style={{ display: 'block' }}>
+                {getRecoveryUnsentText(draft.snapshot).map((item, index) => <label key={`${item.kind}-${item.messageId ?? ''}-${index}`} {...stylex.props(m3SelectChatStyles.recoveryUnsentLabel)}>
                     {item.kind === 'composer' ? translate('Composer draft') : `${translate(item.kind === 'message' ? 'Message edit draft' : 'Reasoning edit draft')} ${item.messageId}`}
-                    <textarea className="text_pole" readOnly value={item.text} onFocus={event => event.currentTarget.select()} style={{ display: 'block', width: '100%' }} />
+                    <textarea className="text_pole" readOnly value={item.text} onFocus={event => event.currentTarget.select()} {...stylex.props(m3SelectChatStyles.recoveryUnsentText)} />
                 </label>)}
                 {getRecoveryUnsentText(draft.snapshot).length === 0 && <p>{translate('No unsent text was captured in this snapshot.')}</p>}
             </div>}
-        </li>)}</ul>
+        </Stack>)}</Stack>
     </section>;
 }
 
@@ -136,11 +136,11 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
             </div>
             <div {...stylex.props(m3SelectChatStyles.toolbar)}>
                 <div id="select_chat_import" {...stylex.props(m3SelectChatStyles.import)}>
-                    <form id="form_import_chat" method="post" encType="multipart/form-data" style={{ display: 'none' }} onSubmit={(event) => event.preventDefault()}>
+                    <form id="form_import_chat" method="post" encType="multipart/form-data" hidden onSubmit={(event) => event.preventDefault()}>
                         <input type="file" id="chat_import_file" accept=".json, .jsonl, .zip" multiple name="avatar" ref={importInput} onChange={event => onImportFile(event.currentTarget)} />
-                        <input id="chat_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" style={{ display: 'none' }} />
-                        <input id="chat_import_avatar_url" name="avatar_url" className="text_pole" defaultValue="" autoComplete="off" style={{ display: 'none' }} />
-                        <input id="chat_import_character_name" name="character_name" className="text_pole" defaultValue="" autoComplete="off" style={{ display: 'none' }} />
+                        <input id="chat_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" hidden />
+                        <input id="chat_import_avatar_url" name="avatar_url" className="text_pole" defaultValue="" autoComplete="off" hidden />
+                        <input id="chat_import_character_name" name="character_name" className="text_pole" defaultValue="" autoComplete="off" hidden />
                     </form>
                 </div>
                 <input type="search" id="select_chat_search" ref={searchInput} {...stylex.props(m3SelectChatStyles.search)} aria-label={searchLabel} placeholder={`${searchLabel}…`} autoComplete="off" value={searchQuery} onChange={event => onSearch(event.currentTarget.value)} />

@@ -19,7 +19,7 @@ describe('right navigation panel React surface', () => {
 
     test('nav shell stays in WorkspaceHost while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="right-nav-panel"');
-        const block = indexHtml.match(/<nav id="right-nav-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[0] ?? '';
+        const block = indexHtml.match(/<Stack as="nav" id="right-nav-panel"[^>]*>([\s\S]*?)<\/Stack>/)?.[0] ?? '';
         expect(block).toContain('drawerLegacyClass(\'right-nav-panel\', \'drawer-content fillRight\', drawerState)');
         expect(block).not.toContain('id="form_create"');
         expect(block).not.toContain('id="rm_print_characters_block"');

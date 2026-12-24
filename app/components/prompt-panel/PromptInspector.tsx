@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Collapsible, Heading, Stack } from '@astryxdesign/core';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -292,13 +292,14 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
     const open = expanded ?? (filtered || row.roundInstruction);
     const preview = row.text || row.tools;
     return (
-        <li
-            {...mergeSx(
-                `prompt-inspector-item${row.pending ? ' prompt-inspector-item-pending' : ''}`,
+        <Stack
+            as="li"
+            className={`prompt-inspector-item${row.pending ? ' prompt-inspector-item-pending' : ''}`}
+            xstyle={[
                 styles.item,
                 isLast && styles.itemLast,
                 row.pending && styles.itemPending,
-            )}
+            ]}
         >
             <button
                 type="button"
@@ -320,7 +321,7 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
                 : preview.length > 0
                     ? <div {...mergeSx('prompt-inspector-item-preview', styles.itemPreview)}>{preview.length > 160 ? `${preview.slice(0, 160)}…` : preview}</div>
                     : null}
-        </li>
+        </Stack>
     );
 }
 
@@ -559,9 +560,9 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
                 onChange={event => setQuery(event.target.value)} />
         </div>
         {rows.length ? (
-            <ul {...mergeSx('prompt-inspector-messages', styles.messages)} aria-label={translate('Message list')}>
+            <Stack as="ul" className="prompt-inspector-messages" xstyle={styles.messages} aria-label={translate('Message list')}>
                 {rows.map((row, idx) => <MessageRow key={`${row.index}:${filtered}`} row={row} filtered={filtered} isLast={idx === rows.length - 1} />)}
-            </ul>
+            </Stack>
         ) : <div {...mergeSx('prompt-inspector-status', styles.status)}>{filtered ? translate('No matching messages.') : translate('No messages in this request.')}</div>}
 
         {(result.summarized ?? []).length > 0 ? (
@@ -603,8 +604,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
 function RequestDetails({ request }: { request: PromptInspectorResult['request'] }) {
     const tools = Array.isArray(request.tools) ? request.tools : [];
     return (
-        <details {...mergeSx('prompt-inspector-params', styles.params)}>
-            <summary {...stylex.props(styles.paramsSummary)}>{translate('Request details')}</summary>
+        <Collapsible defaultIsOpen={false} trigger={translate('Request details')} className="prompt-inspector-params" xstyle={styles.params}>
             <div {...mergeSx('prompt-inspector-params-grid', styles.paramsGrid)}>
                 {PARAM_KEYS.filter(({ key }) => request[key] !== undefined).map(({ key, label }) => (
                     <div key={key} {...mergeSx('prompt-inspector-param', styles.param)}>
@@ -619,6 +619,6 @@ function RequestDetails({ request }: { request: PromptInspectorResult['request']
                     {tools.map((tool, index) => <ToolRow key={index} tool={tool ?? {}} />)}
                 </div>
             ) : null}
-        </details>
+        </Collapsible>
     );
 }
