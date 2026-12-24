@@ -61,7 +61,7 @@ async function importNativeStartupModules() {
         import('./dom/a11y.ts'), import('./frontend-frames/frontend-frame-controller.ts'),
         import('../stores/composer-store'), import('./chat/messages/message-dom-effects.ts'),
         import('./dialogs/popup.ts'), import('./dom/numeric-input-wheel.ts'), import('./dom/browser-fixes.ts'),
-        import('./macros/autocomplete/MacroAutoComplete.js'), import('./world-info/world-info.ts'),
+        import('./macros/autocomplete/MacroAutoComplete.ts'), import('./world-info/world-info.ts'),
         import('./characters/bulk-edit/bulk-edit.ts'), import('./chat/reasoning/reasoning.ts'), import('./chat/memory/chat-memory-service.ts'),
         import('./notifications.ts'),
         import('./dom/RossAscends-mods.ts'), import('./chat/messages/chat-message-actions-controller.ts'),
@@ -84,7 +84,7 @@ async function importNativeStartupModules() {
     const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty } = openAI;
     const { setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus } = composer;
     const [{ registerMacrosShellContext }, { registerWorldInfoUiPorts }, { registerReasoningShellContext }, { registerChatMessageUiPorts }, { registerGenerationUiPorts }] = await Promise.all([
-        import('./macros/shell-context.js'),
+        import('./macros/shell-context.ts'),
         import('./world-info/ui-ports.ts'),
         import('./chat/reasoning/shell-context.ts'),
         import('./chat/messages/ui-ports.ts'),

@@ -53,7 +53,7 @@ import { itemizedPrompts, generationCaller } from '../generation/runtime.ts';
 import { setActiveCharacter } from '../settings/runtime.ts';
 import { select_rm_characters } from '../characters/library-runtime.ts';
 import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
-import { getLastMessageId } from '../macros/legacy-macros.js';
+import { getLastMessageId } from '../macros/legacy-macros.ts';
 import { humanizedDateTime } from '../dom/RossAscends-mods.ts';
 import { system_message_types } from './messages/system-messages.ts';
 

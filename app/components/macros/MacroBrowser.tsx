@@ -5,7 +5,7 @@ import Fuse from 'fuse.js';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { macroBrowserStyles as styles } from './macro-browser.styles.js';
 
-export type MacroBrowserMacro = import('../../lib/macros/engine/MacroRegistry.js').MacroDefinition;
+export type MacroBrowserMacro = import('../../lib/macros/engine/MacroRegistry.ts').MacroDefinition;
 
 type MacroBrowserHelpers = {
     formatMacroSignature: (macro: MacroBrowserMacro) => string;
@@ -93,12 +93,12 @@ function MacroDetails({ macro, formatSignature, categoryConfig }: { macro: Macro
         {macro.aliasOf && <div className={`macro-alias-of ${stylex.props(styles.detailAliasOf).className ?? ''}`}><i className={`fa-solid fa-arrow-turn-up ${stylex.props(styles.detailAliasIcon).className ?? ''}`} aria-hidden="true" /> Alias of <code className={stylex.props(styles.detailAliasCode).className}>{`{{${macro.aliasOf}}}`}</code></div>}
         <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Description')}</div><div className={`macro-details-text ${stylex.props(styles.detailText).className ?? ''}`}>{macro.description || translate('No description')}</div></div>
         {(macro.unnamedArgDefs.length > 0 || macro.list) && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Arguments')}</div><ul className={`macro-args-list ${stylex.props(styles.detailArgs).className ?? ''}`}>
-            {macro.unnamedArgDefs.map((arg, i) => <li key={i} className={`macro-arg-item${arg.optional ? ' isOptional' : ''} ${stylex.props(styles.detailArg).className ?? ''}`}><code className={`macro-arg-name ${stylex.props(styles.detailArgName).className ?? ''}`}>{arg.name || `arg${i + 1}`}</code><TypeBadge type={arg.type ?? 'string'} /><span className={`${arg.optional ? 'macro-arg-optional' : 'macro-arg-required'} ${stylex.props(!arg.optional && styles.detailRequired).className ?? ''}`}>{arg.optional ? (arg.defaultValue !== undefined ? `(optional, default: ${arg.defaultValue === '' ? '<empty string>' : arg.defaultValue})` : '(optional)') : '(required)'}</span>{arg.description && <span className={`macro-arg-desc ${stylex.props(styles.detailArgDescription).className ?? ''}`}>{` — ${arg.description}`}</span>}{arg.sampleValue && <span className={`macro-arg-sample ${stylex.props(styles.detailSample).className ?? ''}`}>{` (e.g. ${arg.sampleValue})`}</span>}</li>)}
+            {macro.unnamedArgDefs.map((arg: any, i: any) => <li key={i} className={`macro-arg-item${arg.optional ? ' isOptional' : ''} ${stylex.props(styles.detailArg).className ?? ''}`}><code className={`macro-arg-name ${stylex.props(styles.detailArgName).className ?? ''}`}>{arg.name || `arg${i + 1}`}</code><TypeBadge type={arg.type ?? 'string'} /><span className={`${arg.optional ? 'macro-arg-optional' : 'macro-arg-required'} ${stylex.props(!arg.optional && styles.detailRequired).className ?? ''}`}>{arg.optional ? (arg.defaultValue !== undefined ? `(optional, default: ${arg.defaultValue === '' ? '<empty string>' : arg.defaultValue})` : '(optional)') : '(required)'}</span>{arg.description && <span className={`macro-arg-desc ${stylex.props(styles.detailArgDescription).className ?? ''}`}>{` — ${arg.description}`}</span>}{arg.sampleValue && <span className={`macro-arg-sample ${stylex.props(styles.detailSample).className ?? ''}`}>{` (e.g. ${arg.sampleValue})`}</span>}</li>)}
             {macro.list && <li className={`macro-arg-item macro-arg-list ${stylex.props(styles.detailArg).className ?? ''}`}><code className={`macro-arg-name ${stylex.props(styles.detailArgName).className ?? ''}`}>item1::item2::...</code><span className={`macro-arg-list-info ${stylex.props(styles.detailListInfo).className ?? ''}`}>{bounds.length ? ` (list, ${bounds.join(', ')})` : ' (variable-length list)'}</span></li>}
         </ul></div>}
         <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Returns')}</div><div className={`macro-returns-content ${stylex.props(styles.detailReturns).className ?? ''}`}><TypeBadge type={macro.returnType} />{macro.returns && <span className={`macro-details-text ${stylex.props(styles.detailText).className ?? ''}`}>{macro.returns}</span>}</div></div>
-        {macro.exampleUsage?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Example Usage')}</div><ul className={`macro-example-list ${stylex.props(styles.detailExamples).className ?? ''}`}>{macro.exampleUsage.map((example, i) => <li key={i} className={stylex.props(styles.detailExample).className}><code className={stylex.props(styles.detailExampleCode).className}>{example}</code></li>)}</ul></div>}
-        {macro.aliases?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Aliases')}</div><ul className={`macro-alias-list ${stylex.props(styles.detailAliases).className ?? ''}`}>{macro.aliases.map(({ alias, visible }) => <li key={alias} className={`macro-alias-item${visible ? '' : ' isHidden'} ${stylex.props(styles.detailAlias, !visible && styles.detailAliasHidden).className ?? ''}`}><code className={stylex.props(styles.detailAliasListCode, !visible && styles.detailAliasCodeHidden).className}>{`{{${alias}}}`}</code>{!visible && <span className={`macro-alias-hidden-badge ${stylex.props(styles.detailHiddenBadge).className ?? ''}`} title="This alias is deprecated and will not be shown in documentation or autocomplete">(deprecated)</span>}</li>)}</ul></div>}
+        {macro.exampleUsage?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Example Usage')}</div><ul className={`macro-example-list ${stylex.props(styles.detailExamples).className ?? ''}`}>{macro.exampleUsage.map((example: any, i: any) => <li key={i} className={stylex.props(styles.detailExample).className}><code className={stylex.props(styles.detailExampleCode).className}>{example}</code></li>)}</ul></div>}
+        {macro.aliases?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Aliases')}</div><ul className={`macro-alias-list ${stylex.props(styles.detailAliases).className ?? ''}`}>{macro.aliases.map(({ alias, visible }: any) => <li key={alias} className={`macro-alias-item${visible ? '' : ' isHidden'} ${stylex.props(styles.detailAlias, !visible && styles.detailAliasHidden).className ?? ''}`}><code className={stylex.props(styles.detailAliasListCode, !visible && styles.detailAliasCodeHidden).className}>{`{{${alias}}}`}</code>{!visible && <span className={`macro-alias-hidden-badge ${stylex.props(styles.detailHiddenBadge).className ?? ''}`} title="This alias is deprecated and will not be shown in documentation or autocomplete">(deprecated)</span>}</li>)}</ul></div>}
     </div>;
 }
 
@@ -122,11 +122,11 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
         }
         if (sorted) {
             for (const list of map.values()) {
-                list.sort((a, b) => a.name.localeCompare(b.name));
+                list.sort((a: any, b: any) => a.name.localeCompare(b.name));
             }
         }
         return [...map.entries()]
-            .sort((a, b) => categoryConfigOf(categoryConfig, a[0]).order - categoryConfigOf(categoryConfig, b[0]).order);
+            .sort((a: any, b: any) => categoryConfigOf(categoryConfig, a[0]).order - categoryConfigOf(categoryConfig, b[0]).order);
     }, [macros, sorted, categoryConfig]);
 
     // Fuzzy search over the full corpus, matching legacy weighting.
@@ -134,11 +134,11 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
         const searchData = searchCorpus.map(macro => ({
             name: macro.name,
             aliasOf: macro.aliasOf,
-            aliases: macro.aliases?.map(a => a.alias).join(' '),
+            aliases: macro.aliases?.map((a: any) => a.alias).join(' '),
             description: macro.description || '',
             category: categoryConfigOf(categoryConfig, macro.category).label,
-            argNames: (macro.unnamedArgDefs ?? []).map(d => d.name).join(' '),
-            argDescriptions: (macro.unnamedArgDefs ?? []).map(d => d.description || '').join(' '),
+            argNames: (macro.unnamedArgDefs ?? []).map((d: any) => d.name).join(' '),
+            argDescriptions: (macro.unnamedArgDefs ?? []).map((d: any) => d.description || '').join(' '),
         }));
         return new Fuse(searchData, {
             keys: [

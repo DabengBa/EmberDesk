@@ -1,22 +1,22 @@
 import { describe, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/lib/macros/autocomplete/MacroAutoCompleteStyles.js', () => ({
+vi.doMock('../app/lib/macros/autocomplete/MacroAutoCompleteStyles.ts', () => ({
     styleMacroAutocompleteDetails: element => element,
     styleMacroAutocompleteItem: element => element,
 }));
-vi.doMock('../app/lib/macros/engine/MacroBrowser.js', () => ({
+vi.doMock('../app/lib/macros/engine/MacroBrowser.ts', () => ({
     formatMacroSignature: vi.fn(), createSourceIndicator: vi.fn(), createAliasIndicator: vi.fn(), renderMacroDetails: vi.fn(),
 }));
 
 
 async function importFreshAutocompleteModule() {
     vi.resetModules();
-    return import('../app/lib/macros/autocomplete/autocomplete-ranking.js');
+    return import('../app/lib/macros/autocomplete/autocomplete-ranking.ts');
 }
 
 describe('autocomplete ranking helpers', () => {
     test('macro suggestions are not truncated when chat text starts with a slash', async () => {
-        const { AutoComplete } = await import('../app/lib/macros/autocomplete/AutoComplete.js');
+        const { AutoComplete } = await import('../app/lib/macros/autocomplete/AutoComplete.ts');
         const textarea = { value: '/{{', selectionStart: 3 };
         const options = Array.from({ length: 40 }, (_, index) => ({ name: `macro-${index}`, value: `macro-${index}` }));
         const ac = Object.create(AutoComplete.prototype);
@@ -50,7 +50,7 @@ describe('autocomplete ranking helpers', () => {
     });
 
     test('macro autocomplete preserves its icon, slash syntax and variable shorthand', async () => {
-        const { EnhancedMacroAutoCompleteOption, parseMacroContext } = await import('../app/lib/macros/autocomplete/EnhancedMacroAutoCompleteOption.js');
+        const { EnhancedMacroAutoCompleteOption, parseMacroContext } = await import('../app/lib/macros/autocomplete/EnhancedMacroAutoCompleteOption.ts');
         const option = new EnhancedMacroAutoCompleteOption({ name: '//', minArgs: 0, maxArgs: 0, list: null }, { fullText: '/' });
         expect(option.typeIcon).toBe('{{');
         expect(option.replacementStartOffset).toBe(-1);

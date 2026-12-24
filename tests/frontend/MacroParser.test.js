@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MacroParser } from '../../app/lib/macros/engine/MacroParser.js';
+import { MacroParser } from '../../app/lib/macros/engine/MacroParser.ts';
 
 /** @typedef {import('chevrotain').CstNode} CstNode */
 /** @typedef {import('chevrotain').IRecognitionException} IRecognitionException */
