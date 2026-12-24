@@ -30,28 +30,27 @@ export const optionsMenuStyles = stylex.create({
         maxHeight: 'calc(100dvh - calc(2 * var(--bottomFormBlockSize) + 10px))',
         overflowY: 'auto',
         fontSize: 'var(--mainFontSize)',
-        ':is(svg)': {
+        ':is(i)': {
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             width: '15px',
             height: '15px',
+            fontSize: '14px',
             flexShrink: 0,
             color: 'color-mix(in srgb, var(--ivory) 65%, transparent)',
             pointerEvents: 'none',
         },
-        ':is(button:hover, button:focus-visible) svg': {
+        ':is(button:hover, button:focus-visible) i': {
             color: 'var(--ivory)',
-        },
-        ':is(hr)': {
-            margin: '6px 0',
-            padding: 0,
-            border: 0,
-            borderTopWidth: '1px',
-            borderTopStyle: 'solid',
-            borderTopColor: 'rgba(255, 244, 230, 0.06)',
-            background: 'none',
         },
         ':is(span)': {
             verticalAlign: 'middle',
         },
+    },
+    divider: {
+        marginTop: '6px',
+        marginBottom: '6px',
     },
     item: {
         display: 'flex',
