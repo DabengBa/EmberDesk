@@ -1,5 +1,5 @@
+import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import { useSyncExternalStore } from 'react';
-import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import type { ToolBindingsService } from '@/lib/tool-bindings-service';
 import { FieldSwitch } from '../fields/FieldSwitch';
@@ -15,37 +15,66 @@ export type ToolBindingsBridge = {
 export function ToolBindingsToolbar({ bridge }: { bridge: ToolBindingsBridge }) {
     const { service } = bridge;
     const { forceTool } = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot);
-    return <div {...stylex.props(toolBindingStyles.toolbar)}>
-        <div {...stylex.props(toolBindingStyles.forceControl)}>
+    return <Stack xstyle={toolBindingStyles.toolbar}>
+        <Stack xstyle={toolBindingStyles.forceControl}>
             <label id="tool_choice_required_label" htmlFor="tool_choice_required">{translate('Force call')}</label>
             <FieldSwitch attrs={{ id: 'tool_choice_required', 'aria-labelledby': 'tool_choice_required_label' }} checked={forceTool} onToggle={value => service.setForceTool(value)} />
-        </div>
-        <button type="button" id="open_tool_binding_editor" {...stylex.props(regexSettingsStyles.button, regexSettingsStyles.create, toolBindingStyles.add)} onClick={() => void bridge.openEditor(null)}>
-            <i className="fa-solid fa-plus" aria-hidden="true" /><span>{translate('Add tool')}</span>
-        </button>
-    </div>;
+        </Stack>
+        <Button
+            id="open_tool_binding_editor"
+            size="sm"
+            variant="ghost"
+            label={translate('Add tool')}
+            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            xstyle={[regexSettingsStyles.button, regexSettingsStyles.create, toolBindingStyles.add]}
+            onClick={() => void bridge.openEditor(null)}
+        />
+    </Stack>;
 }
 
 export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
     const { service } = bridge;
     const { bindings } = useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot);
-    return <div id="saved_tool_bindings" {...stylex.props(toolBindingStyles.list)}>
-        {bindings.length === 0 && <button type="button" {...stylex.props(regexSettingsStyles.button, toolBindingStyles.emptySlot)} onClick={() => void bridge.openEditor(null)}>
-            <i className="fa-solid fa-plus" aria-hidden="true" />{translate('No tool bindings yet. Click to add.')}
-        </button>}
+    return <Stack id="saved_tool_bindings" xstyle={toolBindingStyles.list}>
+        {bindings.length === 0 && <Button
+            size="sm"
+            variant="ghost"
+            label={translate('No tool bindings yet. Click to add.')}
+            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            xstyle={[regexSettingsStyles.button, toolBindingStyles.emptySlot]}
+            onClick={() => void bridge.openEditor(null)}
+        />}
         {bindings.map(binding => {
             const name = binding.displayName ? `${binding.displayName} (${binding.name})` : binding.name;
-            return <div key={binding.id} data-tool-binding-row {...stylex.props(toolBindingStyles.row)}>
-                <div data-tool-binding-name {...stylex.props(toolBindingStyles.name, !binding.enabled && toolBindingStyles.disabledName)}>
-                    <span {...stylex.props(toolBindingStyles.nameText)} title={name}>{name}</span>
+            return <Stack key={binding.id} data-tool-binding-row="" xstyle={toolBindingStyles.row}>
+                <Stack data-tool-binding-name="" xstyle={[toolBindingStyles.name, !binding.enabled && toolBindingStyles.disabledName]}>
+                    <Text xstyle={toolBindingStyles.nameText} aria-label={name}>{name}</Text>
                     {binding.stealth && <i className="fa-solid fa-ghost fa-sm" title={translate('Stealth: hidden from chat, no follow-up generation')} />}
-                </div>
-                <div {...stylex.props(regexSettingsStyles.actions)}>
+                </Stack>
+                <Stack xstyle={regexSettingsStyles.actions}>
                     <FieldSwitch variant="success" checked={binding.enabled} ariaLabel={`${translate('Enabled')}: ${binding.displayName || binding.name}`} onToggle={enabled => service.save({ ...binding, enabled })} />
-                    <button type="button" data-tool-binding-edit {...stylex.props(regexSettingsStyles.button, regexSettingsStyles.presetAction)} title={translate('Edit')} aria-label={translate('Edit')} onClick={() => void bridge.openEditor(binding.id)}><i className="fa-solid fa-pencil" aria-hidden="true" /></button>
-                    <button type="button" data-tool-binding-delete {...stylex.props(regexSettingsStyles.button, regexSettingsStyles.presetAction, regexSettingsStyles.danger)} title={translate('Delete')} aria-label={translate('Delete')} onClick={() => void bridge.deleteBinding(binding.id)}><i className="fa-solid fa-trash" aria-hidden="true" /></button>
-                </div>
-            </div>;
+                    <IconButton
+                        data-tool-binding-edit=""
+                        size="sm"
+                        variant="ghost"
+                        label={translate('Edit')}
+                        tooltip={translate('Edit')}
+                        icon={<i className="fa-solid fa-pencil" aria-hidden="true" />}
+                        xstyle={[regexSettingsStyles.button, regexSettingsStyles.presetAction]}
+                        onClick={() => void bridge.openEditor(binding.id)}
+                    />
+                    <IconButton
+                        data-tool-binding-delete=""
+                        size="sm"
+                        variant="ghost"
+                        label={translate('Delete')}
+                        tooltip={translate('Delete')}
+                        icon={<i className="fa-solid fa-trash" aria-hidden="true" />}
+                        xstyle={[regexSettingsStyles.button, regexSettingsStyles.presetAction, regexSettingsStyles.danger]}
+                        onClick={() => void bridge.deleteBinding(binding.id)}
+                    />
+                </Stack>
+            </Stack>;
         })}
-    </div>;
+    </Stack>;
 }

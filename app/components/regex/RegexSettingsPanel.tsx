@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -34,25 +35,33 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
         finally { setScopePending(false); }
     }
 
-    return <div className={`regex_settings ${stylex.props(sx.panel).className ?? ''}`}>
-        <div {...stylex.props(sx.toolbar, tab === 'tools' && sx.toolsToolbar)}>
-            <div className={`wpc-tabs ${stylex.props(aiConfigControlStyles.segmentedControl, sx.tabs, tab === 'tools' && sx.toolsTabs).className ?? ''}`} role="tablist" aria-label={translate('Regex panel sections')}>
+    return <Stack className="regex_settings" xstyle={sx.panel}>
+        <Stack xstyle={[sx.toolbar, tab === 'tools' && sx.toolsToolbar]}>
+            <Stack className="wpc-tabs" xstyle={[aiConfigControlStyles.segmentedControl, sx.tabs, tab === 'tools' && sx.toolsTabs]} role="tablist" aria-label={translate('Regex panel sections')}>
                 <SlidingHighlight selected='button[aria-selected="true"]' />
-                {(['regex', 'tools'] as const).map(value => <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={value === 'regex' ? 'regex_tab_content' : 'tool_bindings_tab_content'}
-                    className={`wpc-tab${tab === value ? ' wpc-tab-active' : ''} ${stylex.props(aiConfigControlStyles.segmentedOption, tab === value && aiConfigControlStyles.segmentedOptionSelected, tab === 'tools' && sx.toolsTabOption).className ?? ''}`}
-                    onClick={() => setTab(value)}>{translate(value === 'regex' ? 'Regex' : 'Tool bindings')}</button>)}
-            </div>
-            <div hidden={tab !== 'regex'}>
-                <div {...stylex.props(sx.actions)}>
-                    <button type="button" id="regex_bulk_edit" aria-pressed={list.bulk} {...stylex.props(sx.button, list.bulk && sx.pressed)} disabled={list.pending} onClick={() => list.setBulk(!list.bulk)}>{translate('Bulk Edit')}</button>
-                    <button type="button" id="import_regex" {...stylex.props(sx.button)} onClick={() => fileInput.current?.click()}>{translate('Import')}</button>
-                    <button type="button" id="open_regex_debugger" {...stylex.props(sx.button)} onClick={() => dispatch(() => toolbar?.openDebugger())}>{translate('Debugger', 'ext_regex_debugger')}</button>
+                {(['regex', 'tools'] as const).map(value => <Button
+                    key={value}
+                    size="sm"
+                    variant="ghost"
+                    role="tab"
+                    aria-selected={tab === value}
+                    aria-controls={value === 'regex' ? 'regex_tab_content' : 'tool_bindings_tab_content'}
+                    label={translate(value === 'regex' ? 'Regex' : 'Tool bindings')}
+                    xstyle={[aiConfigControlStyles.segmentedOption, tab === value && aiConfigControlStyles.segmentedOptionSelected, tab === 'tools' && sx.toolsTabOption]}
+                    onClick={() => setTab(value)}
+                />)}
+            </Stack>
+            <Stack hidden={tab !== 'regex'}>
+                <Stack xstyle={sx.actions}>
+                    <Button id="regex_bulk_edit" size="sm" variant="ghost" label={translate('Bulk Edit')} aria-pressed={list.bulk} xstyle={[sx.button, list.bulk && sx.pressed]} isDisabled={list.pending} onClick={() => list.setBulk(!list.bulk)} />
+                    <Button id="import_regex" size="sm" variant="ghost" label={translate('Import')} xstyle={sx.button} onClick={() => fileInput.current?.click()} />
+                    <Button id="open_regex_debugger" size="sm" variant="ghost" label={translate('Debugger', 'ext_regex_debugger')} xstyle={sx.button} onClick={() => dispatch(() => toolbar?.openDebugger())} />
                     <input type="file" id="import_regex_file" hidden accept="*.json" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) dispatch(() => toolbar?.importFiles(files)); }} />
-                </div>
-            </div>
-            {toolBindings && <div hidden={tab !== 'tools'} {...stylex.props(sx.toolsActions)}><ToolBindingsToolbar bridge={toolBindings} /></div>}
-        </div>
-        <div id="regex_tab_content" role="tabpanel" aria-label={translate('Regex')} hidden={tab !== 'regex'}>
+                </Stack>
+            </Stack>
+            {toolBindings && <Stack hidden={tab !== 'tools'} xstyle={sx.toolsActions}><ToolBindingsToolbar bridge={toolBindings} /></Stack>}
+        </Stack>
+        <Stack id="regex_tab_content" role="tabpanel" aria-label={translate('Regex')} hidden={tab !== 'regex'}>
             <RegexBulkControls list={list} />
             <RegexPresetControls controller={presets} onError={message => toolbar?.onError(message)} />
             {scopes.map(scope => {
@@ -60,25 +69,34 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
                 const binding = 'binding' in scope ? toolbar?.[scope.binding] : undefined;
                 const available = list.snapshot.groups.some(group => group.type === scope.type && group.available);
                 const allowed = toolbar?.[scope.allowed] ?? (scope.type === 0);
-                return <section id={scope.id} key={scope.type} aria-labelledby={`${scope.id}_title`} {...stylex.props(sx.group)}>
-                    <div {...stylex.props(sx.groupHeader)}>
-                        <div {...stylex.props(sx.scopeLabel)}>
+                return <Stack as="section" id={scope.id} key={scope.type} aria-labelledby={`${scope.id}_title`} xstyle={sx.group}>
+                    <Stack xstyle={sx.groupHeader}>
+                        <Stack xstyle={sx.scopeLabel}>
                             <strong id={`${scope.id}_title`} {...stylex.props(sx.scopeName)}>{name}</strong>
-                            {binding && <span title={binding} {...stylex.props(sx.binding)}>· {binding}</span>}
-                        </div>
-                        <div {...stylex.props(sx.actions)}>
-                            <button type="button" id={scope.create} title={translate(scope.newTitle)} aria-label={translate(scope.newTitle)} {...stylex.props(sx.button, sx.create)} disabled={!available} onClick={() => dispatch(() => toolbar?.openEditor(scope.type))}>
-                                <i className="fa-solid fa-plus" aria-hidden="true" />{translate('New script', 'regex_scope_new')}
-                            </button>
+                            {binding && <Text aria-label={binding} xstyle={sx.binding}>· {binding}</Text>}
+                        </Stack>
+                        <Stack xstyle={sx.actions}>
+                            <Button
+                                id={scope.create}
+                                size="sm"
+                                variant="ghost"
+                                label={translate('New script', 'regex_scope_new')}
+                                tooltip={translate(scope.newTitle)}
+                                aria-label={translate(scope.newTitle)}
+                                icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                                xstyle={[sx.button, sx.create]}
+                                isDisabled={!available}
+                                onClick={() => dispatch(() => toolbar?.openEditor(scope.type))}
+                            />
                             <FieldSwitch attrs={{ id: scope.toggle }} ariaLabel={name} checked={allowed} disabled={!toolbar || !available || scopePending || list.pending} onToggle={value => void authorize(scope.setAllowed, value)} />
-                        </div>
-                    </div>
-                    <div id={scope.list} className={`regex-script-container ${stylex.props(sx.rules, !allowed && sx.inactiveRules).className ?? ''}`}><RegexRuleGroup list={list} type={scope.type} /></div>
-                </section>;
+                        </Stack>
+                    </Stack>
+                    <Stack id={scope.list} className="regex-script-container" xstyle={[sx.rules, !allowed && sx.inactiveRules]}><RegexRuleGroup list={list} type={scope.type} /></Stack>
+                </Stack>;
             })}
-        </div>
-        <div id="tool_bindings_tab_content" role="tabpanel" aria-label={translate('Tool bindings')} hidden={tab !== 'tools'}>
+        </Stack>
+        <Stack id="tool_bindings_tab_content" role="tabpanel" aria-label={translate('Tool bindings')} hidden={tab !== 'tools'}>
             {toolBindings && <ToolBindingsPanel bridge={toolBindings} />}
-        </div>
-    </div>;
+        </Stack>
+    </Stack>;
 }

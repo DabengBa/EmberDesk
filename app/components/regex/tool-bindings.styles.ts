@@ -45,8 +45,6 @@ export const toolBindingEditorStyles = stylex.create({
         fontFamily: 'inherit',
         fontSize: { default: 'inherit', '@media (max-width: 768px)': 'max(16px, 1em)' },
         lineHeight: 1.4,
-        ':focus-visible': { outline: '2px solid var(--SmartThemeQuoteColor)', outlineOffset: '-2px' },
-        ':is([aria-invalid="true"])': { borderColor: 'var(--clay-warning)' },
     },
     multiline: { resize: 'vertical' },
     code: { fontFamily: 'var(--monoFontFamily, monospace)' },

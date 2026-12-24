@@ -16,7 +16,7 @@ describe('Wave B React surfaces', () => {
         const importTarget = readRepoFile('app/components/regex/RegexImportTargetControl.tsx');
         const indexJs = readRepoFile('app/lib/regex/index.ts');
 
-        // Editor: React-controlled form keeps the legacy field classes and IDs.
+        // Editor: React-controlled form keeps the field IDs and form names on Astryx inputs.
         for (const token of [
             'id="regex_editor_template"',
             'id="regex_test_mode_toggle"',
@@ -24,15 +24,15 @@ describe('Wave B React surfaces', () => {
             'id="regex_test_input"',
             'id="regex_test_output"',
             'id="regex_info_block"',
-            'className="regex_script_name text_pole textarea_compact"',
+            'id="regex_script_name"',
             'find_regex',
             'regex_replace_string',
             'regex_trim_strings',
             'name="replace_position"',
-            'name="disabled"',
-            'name="only_format_display"',
-            'name="only_format_prompt"',
-            'name="run_on_edit"',
+            'htmlName="disabled"',
+            'htmlName="only_format_display"',
+            'htmlName="only_format_prompt"',
+            'htmlName="run_on_edit"',
             'name="substitute_regex"',
             'name="min_depth"',
             'name="max_depth"',
@@ -123,8 +123,8 @@ describe('Wave B React surfaces', () => {
             'id="tb_parameters"',
             'id="tb_action_body"',
             'id="tb_format_message"',
-            'name="tb_enabled"',
-            'name="tb_stealth"',
+            'htmlName="tb_enabled"',
+            'htmlName="tb_stealth"',
             'id="tb_name_error"',
             'id="tb_parameters_error"',
         ]) {
