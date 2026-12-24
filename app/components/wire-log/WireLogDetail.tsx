@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useMemo, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { JsonViewer } from './JsonViewer';
@@ -69,10 +70,10 @@ async function copyText(text: string): Promise<boolean> {
 
 function MetaCell({ label, value }: { label: string; value: string | number | null | undefined }) {
     return (
-        <div {...stylex.props(styles.metaCell)}>
-            <span {...stylex.props(styles.metaLabel)}>{label}</span>
-            <span>{value ?? '—'}</span>
-        </div>
+        <Stack xstyle={styles.metaCell}>
+            <Text xstyle={styles.metaLabel}>{label}</Text>
+            <Text>{value ?? '—'}</Text>
+        </Stack>
     );
 }
 
@@ -83,26 +84,27 @@ function MessageRow({ message, index }: { message: WireLogChatMessage; index: nu
     const hasToolCalls = Array.isArray(message.tool_calls) && message.tool_calls.length > 0;
 
     return (
-        <div {...stylex.props(styles.message)}>
-            <button
-                type="button"
-                {...stylex.props(styles.disclosure, styles.messageSummary)}
+        <Stack xstyle={styles.message}>
+            <Button
+                label={`${role} #${index}`}
+                variant="ghost"
+                xstyle={[styles.disclosure, styles.messageSummary]}
                 aria-expanded={open}
                 onClick={() => setOpen(current => !current)}
             >
-                <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-                <span {...stylex.props(styles.messageRole)}>{role}</span>
-                <span>#{index}</span>
-                {typeof message.name === 'string' && message.name ? <span>{message.name}</span> : null}
-                {hasToolCalls ? <span {...stylex.props(styles.statusBadge)}>tools</span> : null}
-                {!open && preview ? <span {...stylex.props(styles.messagePreview)}>{preview}</span> : null}
-            </button>
+                <Text aria-hidden="true">{open ? '▾' : '▸'}</Text>
+                <Text xstyle={styles.messageRole}>{role}</Text>
+                <Text>#{index}</Text>
+                {typeof message.name === 'string' && message.name ? <Text>{message.name}</Text> : null}
+                {hasToolCalls ? <Text xstyle={styles.statusBadge}>tools</Text> : null}
+                {!open && preview ? <Text xstyle={styles.messagePreview}>{preview}</Text> : null}
+            </Button>
             {open ? (
-                <div {...stylex.props(styles.messageBody)}>
+                <Stack xstyle={styles.messageBody}>
                     <JsonViewer value={message} depth={2} label={`message ${index} ${role}`} />
-                </div>
+                </Stack>
             ) : null}
-        </div>
+        </Stack>
     );
 }
 
@@ -127,34 +129,34 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
 
     if (error) {
         return (
-            <div {...stylex.props(styles.detail)}>
-                <p role="alert" {...stylex.props(styles.feedback, styles.feedbackError)}>{error}</p>
-            </div>
+            <Stack xstyle={styles.detail}>
+                <Text as="p" role="alert" xstyle={[styles.feedback, styles.feedbackError]}>{error}</Text>
+            </Stack>
         );
     }
 
     if (isLoading) {
         return (
-            <div {...stylex.props(styles.detail)}>
+            <Stack xstyle={styles.detail}>
                 <output {...stylex.props(styles.feedback)}>{translate('Loading…')}</output>
-            </div>
+            </Stack>
         );
     }
 
     if (!record) {
         return (
-            <div {...stylex.props(styles.detail)}>
+            <Stack xstyle={styles.detail}>
                 <output {...stylex.props(styles.feedback)}>{translate('Select a log entry on the left to inspect its request and response.')}</output>
-            </div>
+            </Stack>
         );
     }
 
     return (
-        <div {...stylex.props(styles.detail)} data-wire-log-detail={record.id}>
+        <Stack xstyle={styles.detail} data-wire-log-detail={record.id}>
             <WireLogDetailToolbar record={record} replyText={replyText} isDeleting={isDeleting} onDelete={onDelete} onCopy={kind => { void copy(kind); }} />
             {copyStatus ? <output {...stylex.props(styles.feedback)}>{copyStatus}</output> : null}
 
-            <div {...stylex.props(styles.metaGrid)}>
+            <Stack xstyle={styles.metaGrid}>
                 <MetaCell label={translate('Time')} value={formatTimestamp(record.ts)} />
                 <MetaCell label={translate('Status')} value={record.status} />
                 <MetaCell label={translate('Model')} value={record.context?.model ?? null} />
@@ -173,70 +175,70 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
                 <MetaCell label={translate('Duration')} value={record.response?.durationMs != null ? `${record.response.durationMs} ms` : null} />
                 <MetaCell label={translate('First byte')} value={record.response?.ttftMs != null ? `${record.response.ttftMs} ms` : null} />
                 <MetaCell label={translate('Token usage')} value={formatUsage(record.response?.usage)} />
-            </div>
+            </Stack>
 
             {record.error ? (
-                <p role="alert" {...stylex.props(styles.feedback, styles.feedbackError)}>
+                <Text as="p" role="alert" xstyle={[styles.feedback, styles.feedbackError]}>
                     {record.error.message}
-                </p>
+                </Text>
             ) : null}
 
-            <div {...stylex.props(styles.sectionLabel)}>
-                <span>{translate('Request')}</span>
-                <span {...stylex.props(styles.statusBadge)}>{record.request?.method} {record.request?.url}</span>
-                {record.request?.truncated ? <span {...stylex.props(styles.statusBadge, styles.statusError)}>{translate('Truncated')}</span> : null}
-            </div>
-            <div {...stylex.props(styles.sectionLabel)}>
-                <span>messages（{messages.length}）</span>
-            </div>
+            <Stack xstyle={styles.sectionLabel}>
+                <Text>{translate('Request')}</Text>
+                <Text xstyle={styles.statusBadge}>{record.request?.method} {record.request?.url}</Text>
+                {record.request?.truncated ? <Text xstyle={[styles.statusBadge, styles.statusError]}>{translate('Truncated')}</Text> : null}
+            </Stack>
+            <Stack xstyle={styles.sectionLabel}>
+                <Text>messages（{messages.length}）</Text>
+            </Stack>
             {messages.length > 0 ? (
-                <div {...stylex.props(styles.messageList)}>
+                <Stack xstyle={styles.messageList}>
                     {messages.map((message, index) => (
                         <MessageRow key={index} message={message} index={index} />
                     ))}
-                </div>
+                </Stack>
             ) : (
-                <p {...stylex.props(styles.feedback)}>{translate('This request has no messages array.')}</p>
+                <Text as="p" xstyle={styles.feedback}>{translate('This request has no messages array.')}</Text>
             )}
 
-            <div {...stylex.props(styles.sectionLabel)}>{translate('Request body (full)')}</div>
+            <Stack xstyle={styles.sectionLabel}>{translate('Request body (full)')}</Stack>
             <JsonViewer value={record.request?.body ?? null} depth={1} label="request body" />
 
-            <div {...stylex.props(styles.sectionLabel)}>{translate('Request headers')}</div>
+            <Stack xstyle={styles.sectionLabel}>{translate('Request headers')}</Stack>
             <JsonViewer value={record.request?.headers ?? {}} depth={1} label="request headers" />
 
-            <div {...stylex.props(styles.sectionLabel)}>
-                <span>{translate('Response')}</span>
+            <Stack xstyle={styles.sectionLabel}>
+                <Text>{translate('Response')}</Text>
                 {record.response ? (
-                    <span {...stylex.props(styles.statusBadge)}>
+                    <Text xstyle={styles.statusBadge}>
                         {record.response.status} {record.response.streamed ? 'stream' : 'json'}
-                    </span>
+                    </Text>
                 ) : null}
-            </div>
+            </Stack>
             {replyText !== null ? (
                 <pre {...stylex.props(styles.pre)} data-wire-log-reply>{replyText}</pre>
             ) : (
-                <p {...stylex.props(styles.feedback)}>{translate('This record has no readable response text.')}</p>
+                <Text as="p" xstyle={styles.feedback}>{translate('This record has no readable response text.')}</Text>
             )}
             {reasoningText !== null ? (
                 <>
-                    <div {...stylex.props(styles.sectionLabel)}>{translate('Reasoning content')}</div>
+                    <Stack xstyle={styles.sectionLabel}>{translate('Reasoning content')}</Stack>
                     <pre {...stylex.props(styles.pre)} data-wire-log-reasoning>{reasoningText}</pre>
                 </>
             ) : null}
             {streamed ? (
                 <>
-                    <div {...stylex.props(styles.sectionLabel)}>
-                        <span>{translate('Streaming raw bytes (SSE)')}</span>
+                    <Stack xstyle={styles.sectionLabel}>
+                        <Text>{translate('Streaming raw bytes (SSE)')}</Text>
                         {streamed.rawTruncated ? (
-                            <span {...stylex.props(styles.statusBadge, styles.statusError)}>{translate('Truncated')}</span>
+                            <Text xstyle={[styles.statusBadge, styles.statusError]}>{translate('Truncated')}</Text>
                         ) : null}
-                    </div>
+                    </Stack>
                     <JsonViewer value={streamed.raw ?? ''} label="response stream" />
                 </>
             ) : null}
-            <div {...stylex.props(styles.sectionLabel)}>{translate('Response body (full)')}</div>
+            <Stack xstyle={styles.sectionLabel}>{translate('Response body (full)')}</Stack>
             <JsonViewer value={record.response?.body ?? null} depth={1} label="response body" />
-        </div>
+        </Stack>
     );
 }

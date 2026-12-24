@@ -55,9 +55,9 @@ describe('locale remediation wiring', () => {
     });
     test('wire log status filter options and list label are translated', () => {
         const source = (readRepoFile('app/components/wire-log/WireLogBrowser.tsx') + readRepoFile('app/components/wire-log/WireLogBrowserParts.tsx'));
-        expect(source).toContain('<option value="">{translate(\'All\')}</option>');
+        expect(source).toContain('{ value: \'\', label: translate(\'All\') }');
         for (const status of ['completed', 'error', 'pending']) {
-            expect(source).toContain(`<option value="${status}">{translate('${status}')}</option>`);
+            expect(source).toContain(`{ value: '${status}', label: translate('${status}') }`);
         }
         expect(source).toContain('aria-label={translate(\'Wire Log records\')}');
     });

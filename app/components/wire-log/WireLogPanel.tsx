@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -62,38 +63,38 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
                 }
             }}
         >
-            <div {...stylex.props(styles.panel)}>
-                <div {...stylex.props(styles.header)}>
-                    <span {...stylex.props(styles.title)}>{translate('Wire log')}</span>
+            <Stack xstyle={styles.panel}>
+                <Stack xstyle={styles.header}>
+                    <Text xstyle={styles.title}>{translate('Wire log')}</Text>
                     {scoped && chatId ? (
-                        <span {...stylex.props(styles.scope)} title={chatId}>{translate('Chat: ${0}').replace('${0}', String(chatId))}</span>
+                        <Text xstyle={styles.scope} aria-label={chatId}>{translate('Chat: ${0}').replace('${0}', String(chatId))}</Text>
                     ) : (
-                        <span {...stylex.props(styles.scope)}>{translate('All chats')}</span>
+                        <Text xstyle={styles.scope}>{translate('All chats')}</Text>
                     )}
-                    <span {...stylex.props(styles.spacer)} />
-                    <button
-                        type="button"
-                        {...stylex.props(styles.button, scoped ? styles.buttonActive : null)}
-                        disabled={!chatId}
+                    <Text xstyle={styles.spacer}>{''}</Text>
+                    <Button
+                        label={scoped ? translate('Only this chat') : translate('Show all')}
+                        size="sm"
+                        xstyle={[styles.button, scoped ? styles.buttonActive : null]}
+                        isDisabled={!chatId}
                         aria-pressed={scoped}
-                        title={chatId ? translate('Show only this chat / show all') : translate('No chat is open right now')}
+                        tooltip={chatId ? translate('Show only this chat / show all') : translate('No chat is open right now')}
                         onClick={() => setScoped(value => !value)}
-                    >
-                        {scoped ? translate('Only this chat') : translate('Show all')}
-                    </button>
-                    <button
-                        type="button"
-                        {...stylex.props(styles.button)}
-                        title={translate('Close')}
+                    />
+                    <Button
+                        label={translate('Close')}
+                        size="sm"
+                        isIconOnly
+                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                        xstyle={styles.button}
+                        tooltip={translate('Close')}
                         onClick={close}
-                    >
-                        <i className="fa-solid fa-xmark" aria-hidden="true" />
-                    </button>
-                </div>
-                <div {...stylex.props(styles.body)}>
+                    />
+                </Stack>
+                <Stack xstyle={styles.body}>
                     <WireLogBrowser chatId={scoped ? chatId : null} onConfigChange={bridge.onConfigChange} />
-                </div>
-            </div>
+                </Stack>
+            </Stack>
         </dialog>
     );
 }

@@ -44,7 +44,6 @@ export const wireLogStyles = stylex.create({
         fontFamily: 'inherit',
         fontSize: '0.9rem',
         padding: '4px 8px',
-        outline: { ':focus-visible': '1px solid var(--SmartThemeQuoteColor)' },
     },
     select: {
         width: '100%',
@@ -75,7 +74,6 @@ export const wireLogStyles = stylex.create({
         cursor: 'pointer',
         padding: '4px 10px',
         whiteSpace: 'nowrap',
-        opacity: { ':disabled': 0.55 },
     },
     buttonActive: {
         borderColor: 'var(--SmartThemeQuoteColor)',

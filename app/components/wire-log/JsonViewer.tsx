@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -45,10 +46,10 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
 
     if (!isContainer) {
         return (
-            <div style={{ paddingLeft: depth * 12 }}>
-                <span {...stylex.props(styles.tableTerm)}>{prefix}</span>
-                <span>{serializeForClipboard(value)}</span>
-            </div>
+            <Stack direction="horizontal" style={{ paddingLeft: depth * 12 }}>
+                <Text xstyle={styles.tableTerm}>{prefix}</Text>
+                <Text>{serializeForClipboard(value)}</Text>
+            </Stack>
         );
     }
 
@@ -61,22 +62,23 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
     const closeBrace = Array.isArray(value) ? ']' : '}';
 
     return (
-        <div>
-            <div style={{ paddingLeft: depth * 12 }}>
-                <button
-                    type="button"
-                    {...stylex.props(styles.disclosure)}
+        <Stack>
+            <Stack direction="horizontal" style={{ paddingLeft: depth * 12 }}>
+                <Button
+                    label={label ?? path}
+                    variant="ghost"
+                    xstyle={styles.disclosure}
                     aria-expanded={!isCollapsed}
                     onClick={() => onToggle(path)}
                 >
-                    <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
-                    <span {...stylex.props(styles.tableTerm)}>{prefix}</span>
-                    <span>
+                    <Text aria-hidden="true">{isCollapsed ? '▸' : '▾'}</Text>
+                    <Text xstyle={styles.tableTerm}>{prefix}</Text>
+                    <Text>
                         {openBrace}
                         {isCollapsed ? ` ${previewOf(value)} ${closeBrace}` : ''}
-                    </span>
-                </button>
-            </div>
+                    </Text>
+                </Button>
+            </Stack>
             {isCollapsed ? null : (
                 <>
                     {entries.map(([key, child]) => (
@@ -90,10 +92,10 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
                             onToggle={onToggle}
                         />
                     ))}
-                    <div style={{ paddingLeft: depth * 12 }}>{closeBrace}</div>
+                    <Stack style={{ paddingLeft: depth * 12 }}>{closeBrace}</Stack>
                 </>
             )}
-        </div>
+        </Stack>
     );
 }export type JsonViewerProps = {
     value: unknown;
@@ -154,17 +156,16 @@ export function JsonViewer({ value, label = 'JSON', depth = 0 }: JsonViewerProps
     );
 
     return (
-        <div>
-            <div {...stylex.props(styles.cardHeader)}>
-                <button
-                    type="button"
-                    {...stylex.props(styles.button)}
+        <Stack>
+            <Stack xstyle={styles.cardHeader}>
+                <Button
+                    label={copyLabel}
+                    size="sm"
+                    xstyle={styles.button}
                     data-wire-log-copy={label}
                     onClick={() => { void copyJson(); }}
-                >
-                    {copyLabel}
-                </button>
-            </div>
+                />
+            </Stack>
             <pre {...stylex.props(styles.codeBlock)} aria-label={`${label} JSON`}>
                 <JsonNode
                     value={value}
@@ -174,6 +175,6 @@ export function JsonViewer({ value, label = 'JSON', depth = 0 }: JsonViewerProps
                     onToggle={toggle}
                 />
             </pre>
-        </div>
+        </Stack>
     );
 }

@@ -159,24 +159,29 @@ describe('Wave B React surfaces', () => {
         const adapter = readRepoFile('app/lib/macros/engine/MacroBrowser.ts');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
-        // React surface keeps the class contract used by macros.css.
+        // React surface uses Astryx primitives, StyleX slots, and behavioral data attributes.
         for (const token of [
-            'macroBrowser',
-            'macro-toolbar',
-            'macro-search-input',
-            'macro-sort-btn',
-            'macro-container',
-            'macro-list-panel',
-            'macro-category-header',
-            'macro-item',
-            'macro-signature',
-            'macro-desc-preview',
-            'macro-alias-indicator',
-            'macro-source',
-            'macro-details-panel',
-            'macro-details-placeholder',
-            'isFiltered',
-            'isAlias',
+            '<Stack',
+            '<TextInput',
+            '<Button',
+            '<Code',
+            'styles.root',
+            'styles.toolbar',
+            'styles.searchInput',
+            'styles.sortButton',
+            'styles.container',
+            'styles.listPanel',
+            'styles.categoryHeader',
+            'styles.item',
+            'styles.signature',
+            'styles.description',
+            'styles.source',
+            'styles.detailsPanel',
+            'styles.detailsPlaceholder',
+            'styles.itemFiltered',
+            'data-macro-name=',
+            'data-category=',
+            'data-empty=',
         ]) {
             expect(component).toContain(token);
         }

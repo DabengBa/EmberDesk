@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Code, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useMemo, useRef, useState, useEffect, useCallback, useId } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
@@ -29,13 +29,11 @@ function categoryConfigOf(config: MacroBrowserProps['categoryConfig'], category:
 function SourceIndicator({ macro, details = false }: { macro: MacroBrowserMacro; details?: boolean }) {
     useTranslated('');
     const { isExtension, isThirdParty, name } = macro.source ?? {};
-    const classes = ['macro-source', 'fa-solid'];
+    const iconClass = isExtension ? 'fa-solid fa-cubes' : 'fa-solid fa-star-of-life';
     const visualClasses: CompiledStyles[] = [styles.source];
     if (isExtension) {
-        classes.push('isExtension', 'fa-cubes', isThirdParty ? 'isThirdParty' : 'isCore');
         visualClasses.push(isThirdParty ? styles.sourceExtensionThirdParty : styles.sourceExtensionCore);
     } else {
-        classes.push('isCore', 'fa-star-of-life');
         visualClasses.push(styles.sourceCore);
     }
     const title = [
@@ -44,8 +42,9 @@ function SourceIndicator({ macro, details = false }: { macro: MacroBrowserMacro;
         name,
     ].filter(Boolean).join('\n');
     return (
-        <span
-            className={`${classes.join(' ')} ${stylex.props(...visualClasses, details && styles.detailSource).className ?? ''}`}
+        <i
+            className={`${iconClass} ${stylex.props(...visualClasses, details && styles.detailSource).className ?? ''}`}
+            aria-hidden="true"
             title={title}
         />
     );
@@ -60,47 +59,116 @@ function MacroItem({ macro, selected, filtered, onSelect, formatSignature, detai
     detailsId: string;
 }) {
     useTranslated('');
-    const classes = ['macro-item'];
-    if (macro.aliasOf) classes.push('isAlias');
-    if (selected) classes.push('selected');
-    if (filtered) classes.push('isFiltered');
-    const visualClasses = stylex.props(
-        styles.focusable,
-        styles.item,
-        selected && styles.itemSelected,
-        filtered && styles.itemFiltered,
-    ).className ?? '';
     return (
-        <button type="button" className={`${classes.join(' ')} ${visualClasses}`} data-macro-name={macro.name} aria-pressed={selected} aria-controls={detailsId} onClick={onSelect}>
-            <code className={`macro-signature ${stylex.props(styles.signature).className ?? ''}`}>{formatSignature(macro)}</code>
-            <span className={`macro-desc-preview ${stylex.props(styles.description, selected && styles.descriptionSelected).className ?? ''}`}>{macro.description || translate('No description')}</span>
+        <Button
+            label={formatSignature(macro)}
+            variant="ghost"
+            xstyle={[
+                styles.item,
+                selected && styles.itemSelected,
+                filtered && styles.itemFiltered,
+            ]}
+            data-macro-name={macro.name}
+            aria-pressed={selected}
+            aria-controls={detailsId}
+            onClick={onSelect}
+        >
+            <Code xstyle={styles.signature}>{formatSignature(macro)}</Code>
+            <Text xstyle={[styles.description, selected && styles.descriptionSelected]}>{macro.description || translate('No description')}</Text>
             {macro.aliasOf && (
-                <span className="macro-alias-indicator fa-solid fa-arrow-turn-up" title={t`Alias of ${'{{' + macro.aliasOf + '}}'}`} aria-hidden="true" />
+                <i className="fa-solid fa-arrow-turn-up" title={t`Alias of ${'{{' + macro.aliasOf + '}}'}`} aria-hidden="true" />
             )}
             <SourceIndicator macro={macro} />
-        </button>
+        </Button>
     );
 }
 
 function TypeBadge({ type }: { type: MacroBrowserMacro['returnType'] }) {
-    return <span className={`macro-arg-type ${stylex.props(styles.detailType).className ?? ''}`} title={Array.isArray(type) ? `Accepts: ${type.join(', ')}` : undefined}>{Array.isArray(type) ? type.join(' | ') : type}</span>;
+    return <Text xstyle={styles.detailType} aria-label={Array.isArray(type) ? `Accepts: ${type.join(', ')}` : undefined}>{Array.isArray(type) ? type.join(' | ') : type}</Text>;
 }
 
 function MacroDetails({ macro, formatSignature, categoryConfig }: { macro: MacroBrowserMacro; formatSignature: MacroBrowserHelpers['formatMacroSignature']; categoryConfig: MacroBrowserProps['categoryConfig'] }) {
     const bounds = macro.list ? [macro.list.min > 0 ? `min: ${macro.list.min}` : '', macro.list.max !== null ? `max: ${macro.list.max}` : ''].filter(Boolean) : [];
-    return <div className="macro-details">
-        <div className={`macro-details-header ${stylex.props(styles.detailHeader).className ?? ''}`}><code className={`macro-details-name ${stylex.props(styles.detailName).className ?? ''}`}>{formatSignature(macro)}</code><SourceIndicator macro={macro} details /></div>
-        <span className={`macro-category-badge ${stylex.props(styles.detailCategory).className ?? ''}`}>{translate(categoryConfigOf(categoryConfig, macro.category).label)}</span>
-        {macro.aliasOf && <div className={`macro-alias-of ${stylex.props(styles.detailAliasOf).className ?? ''}`}><i className={`fa-solid fa-arrow-turn-up ${stylex.props(styles.detailAliasIcon).className ?? ''}`} aria-hidden="true" /> Alias of <code className={stylex.props(styles.detailAliasCode).className}>{`{{${macro.aliasOf}}}`}</code></div>}
-        <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Description')}</div><div className={`macro-details-text ${stylex.props(styles.detailText).className ?? ''}`}>{macro.description || translate('No description')}</div></div>
-        {(macro.unnamedArgDefs.length > 0 || macro.list) && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Arguments')}</div><Stack as="ul" className="macro-args-list" xstyle={styles.detailArgs}>
-            {macro.unnamedArgDefs.map((arg: any, i: any) => <Stack as="li" key={i} className={`macro-arg-item${arg.optional ? ' isOptional' : ''}`} xstyle={styles.detailArg}><code className={`macro-arg-name ${stylex.props(styles.detailArgName).className ?? ''}`}>{arg.name || `arg${i + 1}`}</code><TypeBadge type={arg.type ?? 'string'} /><span className={`${arg.optional ? 'macro-arg-optional' : 'macro-arg-required'} ${stylex.props(!arg.optional && styles.detailRequired).className ?? ''}`}>{arg.optional ? (arg.defaultValue !== undefined ? `(optional, default: ${arg.defaultValue === '' ? '<empty string>' : arg.defaultValue})` : '(optional)') : '(required)'}</span>{arg.description && <span className={`macro-arg-desc ${stylex.props(styles.detailArgDescription).className ?? ''}`}>{` — ${arg.description}`}</span>}{arg.sampleValue && <span className={`macro-arg-sample ${stylex.props(styles.detailSample).className ?? ''}`}>{` (e.g. ${arg.sampleValue})`}</span>}</Stack>)}
-            {macro.list && <Stack as="li" className="macro-arg-item macro-arg-list" xstyle={styles.detailArg}><code className={`macro-arg-name ${stylex.props(styles.detailArgName).className ?? ''}`}>item1::item2::...</code><span className={`macro-arg-list-info ${stylex.props(styles.detailListInfo).className ?? ''}`}>{bounds.length ? ` (list, ${bounds.join(', ')})` : ' (variable-length list)'}</span></Stack>}
-        </Stack></div>}
-        <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Returns')}</div><div className={`macro-returns-content ${stylex.props(styles.detailReturns).className ?? ''}`}><TypeBadge type={macro.returnType} />{macro.returns && <span className={`macro-details-text ${stylex.props(styles.detailText).className ?? ''}`}>{macro.returns}</span>}</div></div>
-        {macro.exampleUsage?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Example Usage')}</div><Stack as="ul" className="macro-example-list" xstyle={styles.detailExamples}>{macro.exampleUsage.map((example: any, i: any) => <Stack as="li" key={i} xstyle={styles.detailExample}><code className={stylex.props(styles.detailExampleCode).className}>{example}</code></Stack>)}</Stack></div>}
-        {macro.aliases?.length > 0 && <div className={`macro-details-section ${stylex.props(styles.detailSection).className ?? ''}`}><div className={`macro-details-label ${stylex.props(styles.detailLabel).className ?? ''}`}>{translate('Aliases')}</div><Stack as="ul" className="macro-alias-list" xstyle={styles.detailAliases}>{macro.aliases.map(({ alias, visible }: any) => <Stack as="li" key={alias} className={`macro-alias-item${visible ? '' : ' isHidden'}`} xstyle={[styles.detailAlias, !visible && styles.detailAliasHidden]}><code className={stylex.props(styles.detailAliasListCode, !visible && styles.detailAliasCodeHidden).className}>{`{{${alias}}}`}</code>{!visible && <span className={`macro-alias-hidden-badge ${stylex.props(styles.detailHiddenBadge).className ?? ''}`} title="This alias is deprecated and will not be shown in documentation or autocomplete">(deprecated)</span>}</Stack>)}</Stack></div>}
-    </div>;
+    return (
+        <Stack>
+            <Stack xstyle={styles.detailHeader}>
+                <Code xstyle={styles.detailName}>{formatSignature(macro)}</Code>
+                <SourceIndicator macro={macro} details />
+            </Stack>
+            <Text xstyle={styles.detailCategory}>{translate(categoryConfigOf(categoryConfig, macro.category).label)}</Text>
+            {macro.aliasOf && (
+                <Stack xstyle={styles.detailAliasOf}>
+                    <i className={`fa-solid fa-arrow-turn-up ${stylex.props(styles.detailAliasIcon).className ?? ''}`} aria-hidden="true" />
+                    {' Alias of '}
+                    <Code xstyle={styles.detailAliasCode}>{`{{${macro.aliasOf}}}`}</Code>
+                </Stack>
+            )}
+            <Stack xstyle={styles.detailSection}>
+                <Stack xstyle={styles.detailLabel}>{translate('Description')}</Stack>
+                <Stack xstyle={styles.detailText}>{macro.description || translate('No description')}</Stack>
+            </Stack>
+            {(macro.unnamedArgDefs.length > 0 || macro.list) && (
+                <Stack xstyle={styles.detailSection}>
+                    <Stack xstyle={styles.detailLabel}>{translate('Arguments')}</Stack>
+                    <Stack as="ul" xstyle={styles.detailArgs}>
+                        {macro.unnamedArgDefs.map((arg: any, i: any) => (
+                            <Stack as="li" key={i} xstyle={styles.detailArg}>
+                                <Code xstyle={styles.detailArgName}>{arg.name || `arg${i + 1}`}</Code>
+                                <TypeBadge type={arg.type ?? 'string'} />
+                                <Text xstyle={!arg.optional && styles.detailRequired}>
+                                    {arg.optional ? (arg.defaultValue !== undefined ? `(optional, default: ${arg.defaultValue === '' ? '<empty string>' : arg.defaultValue})` : '(optional)') : '(required)'}
+                                </Text>
+                                {arg.description && <Text xstyle={styles.detailArgDescription}>{` — ${arg.description}`}</Text>}
+                                {arg.sampleValue && <Text xstyle={styles.detailSample}>{` (e.g. ${arg.sampleValue})`}</Text>}
+                            </Stack>
+                        ))}
+                        {macro.list && (
+                            <Stack as="li" xstyle={styles.detailArg}>
+                                <Code xstyle={styles.detailArgName}>item1::item2::...</Code>
+                                <Text xstyle={styles.detailListInfo}>{bounds.length ? ` (list, ${bounds.join(', ')})` : ' (variable-length list)'}</Text>
+                            </Stack>
+                        )}
+                    </Stack>
+                </Stack>
+            )}
+            <Stack xstyle={styles.detailSection}>
+                <Stack xstyle={styles.detailLabel}>{translate('Returns')}</Stack>
+                <Stack xstyle={styles.detailReturns}>
+                    <TypeBadge type={macro.returnType} />
+                    {macro.returns && <Text xstyle={styles.detailText}>{macro.returns}</Text>}
+                </Stack>
+            </Stack>
+            {macro.exampleUsage?.length > 0 && (
+                <Stack xstyle={styles.detailSection}>
+                    <Stack xstyle={styles.detailLabel}>{translate('Example Usage')}</Stack>
+                    <Stack as="ul" xstyle={styles.detailExamples}>
+                        {macro.exampleUsage.map((example: any, i: any) => (
+                            <Stack as="li" key={i} xstyle={styles.detailExample}>
+                                <Code xstyle={styles.detailExampleCode}>{example}</Code>
+                            </Stack>
+                        ))}
+                    </Stack>
+                </Stack>
+            )}
+            {macro.aliases?.length > 0 && (
+                <Stack xstyle={styles.detailSection}>
+                    <Stack xstyle={styles.detailLabel}>{translate('Aliases')}</Stack>
+                    <Stack as="ul" xstyle={styles.detailAliases}>
+                        {macro.aliases.map(({ alias, visible }: any) => (
+                            <Stack as="li" key={alias} xstyle={[styles.detailAlias, !visible && styles.detailAliasHidden]}>
+                                <Code xstyle={[styles.detailAliasListCode, !visible && styles.detailAliasCodeHidden]}>{`{{${alias}}}`}</Code>
+                                {!visible && (
+                                    <Text xstyle={styles.detailHiddenBadge} aria-label="This alias is deprecated and will not be shown in documentation or autocomplete">
+                                        (deprecated)
+                                    </Text>
+                                )}
+                            </Stack>
+                        ))}
+                    </Stack>
+                </Stack>
+            )}
+        </Stack>
+    );
 }
 
 export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfig }: MacroBrowserProps) {
@@ -174,49 +242,55 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
 
 
     return (
-        <div className={`macroBrowser ${stylex.props(styles.root).className ?? ''}`} data-empty={noResults || undefined}>
-            <div className={`macro-toolbar ${stylex.props(styles.toolbar).className ?? ''}`}>
-                <label className={`macro-search-label ${stylex.props(styles.searchLabel, styles.focusable).className ?? ''}`}>
-                    {searchLabel}
-                    <input
-                        ref={searchRef}
-                        type="search"
-                        className={`macro-search-input text_pole ${stylex.props(styles.searchInput, styles.focusable).className ?? ''}`}
-                        placeholder={translate('Search macros by name or description...')}
-                        value={query}
-                        onChange={e => handleSearch(e.target.value)}
-                    />
-                </label>
-                <button
-                    type="button"
-                    className={`macro-sort-btn menu_button${sorted ? ' active' : ''} ${stylex.props(styles.sortButton, styles.focusable, sorted && styles.sortButtonActive).className ?? ''}`}
-                    title={translate('Sort macros alphabetically within each category')}
+        <Stack xstyle={styles.root} data-empty={noResults || undefined}>
+            <Stack xstyle={styles.toolbar}>
+                <TextInput
+                    ref={searchRef}
+                    type="search"
+                    size="sm"
+                    label={searchLabel}
+                    placeholder={translate('Search macros by name or description...')}
+                    value={query}
+                    onChange={handleSearch}
+                    containerXstyle={styles.searchLabel}
+                    controlXstyle={styles.searchInput}
+                />
+                <Button
+                    label={translate('Sort A-Z')}
+                    size="sm"
+                    icon={<i className="fa-solid fa-arrow-down-a-z" aria-hidden="true" />}
+                    xstyle={[styles.sortButton, sorted && styles.sortButtonActive]}
+                    tooltip={translate('Sort macros alphabetically within each category')}
                     aria-pressed={sorted}
                     onClick={() => setSorted(s => !s)}
-                >
-                    <i className="fa-solid fa-arrow-down-a-z" aria-hidden="true" /> {translate('Sort A-Z')}
-                </button>
-            </div>
+                />
+            </Stack>
             {noResults && (
-                <div className={`macro-empty-state ${stylex.props(styles.emptyState).className ?? ''}`}>
+                <Stack xstyle={styles.emptyState}>
                     <output>{translate(query.trim() ? 'No macros match your search.' : 'No macros available.')}</output>
-                    {query.trim() && <button type="button" className={`menu_button ${stylex.props(styles.focusable).className ?? ''}`} onClick={() => { handleSearch(''); searchRef.current?.focus(); }}>{translate('Clear search')}</button>}
-                </div>
+                    {query.trim() && (
+                        <Button
+                            label={translate('Clear search')}
+                            size="sm"
+                            onClick={() => { handleSearch(''); searchRef.current?.focus(); }}
+                        />
+                    )}
+                </Stack>
             )}
-            <div className={`macro-container ${stylex.props(styles.container, noResults && styles.containerHidden).className ?? ''}`} hidden={noResults}>
-                <div className={`macro-list-panel ${stylex.props(styles.listPanel).className ?? ''}`}>
+            <Stack xstyle={[styles.container, noResults && styles.containerHidden]} hidden={noResults}>
+                <Stack xstyle={styles.listPanel}>
                     {grouped.map(([category, list]) => {
                         const visible = matchedNames
                             ? list.some(m => matchedNames.has(m.name))
                             : true;
                         return (
-                            <div key={category} {...stylex.props(styles.contents)}>
-                                <div
-                                    className={`macro-category-header${visible ? '' : ' isFiltered'} ${stylex.props(styles.categoryHeader, !visible && styles.categoryHeaderFiltered).className ?? ''}`}
+                            <Stack key={category} xstyle={styles.contents}>
+                                <Stack
+                                    xstyle={[styles.categoryHeader, !visible && styles.categoryHeaderFiltered]}
                                     data-category={category}
                                 >
                                     {translate(categoryConfigOf(categoryConfig, category).label)}
-                                </div>
+                                </Stack>
                                 {list.map(macro => (
                                     <MacroItem
                                         key={macro.name}
@@ -228,16 +302,16 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
                                         detailsId={detailsId}
                                     />
                                 ))}
-                            </div>
+                            </Stack>
                         );
                     })}
-                </div>
-                <section className={`macro-details-panel ${stylex.props(styles.detailsPanel).className ?? ''}`} id={detailsId} aria-label={translate('Macro details')} aria-live="polite">
+                </Stack>
+                <Stack as="section" xstyle={styles.detailsPanel} id={detailsId} aria-label={translate('Macro details')} aria-live="polite">
                     {selectedMacro
                         ? <MacroDetails macro={selectedMacro} formatSignature={helpers.formatMacroSignature} categoryConfig={categoryConfig} />
-                        : <div className={`macro-details-placeholder ${stylex.props(styles.detailsPlaceholder).className ?? ''}`}>{translate('Select a macro to view details')}</div>}
-                </section>
-            </div>
-        </div>
+                        : <Stack xstyle={styles.detailsPlaceholder}>{translate('Select a macro to view details')}</Stack>}
+                </Stack>
+            </Stack>
+        </Stack>
     );
 }
