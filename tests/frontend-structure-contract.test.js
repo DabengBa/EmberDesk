@@ -22,8 +22,8 @@ describe('frontend structure contract helpers', () => {
     test('checks button affordance and readable marker failures', () => {
         const indexHtml = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
-        expectButtonAffordance(getTagByClass(indexHtml, 'mes_img_swipe_left'), 'Swipe left', {
-            contractName: 'previous image button',
+        expectButtonAffordance(getTagByClass(indexHtml, 'editor_maximize'), 'Expand the editor', {
+            contractName: 'expand alternate greeting editor button',
         });
 
         expect(() => getTagByClass(indexHtml, 'missing_contract_class', { contractName: 'sample contract' }))

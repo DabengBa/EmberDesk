@@ -168,35 +168,33 @@ describe('chat workspace structure', () => {
         });
     });
 
-    test('keeps message template DOM identity stable', () => {
-        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
-
-        const messageRootTag = getTagByClass(host, 'mes');
-        [
-            'mesid: \'\'',
-            'ch_name: \'\'',
-            'is_user: \'\'',
-            'is_system: \'\'',
-        ].forEach(attribute => expect(messageRootTag).toContain(attribute));
-
-        ['mes', 'mes_block', 'mes_buttons'].forEach(className => {
-            expect(getTagByClass(host, className)).toContain(className);
-        });
+    test('keeps React message row DOM identity stable and prunes dead host templates', () => {
+        const hostTemplates = readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx');
+        const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const renderService = readRepoFile('app/lib/chat/messages/chat-message-render-service.ts');
 
         [
             'id="message_template"',
-            'className="mes_edit_buttons"',
-            'className="mes_reasoning_details"',
-            'className="mes_reasoning"',
-            'className="mes_text"',
-            'className="mes_media_wrapper"',
-            'className="mes_file_wrapper"',
-            'className="mes_bias"',
-        ].forEach(marker => expect(host).toContain(marker));
+            'id="character_template"',
+            'id="bogus_folder_back_template"',
+            'id="message_file_template"',
+            'id="message_image_template"',
+            'id="message_gallery_controls"',
+        ].forEach(marker => expect(hostTemplates).not.toContain(marker));
 
-        expectDocumentOrder(host, ['className="mes_reasoning_details"', 'className="mes_text"', 'className="mes_media_wrapper"', 'className="mes_file_wrapper"']);
-        expect(getTagByClass(host, 'mes_img_swipe_left')).toContain('mes_img_swipe_left');
-        expect(getTagByClass(host, 'mes_img_swipe_right')).toContain('mes_img_swipe_right');
+        [
+            'mes_edit_buttons',
+            'mes_reasoning_details',
+            'mes_reasoning',
+            'mes_text',
+            'mes_media_wrapper',
+            'mes_file_wrapper',
+            'mes_bias',
+        ].forEach(marker => expect(rowSource).toContain(marker));
+
+        expectDocumentOrder(rowSource, ['mes_reasoning_details', 'mes_text', 'mes_media_wrapper', 'mes_file_wrapper']);
+        expect(renderService).toContain('mes_img_swipe_left');
+        expect(renderService).toContain('mes_img_swipe_right');
     });
 
     test('routes message body formatting through the framework-neutral render service without DOM insertion', () => {
@@ -252,7 +250,8 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps message row actions discoverable by role and accessible name', () => {
-        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
+        const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const renderService = readRepoFile('app/lib/chat/messages/chat-message-render-service.ts');
 
         [
             ['extraMesButtonsHint', 'Message Actions'],
@@ -276,13 +275,18 @@ describe('chat workspace structure', () => {
             ['mes_reasoning_close_all', 'Collapse all reasoning blocks'],
             ['mes_reasoning_copy', 'Copy reasoning'],
             ['mes_reasoning_edit', 'Edit reasoning'],
+        ].forEach(([className, label]) => {
+            expectButtonAffordance(getTagByClass(rowSource, className), label);
+        });
+
+        [
             ['mes_img_swipe_left', 'Swipe left'],
             ['mes_img_swipe_right', 'Swipe right'],
         ].forEach(([className, label]) => {
-            expectButtonAffordance(getTagByClass(host, className), label);
+            expectButtonAffordance(getTagByClass(renderService, className), label);
         });
 
-        expect(getTagByClass(host, 'mes_edit_cancel')).toContain('data-action="cancel-edit"');
+        expect(getTagByClass(rowSource, 'mes_edit_cancel')).toContain('data-action="cancel-edit"');
     });
 
     test('keeps workspace message projections stable for memoized summary work', () => {
