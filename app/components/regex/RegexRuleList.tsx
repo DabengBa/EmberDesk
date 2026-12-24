@@ -1,4 +1,4 @@
-import { Divider, useCollapsible } from '@astryxdesign/core';
+import { Divider, Stack, Text, useCollapsible } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
@@ -120,23 +120,23 @@ export function RegexBulkControls({ list }: { list: List }) {
     const { selected, pending, snapshot } = list;
     const disabled = pending || selected.length === 0;
     return <>
-        {list.bulk && <><Divider /><div className={`regex-react-bulk flex-container ${listClass}`}>
-            <ContractIconButton id="bulk_select_all_toggle" className="menu_button menu_button_icon" label="Toggle Select All" nativeTitle title="Toggle Select All" disabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
-            <ContractButton id="bulk_enable_regex" className="menu_button menu_button_icon" label="Enable" icon={icon('toggle-on')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
-            <ContractButton id="bulk_disable_regex" className="menu_button menu_button_icon" label="Disable" icon={icon('toggle-off')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />
+        {list.bulk && <><Divider /><Stack direction="horizontal" className={`regex-react-bulk ${listClass}`}>
+            <ContractIconButton id="bulk_select_all_toggle" label="Toggle Select All" nativeTitle title="Toggle Select All" disabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
+            <ContractButton id="bulk_enable_regex" label="Enable" icon={icon('toggle-on')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
+            <ContractButton id="bulk_disable_regex" label="Disable" icon={icon('toggle-off')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />
             {targets.map(target => {
                 const destination = snapshot.groups.find(group => group.type === target.type);
                 const eligible = selected.some(ref => ref.groupKey !== destination?.key);
-                return <ContractButton key={target.type} id={`bulk_regex_move_to_${target.type === 0 ? 'global' : target.type === 2 ? 'preset' : 'scoped'}`} className="menu_button menu_button_icon" label={target.label} icon={icon(target.icon)} disabled={disabled || !destination?.available || !eligible} onClick={() => void list.execute({ kind: 'move', refs: selected.filter(ref => ref.groupKey !== destination?.key), toType: target.type })} />;
+                return <ContractButton key={target.type} id={`bulk_regex_move_to_${target.type === 0 ? 'global' : target.type === 2 ? 'preset' : 'scoped'}`} label={target.label} icon={icon(target.icon)} disabled={disabled || !destination?.available || !eligible} onClick={() => void list.execute({ kind: 'move', refs: selected.filter(ref => ref.groupKey !== destination?.key), toType: target.type })} />;
             })}
-            <ContractButton id="bulk_export_regex" className="menu_button menu_button_icon" label="Export" icon={icon('file-export')} disabled={disabled} onClick={() => void list.execute({ kind: 'export', refs: selected })} />
-            <ContractButton id="bulk_delete_regex" className="menu_button menu_button_icon" label="Delete" icon={icon('trash')} disabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
-        </div></>}
-        <div className={`regex-list-status ${listClass}`} aria-live="polite">
-            {pending && <div className="regex-list-status-pending">{translate('Saving…')}</div>}
-            {Object.entries(list.failures).map(([key, failure]) => <div key={key} className="regex-list-status-failure">{failure.stage === 'authorize' ? translate('Authorization not saved') : translate('Not saved')}: {failure.label}</div>)}
-            {!pending && list.saved && <div className="regex-list-status-saved">{list.saved}</div>}
-        </div>
+            <ContractButton id="bulk_export_regex" label="Export" icon={icon('file-export')} disabled={disabled} onClick={() => void list.execute({ kind: 'export', refs: selected })} />
+            <ContractButton id="bulk_delete_regex" label="Delete" icon={icon('trash')} disabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
+        </Stack></>}
+        <Stack className={`regex-list-status ${listClass}`} aria-live="polite">
+            {pending && <Stack className="regex-list-status-pending">{translate('Saving…')}</Stack>}
+            {Object.entries(list.failures).map(([key, failure]) => <Stack key={key} className="regex-list-status-failure">{failure.stage === 'authorize' ? translate('Authorization not saved') : translate('Not saved')}: {failure.label}</Stack>)}
+            {!pending && list.saved && <Stack className="regex-list-status-saved">{list.saved}</Stack>}
+        </Stack>
     </>;
 }
 
@@ -168,7 +168,7 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         return () => { document.removeEventListener('click', outside); };
     }, [isOpen, setIsOpen]);
     const command = (action: RegexListAction) => { setIsOpen(false); void list.execute(action); };
-    return <div className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
+    return <Stack className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
         event.preventDefault();
         const payload = event.dataTransfer.getData('application/x-ember-regex');
         try {
@@ -177,23 +177,23 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         } catch { /* Ignore unrelated drag data. */ }
     }}>
         {list.bulk && <input type="checkbox" className="regex-react-select" aria-label={`${translate('Select')} ${label}`} checked={list.selected.some(item => refKey(item) === refKey(ref))} disabled={list.pending} onChange={() => list.toggle(ref)} />}
-        <span className="regex-react-drag" draggable={!list.pending} title={translate('Drag to reorder')} onDragStart={event => { event.dataTransfer.setData('application/x-ember-regex', JSON.stringify([group.key, index])); event.dataTransfer.effectAllowed = 'move'; }}>{icon('grip-lines')}</span>
-        <span className="regex_script_name" title={label}>{label}</span>
-        <div className="regex-react-actions">
+        <Stack as="span" className="regex-react-drag" draggable={!list.pending} aria-label={translate('Drag to reorder')} onDragStart={event => { event.dataTransfer.setData('application/x-ember-regex', JSON.stringify([group.key, index])); event.dataTransfer.effectAllowed = 'move'; }}>{icon('grip-lines')}</Stack>
+        <Text className="regex_script_name" aria-label={label}>{label}</Text>
+        <Stack className="regex-react-actions">
             <ContractIconButton label={`${translate('Move')} ${label} ${translate('up')}`} nativeTitle title="Move up" icon={icon('arrow-up')} disabled={list.pending || index === 0} onClick={() => list.reorder(group, index, index - 1)} />
             <ContractIconButton label={`${translate('Move')} ${label} ${translate('down')}`} nativeTitle title="Move down" icon={icon('arrow-down')} disabled={list.pending || index === group.rules.length - 1} onClick={() => list.reorder(group, index, index + 1)} />
             <ContractIconButton label={`${translate(rule.disabled ? 'Enable' : 'Disable')} ${label}`} nativeTitle title={rule.disabled ? 'Enable script' : 'Disable script'} icon={icon(rule.disabled ? 'toggle-off' : 'toggle-on')} disabled={list.pending} onClick={() => command({ kind: 'enable', refs: [ref], enabled: rule.disabled, authorize: true })} />
-            <div className="regex-react-menu" ref={menu}>
-                <span ref={trigger}><ContractIconButton label={`${translate('More options for')} ${label}`} nativeTitle title="Show more options" icon={icon('ellipsis')} disabled={list.pending} {...triggerProps} /></span>
-                <div {...regionProps} className="regex-react-menu-items" hidden={!isOpen}>
+            <Stack className="regex-react-menu" ref={menu}>
+                <Stack as="span" ref={trigger}><ContractIconButton label={`${translate('More options for')} ${label}`} nativeTitle title="Show more options" icon={icon('ellipsis')} disabled={list.pending} {...triggerProps} /></Stack>
+                <Stack {...regionProps} className="regex-react-menu-items" hidden={!isOpen}>
                     {isOpen && <>
                         {targets.filter(target => target.type !== group.type).map(target => <ContractButton key={target.type} variant="ghost" label={target.label} icon={icon(target.icon)} disabled={list.pending || !list.snapshot.groups.find(item => item.type === target.type)?.available} onClick={() => command({ kind: 'move', refs: [ref], toType: target.type })} />)}
                         <ContractButton variant="ghost" label="Export" icon={icon('file-export')} disabled={list.pending} onClick={() => command({ kind: 'export', refs: [ref] })} />
                     </>}
-                </div>
-            </div>
+                </Stack>
+            </Stack>
             <ContractIconButton label={`${translate('Edit')} ${label}`} nativeTitle title="Edit script" icon={icon('pencil')} disabled={list.pending} onClick={() => command({ kind: 'edit', refs: [ref] })} />
             <ContractIconButton label={`${translate('Delete')} ${label}`} nativeTitle title="Delete script" icon={icon('trash')} disabled={list.pending} onClick={() => command({ kind: 'delete', refs: [ref] })} />
-        </div>
-    </div>;
+        </Stack>
+    </Stack>;
 }

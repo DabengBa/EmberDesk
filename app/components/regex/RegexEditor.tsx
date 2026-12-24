@@ -1,4 +1,4 @@
-import { Collapsible, Divider, Heading, Link } from '@astryxdesign/core';
+import { CheckboxInput, Collapsible, Divider, Heading, Link, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -73,166 +73,184 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
         },
     }), [draft, hasTiming, onValidityChange]);
     return (
-<div id="regex_editor_template" ref={root}>
-    <div className={`regex_editor ${editorClass}`}>
+<Stack id="regex_editor_template" ref={root}>
+    <Stack className={`regex_editor ${editorClass}`}>
         <Heading level={3} className="regex-editor-header">
             <strong >{translate('Regex Editor')}</strong>
             <Link href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
-                <span className="note-link-span">?</span>
+                <Text className="note-link-span">?</Text>
             </Link>
-            <ContractButton id="regex_test_mode_toggle" className="menu_button menu_button_icon" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
+            <ContractButton id="regex_test_mode_toggle" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
         </Heading>
 
-        <div id="regex_info_block_wrapper">
-            <div id="regex_info_block" className="info-block">{infoFor(draft)}</div>
+        <Stack id="regex_info_block_wrapper">
+            <Stack id="regex_info_block" className="info-block">{infoFor(draft)}</Stack>
             <Link id="regex_info_block_flags_hint" href="extensions/regex/#flags" target="_blank" rel="noopener noreferrer" aria-label="Regex flags documentation">
                 <i className="fa-solid fa-circle-info" data-i18n="[title]ext_regex_flags_help" title="Click here to learn more about regex flags." />
             </Link>
-        </div>
+        </Stack>
 
-        <div id="regex_test_mode" className={`flex1 flex-container${testMode ? '' : ' displayNone'}`} hidden={!testMode}>
-            <div className="flex1">
-                <label className="title_restorable" htmlFor="regex_test_input">
+        <Stack id="regex_test_mode" direction="horizontal" hidden={!testMode}>
+            <Stack>
+                <label htmlFor="regex_test_input">
                     <small >{translate('Input')}</small>
                 </label>
-                <textarea id="regex_test_input" className="text_pole textarea_compact" rows={4} data-i18n="[placeholder]ext_regex_test_input_placeholder" placeholder="Type here..." value={testInput} onChange={event => setTestInput(event.target.value)}></textarea>
-            </div>
-            <div className="flex1">
-                <label className="title_restorable" htmlFor="regex_test_output">
+                <TextArea id="regex_test_input" size="sm" label={translate('Input')} isLabelHidden rows={4} placeholder="Type here..." value={testInput} onChange={setTestInput} />
+            </Stack>
+            <Stack>
+                <label htmlFor="regex_test_output">
                     <small >{translate('Output')}</small>
                 </label>
-                <textarea id="regex_test_output" className="text_pole textarea_compact" rows={4} data-i18n="[placeholder]ext_regex_output_placeholder" placeholder="Empty" value={testMode ? onRun(draft, testInput) : ''} readOnly></textarea>
-            </div>
+                <TextArea id="regex_test_output" size="sm" label={translate('Output')} isLabelHidden rows={4} placeholder="Empty" value={testMode ? onRun(draft, testInput) : ''} isReadOnly />
+            </Stack>
             <Divider />
-        </div>
+        </Stack>
 
-        <div className="regex-editor-fields">
-            <div className="flex1">
-                <label htmlFor="regex_script_name" className="title_restorable">
+        <Stack className="regex-editor-fields">
+            <Stack>
+                <label htmlFor="regex_script_name">
                     <small >{translate('Script Name')}</small>
                 </label>
-                <div>
-                    <input id="regex_script_name" className="regex_script_name text_pole textarea_compact" type="text" required aria-describedby="regex_name_error" aria-invalid={!!errors.name} aria-label="Script Name" data-i18n="[aria-label]Script Name" value={draft.scriptName} onChange={event => change({ scriptName: event.target.value })} />
+                <Stack>
+                    <TextInput id="regex_script_name" size="sm" label="Script Name" isLabelHidden isRequired aria-describedby="regex_name_error" aria-invalid={!!errors.name} value={draft.scriptName} onChange={value => change({ scriptName: value })} />
                     <small id="regex_name_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.name}>{errors.name}</small>
-                </div>
-            </div>
-            <div className="flex1">
-                <label htmlFor="find_regex" className="title_restorable">
+                </Stack>
+            </Stack>
+            <Stack>
+                <label htmlFor="find_regex">
                     <small >{translate('Find Regex')}</small>
                 </label>
-                <div>
-                    <input id="find_regex" className="find_regex text_pole textarea_compact" type="text" required aria-describedby="regex_find_error" aria-invalid={!!errors.find} aria-label="Find Regex" data-i18n="[aria-label]Find Regex" value={draft.findRegex} onChange={event => change({ findRegex: event.target.value })} />
+                <Stack>
+                    <TextInput id="find_regex" size="sm" label="Find Regex" isLabelHidden isRequired aria-describedby="regex_find_error" aria-invalid={!!errors.find} value={draft.findRegex} onChange={value => change({ findRegex: value })} />
                     <small id="regex_find_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.find}>{errors.find}</small>
-                </div>
-            </div>
-            <div className="flex1">
-                <label htmlFor="regex_replace_string" className="title_restorable">
+                </Stack>
+            </Stack>
+            <Stack>
+                <label htmlFor="regex_replace_string">
                     <small >{translate('Replace With')}</small>
                 </label>
-                <div>
-                    <textarea id="regex_replace_string" className="regex_replace_string text_pole wide100p textarea_compact" aria-label="Replace With" data-i18n="[aria-label]Replace With" placeholder={translate('Leave blank to delete matched text')} rows={3} value={draft.replaceString} onChange={event => change({ replaceString: event.target.value })}></textarea>
-                </div>
+                <Stack>
+                    <TextArea id="regex_replace_string" size="sm" label="Replace With" isLabelHidden placeholder={translate('Leave blank to delete matched text')} rows={3} value={draft.replaceString} onChange={value => change({ replaceString: value })} />
+                </Stack>
                 <Collapsible defaultIsOpen={false} trigger={<small>{translate('Replacement syntax')}</small>}>
                     <small>{translate('Use {{match}} for the entire match, $1, $2, etc. for numbered capture groups, or $<name> for named capture groups.')}</small>
                 </Collapsible>
-            </div>
-            <div className="flex1">
-                <label htmlFor="regex_trim_strings" className="title_restorable">
+            </Stack>
+            <Stack>
+                <label htmlFor="regex_trim_strings">
                     <small >{translate('Trim Out')}</small>
                 </label>
-                <div>
-                    <textarea id="regex_trim_strings" className="regex_trim_strings text_pole wide100p textarea_compact" aria-label="Trim Out" data-i18n="[aria-label]Trim Out;[placeholder]ext_regex_trim_placeholder" placeholder="Globally trims any unwanted parts from a regex match before replacement. Separate each element by an enter." rows={3} value={trimText} onChange={event => { setTrimText(event.target.value); change({ trimStrings: event.target.value.split('\n').filter(Boolean) }); }}></textarea>
-                </div>
-            </div>
-        </div>
+                <Stack>
+                    <TextArea id="regex_trim_strings" size="sm" label="Trim Out" isLabelHidden placeholder="Globally trims any unwanted parts from a regex match before replacement. Separate each element by an enter." rows={3} value={trimText} onChange={value => { setTrimText(value); change({ trimStrings: value.split('\n').filter(Boolean) }); }} />
+                </Stack>
+            </Stack>
+        </Stack>
 
-        <div className={`flex-container regex-editor-options ${stylex.props(styles.options).className}`}>
-            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
+        <Stack className="regex-editor-options" xstyle={styles.options}>
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
                 <Heading level={4} id="regex_source_heading">{translate('Content source')}</Heading>
                 <small id="regex_placement_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.placement}>{errors.placement}</small>
-                <div data-i18n="[title]ext_regex_user_input_desc" title="Messages sent by the user.">
-                    <label className="checkbox flex-container">
+                <Stack>
+                    <label className="checkbox" data-i18n="[title]ext_regex_user_input_desc" title="Messages sent by the user.">
                         <input type="checkbox" name="replace_position" value="1" checked={draft.placement.includes(1)} aria-invalid={!!errors.placement} onChange={event => change({ placement: event.target.checked ? [...draft.placement, 1] : draft.placement.filter(value => value !== 1) })} />
-                        <span >{translate('User message')}</span>
+                        <Text>{translate('User message')}</Text>
                     </label>
-                </div>
-                <div data-i18n="[title]ext_regex_ai_input_desc" title="Messages received from the Generation API.">
-                    <label className="checkbox flex-container">
+                </Stack>
+                <Stack>
+                    <label className="checkbox" data-i18n="[title]ext_regex_ai_input_desc" title="Messages received from the Generation API.">
                         <input type="checkbox" name="replace_position" value="2" checked={draft.placement.includes(2)} aria-invalid={!!errors.placement} onChange={event => change({ placement: event.target.checked ? [...draft.placement, 2] : draft.placement.filter(value => value !== 2) })} />
-                        <span >{translate('AI reply')}</span>
+                        <Text>{translate('AI reply')}</Text>
                     </label>
-                </div>
+                </Stack>
 
-                <div title={translate('World Info entries are processed before sending to the model.')}>
-                    <label className="checkbox flex-container">
+                <Stack>
+                    <label className="checkbox" title={translate('World Info entries are processed before sending to the model.')}>
                         <input type="checkbox" name="replace_position" value="5" checked={draft.placement.includes(5)} aria-invalid={!!errors.placement} onChange={event => change({ placement: event.target.checked ? [...draft.placement, 5] : draft.placement.filter(value => value !== 5) })} />
-                        <span >{translate('World Info')}</span>
+                        <Text>{translate('World Info')}</Text>
                     </label>
-                </div>
-                <div>
-                    <label className="checkbox flex-container">
+                </Stack>
+                <Stack>
+                    <label className="checkbox">
                         <input type="checkbox" name="replace_position" value="6" checked={draft.placement.includes(6)} aria-invalid={!!errors.placement} onChange={event => change({ placement: event.target.checked ? [...draft.placement, 6] : draft.placement.filter(value => value !== 6) })} />
-                        <span >{translate('Reasoning content')}</span>
+                        <Text>{translate('Reasoning content')}</Text>
                     </label>
-                </div>
-                <div className="regex-editor-depth">
-                    <div className="flex1 flex-container flexNoGap">
+                </Stack>
+                <Stack className="regex-editor-depth">
+                    <Stack>
                         <small data-i18n="[title]ext_regex_min_depth_desc" title="When applied to prompts or display, only affect messages that are at least N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. When blank / 'Unlimited' or -1, also affect message to continue on Continue.">
-                            <span >{translate('Min Depth')}</span>
+                            <Text>{translate('Min Depth')}</Text>
                             <span className="fa-solid fa-circle-question note-link-span"></span>
                         </small>
-                        <input name="min_depth" className="text_pole textarea_compact" type="number" min="-1" max="9999" aria-label="Min Depth" data-i18n="[aria-label]Min Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.minDepth ?? ''} onChange={event => change({ minDepth: event.target.value === '' ? null : Number(event.target.value) })} />
-                    </div>
-                    <div className="flex1 flex-container flexNoGap">
+                        <input name="min_depth" type="number" min="-1" max="9999" aria-label="Min Depth" data-i18n="[aria-label]Min Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.minDepth ?? ''} onChange={event => change({ minDepth: event.target.value === '' ? null : Number(event.target.value) })} />
+                    </Stack>
+                    <Stack>
                         <small data-i18n="[title]ext_regex_max_depth_desc" title="When applied to prompts or display, only affect messages no more than N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. Max must be greater than Min for regex to apply.">
-                            <span >{translate('Max Depth')}</span>
+                            <Text>{translate('Max Depth')}</Text>
                             <span className="fa-solid fa-circle-question note-link-span"></span>
                         </small>
-                        <input name="max_depth" className="text_pole textarea_compact" type="number" min="0" max="9999" aria-label="Max Depth" data-i18n="[aria-label]Max Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.maxDepth ?? ''} onChange={event => change({ maxDepth: event.target.value === '' ? null : Number(event.target.value) })} />
-                    </div>
-                </div>
+                        <input name="max_depth" type="number" min="0" max="9999" aria-label="Max Depth" data-i18n="[aria-label]Max Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.maxDepth ?? ''} onChange={event => change({ maxDepth: event.target.value === '' ? null : Number(event.target.value) })} />
+                    </Stack>
+                </Stack>
             </fieldset>
-            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
                 <Heading level={4} id="regex_timing_heading">{translate('When to apply')}</Heading>
                 <small id="regex_timing_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.timing}>{errors.timing}</small>
-                <label className="checkbox flex-container">
-                    <input type="checkbox" name="only_format_display" checked={draft.markdownOnly} aria-invalid={!!errors.timing} onChange={event => {
-                        if (event.target.checked) setRewrite(false);
-                        change({ markdownOnly: event.target.checked });
-                    }} />
-                    <span>{translate('When displaying chat')}</span>
-                </label>
-                <label className="checkbox flex-container">
-                    <input type="checkbox" name="only_format_prompt" checked={draft.promptOnly} aria-invalid={!!errors.timing} onChange={event => {
-                        if (event.target.checked) setRewrite(false);
-                        change({ promptOnly: event.target.checked });
-                    }} />
-                    <span>{translate('Before sending to the model')}</span>
-                </label>
-                <label className="checkbox flex-container">
-                    <input type="checkbox" name="rewrite_original" checked={rewrite} aria-invalid={!!errors.timing} onChange={event => {
-                        setRewrite(event.target.checked);
-                        if (event.target.checked) change({ markdownOnly: false, promptOnly: false });
-                    }} />
-                    <span>{translate('Rewrite original chat text')}</span>
-                </label>
+                <CheckboxInput
+                    size="sm"
+                    htmlName="only_format_display"
+                    label={translate('When displaying chat')}
+                    value={draft.markdownOnly}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        if (checked) setRewrite(false);
+                        change({ markdownOnly: checked });
+                    }}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="only_format_prompt"
+                    label={translate('Before sending to the model')}
+                    value={draft.promptOnly}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        if (checked) setRewrite(false);
+                        change({ promptOnly: checked });
+                    }}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="rewrite_original"
+                    label={translate('Rewrite original chat text')}
+                    value={rewrite}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        setRewrite(checked);
+                        if (checked) change({ markdownOnly: false, promptOnly: false });
+                    }}
+                />
             </fieldset>
-            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
                 <Heading level={4}>{translate('Other Options')}</Heading>
-                <label className="checkbox flex-container">
-                    <input type="checkbox" name="disabled" checked={draft.disabled} onChange={event => change({ disabled: event.target.checked })} />
-                    <span >{translate('Disabled')}</span>
-                </label>
-                <label className="checkbox flex-container" data-i18n="[title]ext_regex_run_on_edit_desc" title="Run the regex script when the message belonging a to specified role(s) is edited.">
-                    <input type="checkbox" name="run_on_edit" checked={draft.runOnEdit} onChange={event => change({ runOnEdit: event.target.checked })} />
-                    <span >{translate('Run On Edit')}</span>
-                </label>
-                <label className="checkbox flex-container flexNoGap marginBot5" data-i18n="[title]ext_regex_substitute_regex_desc" title={"Substitute {{macros}} in Find Regex before running it"} aria-label="Macros in Find Regex">
-                    <span>
+                <CheckboxInput
+                    size="sm"
+                    htmlName="disabled"
+                    label={translate('Disabled')}
+                    value={draft.disabled}
+                    onChange={checked => change({ disabled: checked })}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="run_on_edit"
+                    label={translate('Run On Edit')}
+                    value={draft.runOnEdit}
+                    onChange={checked => change({ runOnEdit: checked })}
+                />
+                <label className="checkbox" data-i18n="[title]ext_regex_substitute_regex_desc" title={"Substitute {{macros}} in Find Regex before running it"} aria-label="Macros in Find Regex">
+                    <Text>
                         <small >{translate('Macros in Find Regex')}</small>
                         <span className="fa-solid fa-circle-question note-link-span"></span>
-                    </span>
-                    <select name="substitute_regex" className="text_pole textarea_compact margin0" value={draft.substituteRegex} onChange={event => change({ substituteRegex: Number(event.target.value) })}>
+                    </Text>
+                    <select name="substitute_regex" value={draft.substituteRegex} onChange={event => change({ substituteRegex: Number(event.target.value) })}>
                         <option value="0" >{translate("Don't substitute")}</option>
                         <option value="1" >{translate('Substitute (raw)')}</option>
                         <option value="2" >{translate('Substitute (escaped)')}</option>
@@ -240,8 +258,8 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 </label>
 
             </fieldset>
-        </div>
-    </div>
-</div>
+        </Stack>
+    </Stack>
+</Stack>
     );
 }
