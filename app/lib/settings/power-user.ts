@@ -16,7 +16,7 @@ import {
     substituteParams as substituteWorkspaceParams,
     scrollChatToBottom,
     messageFormatting,
-} from '../generation/runtime.js';
+} from '../generation/runtime.ts';
 import {
     entitiesFilter,
     FILTER_TYPES,

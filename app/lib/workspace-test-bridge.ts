@@ -58,7 +58,7 @@ type ContextModules = {
     charsMod: typeof import('./characters/workspace-characters');
     settingsMod: typeof import('./settings/workspace-settings');
     chatState: typeof import('../stores/chat-store');
-    genRuntime: typeof import('./generation/runtime.js');
+    genRuntime: typeof import('./generation/runtime.ts');
     chatOps: typeof import('./chat/chat-ops-service.ts');
     settingsRuntime: typeof import('./settings/runtime.ts');
     actionLoader: typeof import('./dom/action-loader.ts');
@@ -74,7 +74,7 @@ function loadContextModules(): Promise<ContextModules> {
         import('./characters/workspace-characters'),
         import('./settings/workspace-settings'),
         import('../stores/chat-store'),
-        import('./generation/runtime.js'),
+        import('./generation/runtime.ts'),
         import('./chat/chat-ops-service.ts'),
         import('./settings/runtime.ts'),
         import('./dom/action-loader.ts'),
@@ -320,7 +320,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'chat-session-runtime': () => import('./chat/session-runtime.ts') as Promise<Record<string, unknown>>,
     'chat-history-runtime': () => import('./chat/history-runtime.ts') as Promise<Record<string, unknown>>,
     'main-chat-runtime': () => import('../components/main-chat/main-chat-runtime.ts') as Promise<Record<string, unknown>>,
-    'generation-runtime': () => import('./generation/runtime.js') as Promise<Record<string, unknown>>,
+    'generation-runtime': () => import('./generation/runtime.ts') as Promise<Record<string, unknown>>,
     'world-info-panel': async () => {
         const [ui, store] = await Promise.all([
             import('./world-info/world-info-panel-ui.ts'),

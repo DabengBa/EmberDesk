@@ -1,6 +1,6 @@
-import { name1 } from '../generation/prompt-runtime.js';
+import { name1 } from '../generation/prompt-runtime.ts';
 import { default_avatar } from '../constants.ts';
-import { is_send_press, stopGeneration } from '../generation/facade.js';
+import { is_send_press, stopGeneration } from '../generation/facade.ts';
 import {
     getCharactersOwner,
     characters,

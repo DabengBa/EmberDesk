@@ -6,7 +6,7 @@ let handlers;
 let refresh;
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: (event, handler) => { handlers[event] = handler; } }, event_types: { CHAT_CHANGED: 'changed', CHAT_LOADED: 'loaded', GENERATION_STARTED: 'start', GENERATION_ENDED: 'end', GENERATION_STOPPED: 'stop', MESSAGE_DELETED: 'deleted', MESSAGE_EDITED: 'edited', MESSAGE_UPDATED: 'updated', ONLINE_STATUS_CHANGED: 'online_status_changed' } }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../app/lib/generation/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
+vi.doMock('../app/lib/generation/generation-shell-context.ts', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
 vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
 const service = await import('../app/lib/chat/memory/chat-memory-service.ts');

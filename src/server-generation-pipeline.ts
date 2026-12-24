@@ -1,4 +1,4 @@
-import { extractFinalStepText, formatPipelineTagMarkup, normalizeReplyPipeline, pipelineModelRemovesTools } from '../app/lib/generation/pipeline/reply-pipeline-core.js';
+import { extractFinalStepText, formatPipelineTagMarkup, normalizeReplyPipeline, pipelineModelRemovesTools } from '../app/lib/generation/pipeline/reply-pipeline-core.ts';
 import { DEFAULT_PIPELINE_ACTION, normalizeToolBindings } from '../app/lib/tool-bindings-core.ts';
 import { buildGenerationLifecycleAttempts, getFallbackOpenAIModel, isRecoverableGenerationFailure } from '../app/lib/generation/shared-state.ts';
 import { assembleServerPipelineTail, assembleServerPrompt, type ServerPromptCommand, type ServerPromptRuntime, type ServerPromptSnapshot } from './server-prompt.ts';
@@ -13,7 +13,7 @@ function pipelineFor(snapshot: ServerPromptSnapshot) {
     if (!pipeline.enabled) return null;
     const feature = record(snapshot.settings.feature_settings ?? snapshot.settings.extension_settings);
     const bindings = normalizeToolBindings(feature.tool_bindings);
-    const steps = pipeline.steps.flatMap(step => {
+    const steps = pipeline.steps.flatMap((step: any) => {
         const binding = bindings.find(binding => binding.name === step.tool);
         return binding && (!binding.enabled || binding.stealth) ? [] : [{ ...step,
             actionBody: binding && binding.actionBody !== DEFAULT_PIPELINE_ACTION ? binding.actionBody : undefined }];
@@ -48,7 +48,7 @@ export async function previewServerGeneration(snapshot: ServerPromptSnapshot, co
         : await assembleServerPipelineTail(snapshot,
             { ...runtime, pipeline: step ? { step, steps: pipeline.steps, index: round, total } : { fallback: true, steps: pipeline.steps } },
             prompt.messages, prompt.pipeline.mediaCosts, command, true);
-    const rounds = pipeline.steps.map(({ id, tool, display }, index) => ({ index, id, tool, display }));
+    const rounds = pipeline.steps.map(({ id, tool, display }: any, index: number) => ({ index, id, tool, display }));
     const { contextTokens, responseTokens } = active.connection;
     return { messages: active.messages, connection: active.connection, budget: { contextTokens, responseTokens,
         promptTokens: active.promptTokens, omittedHistory: prompt.budget.omittedHistory },

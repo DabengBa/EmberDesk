@@ -12,7 +12,7 @@ import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from './rea
 import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from './request-context.ts';
 import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.ts';
 
-import { usesWorkspaceGeneration, workspaceGeneration } from './generation/runtime.js';
+import { usesWorkspaceGeneration, workspaceGeneration } from './generation/runtime.ts';
 
 function syncWorkspaceConnectivityBanner(): void {
     const actions = document.getElementById('chat_reply_actions');

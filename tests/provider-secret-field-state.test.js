@@ -8,7 +8,7 @@ import {
     resolveProviderSecretKeyForSettings,
     saveProviderSecretField,
     toggleSecretInputMask,
-} from '../app/lib/generation/provider-secret-field-state.js';
+} from '../app/lib/generation/provider-secret-field-state.ts';
 
 const fallbackSettings = {
     fallback_provider_model: 'fallback-model',

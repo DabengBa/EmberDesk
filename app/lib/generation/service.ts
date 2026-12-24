@@ -88,7 +88,7 @@ async function executeOwnedGenerationRequestInShell(generationEnvelope: ShellEnv
 }
 
 /** Preview the next normal request without sending it. */
-export async function previewNextGenerationRequest({ round = 0 } = {}) {
+export async function previewNextGenerationRequest({ round = 0 }: Record<string, any> = {}) {
     await shell().ensureGenerationRuntime?.();
     return executeGenerationRequestInShell(createGenerationRequestEnvelope({
         type: 'normal',

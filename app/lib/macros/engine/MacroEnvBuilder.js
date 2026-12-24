@@ -1,10 +1,10 @@
-import { getCharacterCardFieldsLazy } from '../../generation/character-card.js';
-import { name1 } from '../../generation/prompt-injections.js';
+import { getCharacterCardFieldsLazy } from '../../generation/character-card.ts';
+import { name1 } from '../../generation/prompt-injections.ts';
 import { getCharactersOwner } from '../../../stores/characters-store.ts';
 const _ebCharsOwner = getCharactersOwner();
 let name2 = _ebCharsOwner.getCharacterName();
 _ebCharsOwner.subscribe(s => { name2 = s.characterName; });
-import { getGeneratingModel } from '../../generation/facade.js';
+import { getGeneratingModel } from '../../generation/facade.ts';
 import { logMacroGeneralError } from './MacroDiagnostics.js';
 import { getStringHash } from '../../utils/primitives.ts';
 /**

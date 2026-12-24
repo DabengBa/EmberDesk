@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createGenerationPromptBridges } from '../app/lib/generation/facade.js';
+import { createGenerationPromptBridges } from '../app/lib/generation/facade.ts';
 
 function fixture(overrides = {}) {
     const storage = {};

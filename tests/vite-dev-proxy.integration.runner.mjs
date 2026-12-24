@@ -96,7 +96,7 @@ try {
     assert.match(generationSource, /\/app\/lib\/generation\/service-shell\.ts/);
     const generationShell = await fetch(`${origin}/app/lib/generation/service-shell.ts`);
     assert.equal(generationShell.status, 200);
-    assert.match(await generationShell.text(), /from ["']\/app\/lib\/generation\/generation-shell-context\.js["']/);
+    assert.match(await generationShell.text(), /from ["']\/app\/lib\/generation\/generation-shell-context\.ts["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
 
     const csrf = await fetch(`${origin}/csrf-token`);

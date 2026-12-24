@@ -5,14 +5,14 @@ const settings = { variables: { global: {} } };
 const saveMetadata = vi.fn();
 const saveSettings = vi.fn();
 const convertValueType = vi.fn((value, type) => type === 'number' ? Number(value) : value);
-vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
+vi.doMock('../app/lib/generation/ui-ports.ts', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ convertValueType }));
 const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/lib/settings/workspace-settings.ts');
 const {
     resetMainChatStore,
     setChatMetadata,
 } = await import('../app/stores/chat-store.ts');
-const variables = await import('../app/lib/generation/variables.js');
+const variables = await import('../app/lib/generation/variables.ts');
 
 beforeEach(() => {
     delete metadata.variables;

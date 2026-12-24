@@ -1,4 +1,4 @@
-import { substituteParams, name1 } from '../generation/prompt-runtime.js';
+import { substituteParams, name1 } from '../generation/prompt-runtime.ts';
 import toastr from '../notifications.ts';
 import { characters, this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
@@ -47,7 +47,7 @@ import { getRequestHeaders } from '../request-context.ts';
 import {
     mainChatMessageUiState,
 } from '../../components/main-chat/main-chat-runtime.ts';
-import { workspaceGeneration, removeMacros } from '../generation/runtime.js';
+import { workspaceGeneration, removeMacros } from '../generation/runtime.ts';
 import { saveCharacterDebounced } from '../characters/authoring-runtime.ts';
 
 interface CharacterChatRecord {

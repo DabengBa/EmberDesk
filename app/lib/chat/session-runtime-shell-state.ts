@@ -1,5 +1,5 @@
 import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
-import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
+import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.ts';
 import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.ts';
 import { power_user, applyStylePins } from '../settings/power-user.ts';
@@ -30,7 +30,7 @@ import {
 } from '../../stores/chat-store.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { event_types, eventSource } from '../events.ts';
-import { compressRequest } from '../generation/request-compression.js';
+import { compressRequest } from '../generation/request-compression.ts';
 import { unshallowCharacter } from '../characters/character-lifecycle-service.ts';
 import { openCharacterChatLegacy } from './chat-ops-service.ts';
 import {
@@ -49,7 +49,7 @@ import {
     getChatMessageCommands,
     closeMessageEditor,
 } from '../../components/main-chat/main-chat-runtime.ts';
-import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
+import { itemizedPrompts, generationCaller } from '../generation/runtime.ts';
 import { setActiveCharacter } from '../settings/runtime.ts';
 import { select_rm_characters } from '../characters/library-runtime.ts';
 import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';

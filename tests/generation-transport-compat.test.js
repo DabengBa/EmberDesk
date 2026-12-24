@@ -6,7 +6,7 @@ import {
     sendStreamingRequest,
     getGeneratingApi,
     getGeneratingModel,
-} from '../app/lib/generation/facade.js';
+} from '../app/lib/generation/facade.ts';
 
 test('native macro and tool readers share the live generation model and preserve idle reads', () => {
     resetGenerationCompatFacadeForTests();

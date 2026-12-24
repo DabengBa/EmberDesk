@@ -10,10 +10,10 @@ vi.doMock('../app/lib/events.ts', () => ({ eventSource: events, event_types: { G
 vi.doMock('../app/lib/world-info/world-info-service.ts', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
-vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
-vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../app/lib/generation/openai/openai.ts', () => ({ oai_settings: {} }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.ts', () => ({ syncPipelineToolBindings: vi.fn() }));
 const composer = await import('../app/stores/composer-store.ts');
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.ts');
 const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
@@ -263,7 +263,7 @@ test.each(['same chat', 'replacement chat'])('preview request prompts are isolat
 });
 
 test('real chat injection uses its request map without exposing it to the global caller', async () => {
-    const source = readFileSync(new URL('../app/lib/generation/prompt-injections.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/prompt-injections.ts', import.meta.url), 'utf8');
     const start = source.indexOf('export async function doChatInject(');
     const end = source.indexOf('\nexport function flushWIInjections', start);
     expect(start).toBeGreaterThanOrEqual(0);

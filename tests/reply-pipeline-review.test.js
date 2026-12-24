@@ -2,15 +2,15 @@ import { beforeEach, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 globalThis.localStorage = { getItem: () => null };
-vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: {
+vi.doMock('../app/lib/generation/openai/openai.ts', () => ({ oai_settings: { reply_pipeline: {
     enabled: true, steps: [{ tool: 'analyze' }, { tool: 'review' }, { tool: 'respond' }],
 } } }));
-vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: { tool_bindings: [
+vi.doMock('../app/lib/generation/ui-ports.ts', () => ({ feature_settings: { tool_bindings: [
     { name: 'analyze', enabled: true }, { name: 'review', enabled: true }, { name: 'respond', enabled: true },
 ] } }));
-vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
-const { assertPipelineResponseAllowed, getPipelineRunState } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+vi.doMock('../app/lib/generation/tools/tool-bindings.ts', () => ({ syncPipelineToolBindings: vi.fn() }));
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.ts');
+const { assertPipelineResponseAllowed, getPipelineRunState } = await import('../app/lib/generation/pipeline/reply-pipeline-core.ts');
 const { isRecoverableGenerationFailure } = await import('../app/lib/generation/shared-state.ts');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 const lifecycle = createGenerationLifecycleService(() => ({}));

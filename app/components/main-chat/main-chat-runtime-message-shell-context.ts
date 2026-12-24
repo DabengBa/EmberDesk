@@ -1,5 +1,5 @@
 import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
-import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
+import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.ts';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
 import DOMPurify from 'dompurify';
 import { hljs } from '../../lib/hljs.ts';
@@ -31,7 +31,7 @@ import {
     itemizedPrompts,
     getGeneratingApi,
     getGeneratingModel,
-} from '../../lib/generation/runtime.js';
+} from '../../lib/generation/runtime.ts';
 import { saveChatDebounced } from '../../lib/chat/chat-ops-service.ts';
 import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import {

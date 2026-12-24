@@ -1,5 +1,5 @@
 import { beforeEach, expect, vi, test } from 'vitest';
-import { createMainChatGenerationTransportProjection } from '../app/lib/generation/transport-projection.js';
+import { createMainChatGenerationTransportProjection } from '../app/lib/generation/transport-projection.ts';
 
 function fixture(overrides = {}) {
     const storage = {};

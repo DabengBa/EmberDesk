@@ -8,7 +8,7 @@ import {
 
 describe('secrets input map', () => {
     test('retired fallback secret is removed from both secret maps', () => {
-        const frontendSecrets = readRepoFile('app/lib/generation/secrets.js');
+        const frontendSecrets = readRepoFile('app/lib/generation/secrets.ts');
         const backendSecrets = readRepoFile('src/endpoints/secrets.ts');
 
         expectNotContainsMarkers(frontendSecrets, [
@@ -23,17 +23,15 @@ describe('secrets input map', () => {
     });
 
     test('the retired fallback secret is lazily cleaned up at boot', () => {
-        const openaiSource = readRepoFile('app/lib/generation/openai/openai-connection.js');
+        const openaiSource = readRepoFile('app/lib/generation/openai/openai-connection.ts');
 
-        expectContainsMarkers(openaiSource, [
-            'secret_state.api_key_openai_fallback',
-            'deleteSecret(\'api_key_openai_fallback\')',
-        ], { contractName: 'retired fallback secret cleanup' });
+        expect(openaiSource).toMatch(/secret_state[\s\S]{0,30}\.api_key_openai_fallback/);
+        expect(openaiSource).toMatch(/deleteSecret[\s\S]{0,40}\('api_key_openai_fallback'\)/);
         expect(openaiSource).not.toMatch(/oai_settings\.[a-zA-Z0-9_]*key/i);
     });
 
     test('legacy drawer secret inputs are retired; the React Providers tab owns the key field', () => {
-        const frontendSecrets = readRepoFile('app/lib/generation/secrets.js');
+        const frontendSecrets = readRepoFile('app/lib/generation/secrets.ts');
         const settingsSurface = (readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx') + readRepoFile('app/components/settings/useProviderSecretActions.ts'));
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 

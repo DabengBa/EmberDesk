@@ -14,7 +14,7 @@ function read(relativePath) {
 
 async function importFreshCore() {
     vi.resetModules();
-    return import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+    return import('../app/lib/generation/pipeline/reply-pipeline-core.ts');
 }
 
 describe('pipeline request shaping shared by live send and preview', () => {
@@ -75,12 +75,12 @@ describe('prompt inspector wiring (structure)', () => {
         expect(dispatch).toMatch(/isOpenAIStreaming: \((?:model(?::[^)]*?)?,?\s*)?generationType(?::[^)]*?)?\) => isChatCompletionStreaming\(shell\(\)\.state\.oai_settings, model, generationType\)/);
         expect(dispatch).toContain('getGenerationLifecycleService().runGenerationDispatch({');
         expect(read('app/lib/generation/attempt-executor.ts')).toContain('runTransportAttempt({');
-        expect(read('app/lib/generation/openai/openai-request.js')).toContain('model: requestedModel');
+        expect(read('app/lib/generation/openai/openai-request.ts')).toContain('model: requestedModel');
     });
     test('attempt model is used for message provenance and not attributed to pipeline progress cards', () => {
         const dispatch = read('app/lib/generation/service-dispatch.ts');
-        const script = read('app/lib/generation/runtime.js');
-        const tools = read('app/lib/generation/tools/tool-calling.js');
+        const script = read('app/lib/generation/runtime.ts');
+        const tools = read('app/lib/generation/tools/tool-calling.ts');
         expect(dispatch).toMatch(/setAttemptModel: \(?model(?::[^)]*?)?\)? => \{ shell\(\)\.state\.generatingAttemptModel = model; \}/);
         expect(dispatch).toContain('getGenerationLifecycleService().runGenerationDispatch({');
         expect(read('app/lib/generation/attempt-executor.ts')).toContain('runTransportAttempt({');
@@ -107,7 +107,7 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('sendOpenAIRequest delegates request building and emits SETTINGS_READY itself', () => {
-        const openai = read('app/lib/generation/openai/openai-request.js');
+        const openai = read('app/lib/generation/openai/openai-request.ts');
         expect(openai).toContain('export async function buildChatCompletionRequest');
         expect(openai).toContain('emitSettingsReady: true');
         expect(openai).toMatch(/buildChatCompletionRequest[\s\S]*?CHAT_COMPLETION_SETTINGS_READY/);
@@ -117,7 +117,7 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('prepareOpenAIMessages supports squash/bookkeep overrides and returns the completion', () => {
-        const openai = read('app/lib/generation/openai/openai-assembly.js');
+        const openai = read('app/lib/generation/openai/openai-assembly.ts');
         expect(openai).toContain('{ squash = null, bookkeep = true } = {}');
         expect(openai).toContain('if (bookkeep) {\n        openai_messages_count');
         expect(openai).toContain('if (bookkeep) {\n            promptManager.setChatCompletion(chatCompletion);');
@@ -125,8 +125,8 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('ChatCompletion exposes entries + dropped entries for the inspector', () => {
-        const completion = read('app/lib/generation/openai/openai-completion.js');
-        const history = read('app/lib/generation/openai/openai-history.js');
+        const completion = read('app/lib/generation/openai/openai-completion.ts');
+        const history = read('app/lib/generation/openai/openai-history.ts');
         expect(completion).toContain('getChatEntries()');
         expect(completion).toContain('setDroppedEntries(entries)');
         expect(completion).toContain('getDroppedEntries()');
@@ -208,7 +208,7 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('pipeline preview shaping never touches runState', () => {
-        const pipeline = read('app/lib/generation/pipeline/reply-pipeline.js');
+        const pipeline = read('app/lib/generation/pipeline/reply-pipeline.ts');
         const previewFn = pipeline.slice(
             pipeline.indexOf('export function previewPipelineRequestShaping'),
             pipeline.indexOf('export function initReplyPipeline'),
@@ -227,7 +227,7 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('shell context exposes the shared builders', () => {
-        const script = read('app/lib/generation/runtime-shell-context.js');
+        const script = read('app/lib/generation/runtime-shell-context.ts');
         expect(script).toContain('buildUserMessage: (...args) => chatPublicationAccessors.buildUserMessage(...args)');
         expect(script).toContain('buildChatCompletionRequest: (...args) => buildChatCompletionRequest(...args)');
     });
@@ -241,10 +241,10 @@ describe('prompt inspector wiring (structure)', () => {
         expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceAuxiliaryPanels />');
 
         const startup = read('app/lib/workspace-startup-orchestrator.ts');
-        expect(read('app/lib/generation/facade.js')).toContain('__emberDeskPromptInspectorBridge');
+        expect(read('app/lib/generation/facade.ts')).toContain('__emberDeskPromptInspectorBridge');
         expect(startup).toContain('openInspector: () => { void openPromptInspector(bridges.getPromptInspectorBridge()); }');
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('prompt: createPromptPanelProps()');
         expect(read('app/components/workspace/workspace-entry.ts')).not.toContain('promptInspectorCommands:');
-        expect(read('app/lib/generation/facade.js')).toContain('ports.previewNextGenerationRequest({ round })');
+        expect(read('app/lib/generation/facade.ts')).toContain('ports.previewNextGenerationRequest({ round })');
     });
 });

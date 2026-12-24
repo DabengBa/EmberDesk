@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
+import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.ts';
 
 function fixture(overrides = {}) {
     const chat = [

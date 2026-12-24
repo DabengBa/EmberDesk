@@ -36,8 +36,8 @@ function response(status, body = {}) {
 
 async function fixture() {
     const shell = stripTypeScriptTypes(read('app/lib/settings/runtime.ts'));
-    const managerSource = read('app/lib/generation/presets/preset-manager.js');
-    const openai = read('app/lib/generation/openai/openai-presets.js');
+    const managerSource = read('app/lib/generation/presets/preset-manager.ts');
+    const openai = read('app/lib/generation/openai/openai-presets.ts');
     const settings = { preset_settings_openai: 'A', extensions: { regex: ['old'] } };
     const presets = [{ extensions: { regex: ['old'] } }, { extensions: { regex: ['bob'] } }];
     const names = { A: 0, B: 1 };

@@ -29,7 +29,7 @@ const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-c
 const authoringBridgeSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.ts', import.meta.url), 'utf8');
 const authoringRuntimeSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
-const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
+const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.ts', import.meta.url), 'utf8');
 
 test('authoring mirror emits a bubbling native input while suppressing edit saves', () => {
     const save = vi.fn();

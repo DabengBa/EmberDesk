@@ -1,4 +1,4 @@
-import { renderWorkspaceMarkdown, substituteParams as substituteWorkspaceParams } from '../../generation/prompt-runtime.js';
+import { renderWorkspaceMarkdown, substituteParams as substituteWorkspaceParams } from '../../generation/prompt-runtime.ts';
 import { accountStorage } from '../../account-storage.ts';
 import { tag_import_setting } from '../../tags/index.ts';
 import { t } from '../../i18n/runtime.ts';

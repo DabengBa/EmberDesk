@@ -1,5 +1,5 @@
 import toastr from '../notifications.ts';
-import { stopGeneration, sendTextareaMessage } from '../generation/facade.js';
+import { stopGeneration, sendTextareaMessage } from '../generation/facade.ts';
 import {
     getBackgroundSettings,
     installWorkspaceSettingsDrawerRuntime,
@@ -28,7 +28,7 @@ import {
     max_context,
     setAmountGen,
     setMaxContext,
-} from '../generation/openai/openai.js';
+} from '../generation/openai/openai.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { feature_settings } from './feature-settings.ts';
@@ -40,7 +40,7 @@ import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '../charac
 import { initMacros } from '../macros/legacy-macros.js';
 import { registerMacrosShellContext } from '../macros/shell-context.js';
 import { setUserControls } from '../user.ts';
-import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
+import { validateDisabledSamplers } from '../generation/presets/samplerSelect.ts';
 import { AbortReason } from '../utils/AbortReason.ts';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { characters, name2, this_chid } from '../characters/workspace-characters.ts';
@@ -50,10 +50,10 @@ import {
     deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable,
     getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable,
     setGlobalVariable, setLocalVariable,
-} from '../generation/variables.js';
+} from '../generation/variables.ts';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
-import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
+import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.ts';
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.ts';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
@@ -63,7 +63,7 @@ import { mountReactMainChatMessageListPanel } from '../../components/main-chat/m
 import { measureStartupStage } from '../workspace-perf-hooks.ts';
 import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.ts';
-import { generationCaller } from '../generation/runtime.js';
+import { generationCaller } from '../generation/runtime.ts';
 
 const macroVariables = {
     local: {

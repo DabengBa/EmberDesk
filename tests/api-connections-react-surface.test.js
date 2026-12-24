@@ -64,7 +64,7 @@ describe('API connections drawer retirement', () => {
         expect(portSource).toContain('connectProvider(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
         expect(portSource).toContain('testProviderConnection(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
 
-        const openaiSource = readRepoFile('app/lib/generation/openai/openai-connection.js');
+        const openaiSource = readRepoFile('app/lib/generation/openai/openai-connection.ts');
         expect(openaiSource).toContain('export function connectProviderConnection(input)');
         expect(openaiSource).toContain('export function testProviderConnection(input)');
         // No DOM-coupled drawer triggers remain in the provider module.

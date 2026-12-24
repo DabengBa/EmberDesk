@@ -323,7 +323,7 @@ export async function initCoreFeatures(): Promise<void> {
             { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT },
         ] = await Promise.all([
             import('../workspace/auxiliary-panels.ts'),
-            import('../generation/runtime.js'),
+            import('../generation/runtime.ts'),
             import('../dialogs/popup.ts'),
         ]);
         registerRegexShellContext({
@@ -345,11 +345,11 @@ export async function initCoreFeatures(): Promise<void> {
     // Tool bindings init mounts its behavior inside the regex drawer markup,
     // so it must run after the regex feature init has rendered the panel.
     await initCoreFeatureOnce('tool-bindings', async () => {
-        const { init: initToolBindings } = await import('../generation/tools/tool-bindings.js');
+        const { init: initToolBindings } = await import('../generation/tools/tool-bindings.ts');
         await initToolBindings();
     });
     await initCoreFeatureOnce('reply-pipeline', async () => {
-        const { initReplyPipeline } = await import('../generation/pipeline/reply-pipeline.js');
+        const { initReplyPipeline } = await import('../generation/pipeline/reply-pipeline.ts');
         initReplyPipeline();
     });
 }
