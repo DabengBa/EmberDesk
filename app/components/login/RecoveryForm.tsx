@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
@@ -90,7 +91,7 @@ export function RecoveryForm({
         <section {...stylex.props(loginStyles.card)} id="recoveryCard" style={{ display: recoveryVisible ? 'block' : 'none' }} aria-labelledby="recovery-title">
             <header {...stylex.props(loginStyles.header)}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
-                <h1 id="recovery-title" {...stylex.props(loginStyles.headerTitle)}>{translate('Reset password')}</h1>
+                <Heading level={1} id="recovery-title" {...stylex.props(loginStyles.headerTitle)}>{translate('Reset password')}</Heading>
             </header>
 
             <form id="recoveryForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>

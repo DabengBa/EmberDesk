@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import {
     HotkeysProvider,
@@ -136,7 +137,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
         >
             <header {...stylex.props(s.header)}>
                 <div>
-                    <h2 id={titleId} {...stylex.props(s.title)}>{translate('Keyboard shortcuts')}</h2>
+                    <Heading level={2} id={titleId} {...stylex.props(s.title)}>{translate('Keyboard shortcuts')}</Heading>
                     <p {...stylex.props(s.subtitle)}>
                         {translate('Click Change on any shortcut to record a custom binding.')}
                     </p>
@@ -147,7 +148,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
             <div {...stylex.props(s.body)}>
                 {groups.map(([groupName, groupItems]) => (
                     <section key={groupName} {...stylex.props(s.group)}>
-                        <h3 {...stylex.props(s.groupTitle)}>{translate(groupName)}</h3>
+                        <Heading level={3} {...stylex.props(s.groupTitle)}>{translate(groupName)}</Heading>
                         <ul {...stylex.props(s.list)}>
                             {groupItems.map(item => (
                                 <ShortcutItemRow

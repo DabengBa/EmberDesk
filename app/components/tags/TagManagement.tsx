@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
@@ -147,7 +148,7 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
     return (
         <>
             <div className={`title_restorable alignItemsBaseline ${stylex.props(styles.header).className}`}>
-                <h3>{translate('Tag Management')}</h3>
+                <Heading level={3}>{translate('Tag Management')}</Heading>
                 <div className={`flex-container alignItemsBaseline ${stylex.props(styles.actions).className}`}>
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<i className="fa-solid fa-scissors" aria-hidden="true" />} onClick={handlePrune} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} onClick={() => commands.backupTags()} />

@@ -1,3 +1,4 @@
+import { Heading, Link } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
@@ -194,9 +195,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                             </button>
                         </div>
                         <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)}>
-                            <h2 id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}>
+                            <Heading level={2} id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}>
                                 <span>{translate('Selected character')}</span>
-                            </h2>
+                            </Heading>
                             <span id="temporary_chat_status" className={`temporary-chat-status ${temporaryStatus.className ?? ''}`} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</span>
                             <button type="button" id="selected_character_action" aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
                         </div>
@@ -212,7 +213,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                         </small>
                                     </div>
                                 </div>
-                                <a id="chartokenwarning" className="right_menu_button fa-solid fa-triangle-exclamation" href="usage/core-concepts/characterdesign/#character-tokens" target="_blank" rel="noreferrer" title="About Token 'Limits'" aria-label="About Token 'Limits'" data-i18n="[title]About Token 'Limits';[aria-label]About Token 'Limits'"></a>
+                                <Link id="chartokenwarning" className="right_menu_button fa-solid fa-triangle-exclamation" href="usage/core-concepts/characterdesign/#character-tokens" target="_blank" rel="noreferrer" aria-label="About Token 'Limits'" data-i18n="[title]About Token 'Limits';[aria-label]About Token 'Limits'">{''}</Link>
                                 <ContractIconButton onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton" className="right_menu_button" label="Toggle character info panel" nativeTitle title="Toggle character info panel" icon={<i className="fa-solid fa-eye" aria-hidden="true" />} />
                             </div>
                             <ContractIconButton id="rm_button_characters" tabIndex={0} className={`right_menu_button ${stylex.props(authoringOwnerStyles.characterButton).className}`} label="Characters" nativeTitle title="Select/Create Characters" icon={<i className="fa-solid fa-list-ul" aria-hidden="true" />} onClick={() => onNavigate('characters')} />
@@ -308,9 +309,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                     <div className="flex-container alignitemscenter">
                                         <span  className="mdhotkey_location">{translate('Description')}</span>
                                         <ContractIconButton className="editor_maximize right_menu_button" data-for="description_textarea" label="Expand the editor" title="Expand the editor" nativeTitle icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
-                                        <a href="usage/core-concepts/characterdesign/#character-description" className="notes-link" target="_blank" rel="noreferrer" aria-label="Character description documentation">
+                                        <Link href="usage/core-concepts/characterdesign/#character-description" className="notes-link" target="_blank" rel="noreferrer" aria-label="Character description documentation">
                                             <span className="fa-solid fa-circle-question note-link-span" aria-hidden="true"></span>
-                                        </a>
+                                        </Link>
                                     </div>
 
                                 </div>
@@ -324,9 +325,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                     <div className="flex-container alignitemscenter flex1">
                                         <span  className="mdhotkey_location">{translate('First message')}</span>
                                         <ContractIconButton className="editor_maximize right_menu_button" data-for="firstmessage_textarea" label="Expand the editor" title="Expand the editor" nativeTitle icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
-                                        <a href="usage/core-concepts/characterdesign/#first-message" className="notes-link" target="_blank" rel="noreferrer" aria-label="First message documentation">
+                                        <Link href="usage/core-concepts/characterdesign/#first-message" className="notes-link" target="_blank" rel="noreferrer" aria-label="First message documentation">
                                             <span className="fa-solid fa-circle-question note-link-span" aria-hidden="true"></span>
-                                        </a>
+                                        </Link>
                                     </div>
                                     <ContractButton className={`menu_button menu_button_icon open_alternate_greetings margin0 ${editorIconButton.className ?? ''}`} label="Alt. Greetings" ariaLabel="Alternate greetings" title="Click to set additional greeting messages" nativeTitle icon={<i className="fa-solid fa-message" aria-hidden="true" />} />
                                 </div>

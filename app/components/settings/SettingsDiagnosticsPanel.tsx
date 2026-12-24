@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
@@ -11,7 +12,7 @@ export function SettingsDiagnosticsPanel({ payloadSummary }: { payloadSummary: P
     return (
         <aside {...stylex.props(settingsStyles.side)} id="settings-diagnostics">
             <section {...stylex.props(settingsStyles.sidePanel)}>
-                <h2 {...stylex.props(settingsStyles.sectionTitle)}>{t('Payload summary')}</h2>
+                <Heading level={2} {...stylex.props(settingsStyles.sectionTitle)}>{t('Payload summary')}</Heading>
                 <div {...stylex.props(settingsStyles.metrics)}>
                     {payloadSummary.map(item => (
                         <div key={item.label} {...stylex.props(settingsStyles.metric)}>
@@ -23,12 +24,12 @@ export function SettingsDiagnosticsPanel({ payloadSummary }: { payloadSummary: P
             </section>
 
             <section {...stylex.props(settingsStyles.sidePanel)}>
-                <h2 {...stylex.props(settingsStyles.sectionTitle)}>{t('Field ownership')}</h2>
+                <Heading level={2} {...stylex.props(settingsStyles.sectionTitle)}>{t('Field ownership')}</Heading>
                 <div {...stylex.props(settingsStyles.diagnosticsBody)}>
                     <div>
                         {Object.entries(settingsCoverage.reactOwned as Record<string, string[]>).map(([tabId, paths]) => (
                             <div key={tabId} {...stylex.props(settingsStyles.diagnosticsGroup)}>
-                                <h3 {...stylex.props(settingsStyles.diagnosticsTitle)}>{translate(settingsTabDefinitions.find(tab => tab.id === tabId)?.labelKey ?? '')}</h3>
+                                <Heading level={3} {...stylex.props(settingsStyles.diagnosticsTitle)}>{translate(settingsTabDefinitions.find(tab => tab.id === tabId)?.labelKey ?? '')}</Heading>
                                 <ul {...stylex.props(settingsStyles.diagnosticsList)}>
                                     {paths.map((coveragePath: string) => (
                                         <li key={coveragePath}>{coveragePath}</li>
@@ -39,7 +40,7 @@ export function SettingsDiagnosticsPanel({ payloadSummary }: { payloadSummary: P
                     </div>
 
                     <div {...stylex.props(settingsStyles.diagnosticsGroup)}>
-                        <h3 {...stylex.props(settingsStyles.diagnosticsTitle)}>{t('Legacy fields')}</h3>
+                        <Heading level={3} {...stylex.props(settingsStyles.diagnosticsTitle)}>{t('Legacy fields')}</Heading>
                         <ul {...stylex.props(settingsStyles.diagnosticsList)}>
                                 {settingsCoverage.legacyOwned.map(path => (
                                 <li key={path}>{path}</li>

@@ -1,4 +1,4 @@
-import { useCollapsible } from '@astryxdesign/core';
+import { Divider, useCollapsible } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
@@ -120,7 +120,7 @@ export function RegexBulkControls({ list }: { list: List }) {
     const { selected, pending, snapshot } = list;
     const disabled = pending || selected.length === 0;
     return <>
-        {list.bulk && <><hr /><div className={`regex-react-bulk flex-container ${listClass}`}>
+        {list.bulk && <><Divider /><div className={`regex-react-bulk flex-container ${listClass}`}>
             <ContractIconButton id="bulk_select_all_toggle" className="menu_button menu_button_icon" label="Toggle Select All" nativeTitle title="Toggle Select All" disabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
             <ContractButton id="bulk_enable_regex" className="menu_button menu_button_icon" label="Enable" icon={icon('toggle-on')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
             <ContractButton id="bulk_disable_regex" className="menu_button menu_button_icon" label="Disable" icon={icon('toggle-off')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />

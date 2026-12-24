@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -192,7 +193,7 @@ export function MainChatGreetingPicker({
                 >
                     <div {...stylex.props(styles.panel)}>
                         <div {...stylex.props(styles.header)}>
-                            <h2 id={`${searchId}-title`} {...stylex.props(styles.title)}>{translate('Select greeting')}</h2>
+                            <Heading level={2} id={`${searchId}-title`} {...stylex.props(styles.title)}>{translate('Select greeting')}</Heading>
                             <button type="button" className={`menu_button ${stylex.props(styles.closeButton).className ?? ''}`} aria-label={translate('Cancel and close')} disabled={busy} onClick={close}>
                                 <i className="fa-solid fa-xmark" aria-hidden="true" />
                             </button>
@@ -234,9 +235,9 @@ export function MainChatGreetingPicker({
                                 {filteredGreetings.length === 0 ? <output {...stylex.props(styles.empty)}>{translate('No matching greetings found.')}</output> : null}
                             </div>
                             <article {...stylex.props(styles.preview)} aria-live="polite">
-                                <h3 {...stylex.props(styles.previewTitle)}>{previewGreeting
+                                <Heading level={3} {...stylex.props(styles.previewTitle)}>{previewGreeting
                     ? translate('Preview · ${0}').replace('${0}', greetingLabel(previewGreeting.index))
-                    : translate('No greeting to preview')}</h3>
+                    : translate('No greeting to preview')}</Heading>
                                 <p {...stylex.props(styles.previewText)}>{previewGreeting?.text ?? translate('Change or clear the search to see more.')}</p>
                             </article>
                         </div>

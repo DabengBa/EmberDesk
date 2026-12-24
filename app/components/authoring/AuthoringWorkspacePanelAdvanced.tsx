@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
@@ -97,7 +98,7 @@ export function AuthoringWorkspacePanelAdvanced({
                         </label>
                     ) : null}
                     <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                        <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Prompt overrides")}</h4>
+                        <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Prompt overrides")}</Heading>
                         <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-system-prompt" data-react-authoring-field="systemPrompt">
                             <AuthoringFieldLabel text="System prompt" dirty={isFieldDirty('systemPrompt')} meta={stringDraft('systemPrompt').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('systemPrompt').length)) : undefined} onExpand={() => setExpandedField({ key: 'systemPrompt', label: translate('System prompt') })} />
                             <AuthoringTextarea id="authoring-system-prompt" rows={2} value={stringDraft('systemPrompt')} placeholder={translate("Replaces the default main prompt. Use {{original}} to include it.")} onChange={(event) => updateDraft({ systemPrompt: event.target.value })} />
@@ -108,14 +109,14 @@ export function AuthoringWorkspacePanelAdvanced({
                         </label>
                     </div>
                     <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                        <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Definition")}</h4>
+                        <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Definition")}</Heading>
                         <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-scenario" data-react-authoring-field="scenario">
                             <AuthoringFieldLabel text="Scenario" dirty={isFieldDirty('scenario')} meta={stringDraft('scenario').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('scenario').length)) : undefined} onExpand={() => setExpandedField({ key: 'scenario', label: translate('Scenario') })} />
                             <AuthoringTextarea id="authoring-scenario" rows={2} value={stringDraft('scenario')} onChange={(event) => updateDraft({ scenario: event.target.value })} />
                         </label>
                     </div>
                     <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                        <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Character's note")}</h4>
+                        <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Character's note")}</Heading>
                         <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-depth-prompt" data-react-authoring-field="depthPrompt.prompt">
                             <AuthoringFieldLabel text="Depth prompt" dirty={isFieldDirty('depthPrompt')} meta={depthPrompt.prompt?.trim() ? translate('${0} characters').replace('${0}', String(depthPrompt.prompt.length)) : undefined} onExpand={() => setExpandedField({ key: 'depthPrompt.prompt', label: 'Depth prompt' })} />
                             <AuthoringTextarea id="authoring-depth-prompt" rows={2} value={depthPrompt.prompt ?? ''} placeholder={translate("Inserted in-chat at the chosen depth and role.")} onChange={(event) => updateDraft({ depthPrompt: { ...depthPrompt, prompt: event.target.value } })} />
@@ -140,7 +141,7 @@ export function AuthoringWorkspacePanelAdvanced({
                         </div>
                     </div>
                     <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                        <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Creator metadata")}</h4>
+                        <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Creator metadata")}</Heading>
                         <div {...stylex.props(authoringStyles.fieldRow)}>
                             <div {...stylex.props(authoringStyles.fieldRowItem)}>
                                 <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="creator">

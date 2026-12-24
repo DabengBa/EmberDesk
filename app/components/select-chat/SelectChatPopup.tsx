@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -54,7 +55,7 @@ function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
         void bridge.retryDelete(item).catch(() => setActionError(translate('Deletion is still unconfirmed. Retry later.'))).finally(() => setBusy(false));
     };
     return <section {...stylex.props(m3SelectChatStyles.recovery)} data-testid="pending-history-deletions" aria-label={translate('Unconfirmed deletions')}>
-        <h3 {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Unconfirmed deletions')}</h3>
+        <Heading level={3} {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Unconfirmed deletions')}</Heading>
         <p>{translate('The server response was not confirmed. Retry uses the same deletion request; it will not delete a newer version.')}</p>
         {error && <p role="alert">{error}</p>}
         {actionError && <p role="alert">{actionError}</p>}
@@ -84,7 +85,7 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
     }, [bridge]);
     if (!drafts.length && !error) return null;
     return <section {...stylex.props(m3SelectChatStyles.recovery, m3SelectChatStyles.recoveryDraft)} data-testid="chat-recovery-drafts" aria-label={translate('Recovery drafts')}>
-        <h3 {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Recovery drafts')}</h3>
+        <Heading level={3} {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Recovery drafts')}</Heading>
         {error && <p role="alert">{translate('Recovery drafts could not be read from this browser.')}</p>}
         {notice && <output>{notice}</output>}
         <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{drafts.map(draft => <li {...stylex.props(m3SelectChatStyles.recoveryRow)} key={draft.id}>
@@ -127,10 +128,10 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
     return (
         <>
             <div name="selectChatPopupHeader" {...stylex.props(m3SelectChatStyles.header)}>
-                <h2 id="selectChatPopupHeaderText" {...stylex.props(m3SelectChatStyles.title)}>
+                <Heading level={2} id="selectChatPopupHeaderText" {...stylex.props(m3SelectChatStyles.title)}>
                     {listState.avatarImg && <img {...stylex.props(m3SelectChatStyles.titleAvatar)} src={listState.avatarImg} alt="" />}
                     <span {...stylex.props(m3SelectChatStyles.titleText)}><span id="ChatHistoryCharName">{listState.characterName ? `${listState.characterName} · ` : ''}</span>{translate('Chat History')} <span {...stylex.props(m3SelectChatStyles.count)}>({items.length})</span></span>
-                </h2>
+                </Heading>
                 <ContractIconButton id="select_chat_cross" xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]} className="chat-history-close" label="Close" labelKey="Close" onClick={onClose} icon={<i className="fa-solid fa-xmark" aria-hidden="true" />} />
             </div>
             <div {...stylex.props(m3SelectChatStyles.toolbar)}>

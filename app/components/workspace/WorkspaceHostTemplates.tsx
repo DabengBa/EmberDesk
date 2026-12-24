@@ -1,3 +1,4 @@
+import { Divider, Heading } from '@astryxdesign/core';
 import type { CSSProperties } from 'react';
 import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
@@ -48,7 +49,7 @@ function WorkspaceHostGreetingTemplates() {
             <div id="alternate_greetings_template" className="template_element">
                 <div className="alternate_grettings flexFlowColumn flex-container">
                     <div className="title_restorable">
-                        <h3><span data-i18n="Alternate Greetings" className="mdhotkey_location">Alternate Greetings</span></h3>
+                        <Heading level={3}><span data-i18n="Alternate Greetings" className="mdhotkey_location">Alternate Greetings</span></Heading>
                         <div className="menu_button menu_button_icon add_alternate_greeting">
                             <i className="fa-solid fa-plus"></i>
                             <span data-i18n="Add">Add</span>
@@ -57,7 +58,7 @@ function WorkspaceHostGreetingTemplates() {
                     <small className="justifyLeft" data-i18n="Alternate_Greetings_desc">
                         Alternate first-message texts stored with the character card.
                     </small>
-                    <hr />
+                    <Divider />
                     <div className="alternate_greetings_list flexFlowColumn flex-container wide100p">
                         <strong className="alternate_grettings_hint margin-bot-10px">
                             <span data-i18n="alternate_greetings_hint_1">Click the</span> <i className="fa-solid fa-plus"></i> <span data-i18n="alternate_greetings_hint_2">button to get started!</span>
