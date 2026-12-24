@@ -101,9 +101,9 @@
     "perf:interaction": "node scripts/interaction-performance-runner.mjs",
     "start:global": "node server.js --global",
     "start:no-csrf": "node server.js --disableCsrf",
-    "lint": "oxlint doctor.config.js plugins.js recover.js server.js --deny-warnings && oxlint src --ignore-pattern \"**/*.js\" --tsconfig tsconfig.server.json --deny-warnings && oxlint app --ignore-pattern \"**/*.js\" --tsconfig tsconfig.json --deny-warnings && pnpm run typecheck",
-    "lint:fast": "oxlint doctor.config.js plugins.js recover.js server.js && oxlint src --ignore-pattern \"**/*.js\" --tsconfig tsconfig.server.json && oxlint app --ignore-pattern \"**/*.js\" --tsconfig tsconfig.json",
-    "lint:fix": "oxlint doctor.config.js plugins.js recover.js server.js --fix && oxlint src --ignore-pattern \"**/*.js\" --tsconfig tsconfig.server.json --fix && oxlint app --ignore-pattern \"**/*.js\" --tsconfig tsconfig.json --fix",
+    "lint": "oxlint doctor.config.js plugins.js recover.js server.js --deny-warnings && oxlint src --tsconfig tsconfig.server.json --deny-warnings && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json --deny-warnings && pnpm run typecheck",
+    "lint:fast": "oxlint doctor.config.js plugins.js recover.js server.js && oxlint src --tsconfig tsconfig.server.json && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json",
+    "lint:fix": "oxlint doctor.config.js plugins.js recover.js server.js --fix && oxlint src --tsconfig tsconfig.server.json --fix && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json --fix",
     "plugins:update": "node plugins update",
     "plugins:install": "node plugins install"
   },

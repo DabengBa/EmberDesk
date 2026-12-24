@@ -5,9 +5,8 @@
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
 
-    // 渐进式迁移
-    "allowJs": true,
-    "checkJs": false,
+    // 严格模式
+    "allowJs": false,
     "strict": true,
     "strictNullChecks": true,
     "noUnusedLocals": true,
