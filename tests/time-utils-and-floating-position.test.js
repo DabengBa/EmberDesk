@@ -16,7 +16,7 @@ describe('extractMessageBias (without Handlebars)', () => {
         expect(extractMessageBias(null)).toBe('');
         expect(extractMessageBias('Plain message without bias')).toBe('');
         expect(extractMessageBias('Hello {{bias "Restrained voice"}} world')).toBe(' Restrained voice');
-        expect(extractMessageBias("{{bias 'Calm tone'}} and {{bias \"Sharp \\\"wit\\\"\"}}")).toBe(' Calm tone Sharp "wit"');
+        expect(extractMessageBias('{{bias \'Calm tone\'}} and {{bias "Sharp \\"wit\\""}}')).toBe(' Calm tone Sharp "wit"');
         expect(extractMessageBias('{{bias}}')).toBe('');
         expect(extractMessageBias('{{bias ""}}')).toBe(' ');
     });
@@ -26,8 +26,8 @@ describe('extractMessageBias (without Handlebars)', () => {
         expect(extractMessageBias('\\\\{{bias "after-escaped-backslash"}}')).toBe(' after-escaped-backslash');
         expect(extractMessageBias('{{!-- {{bias "block-comment"}} --}} {{! {{bias "short-comment"}} }} {{bias "live"}}')).toBe(' live');
         expect(extractMessageBias('{{{bias "triple"}}} {{~bias "tilde"~}}')).toBe(' triple tilde');
-        expect(extractMessageBias('{{bias "it\\\'s"}}')).toBe(" it\\'s");
-        expect(extractMessageBias("{{bias 'say \\\"hi\\\"'}}")).toBe(' say \\"hi\\"');
+        expect(extractMessageBias('{{bias "it\\\'s"}}')).toBe(' it\\\'s');
+        expect(extractMessageBias('{{bias \'say \\"hi\\"\'}}')).toBe(' say \\"hi\\"');
         expect(extractMessageBias('{{bias "line1\nline2"}}')).toBe(' line1\nline2');
     });
 

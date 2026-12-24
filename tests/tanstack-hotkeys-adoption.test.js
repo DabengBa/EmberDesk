@@ -70,7 +70,7 @@ describe('TanStack Hotkeys adoption', () => {
         for (const relPath of migratedFiles) {
             const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
             expect(source, `${relPath} should import @tanstack/react-hotkeys`).toContain('@tanstack/react-hotkeys');
-            expect(source, `${relPath} should not register raw document keydown listeners`).not.toContain("document.addEventListener('keydown'");
+            expect(source, `${relPath} should not register raw document keydown listeners`).not.toContain('document.addEventListener(\'keydown\'');
         }
 
         const clientSource = readFileSync(new URL('../app/client.tsx', import.meta.url), 'utf8');
