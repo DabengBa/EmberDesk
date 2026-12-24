@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 test('regex and tool-binding popup surfaces have one declarative React owner', () => {
     const panels = readRepoFile('app/workspace-panels.tsx');
     const regex = readRepoFile('app/lib/regex/index.ts');
-    const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.js');
+    const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.ts');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
     const store = readRepoFile('app/lib/workspace/popup-panels.ts');
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');

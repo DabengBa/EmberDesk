@@ -496,8 +496,8 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('routes quiet/background requests through the generation service without owner markers', () => {
-        const scriptSource = [read('app/components/main-chat/main-chat-runtime.ts'), read('app/lib/generation/runtime.js')].join('\n');
-        const transportSource = read('app/lib/generation/transport-projection.js');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.ts'), read('app/lib/generation/runtime.ts')].join('\n');
+        const transportSource = read('app/lib/generation/transport-projection.ts');
         const bridgeStateSource = read('app/components/main-chat/main-chat-runtime-projection.ts');
         const callerSource = read('app/lib/generation/caller.ts');
         const generationOwner = read('app/lib/generation/shared-state.ts');
@@ -508,7 +508,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(transportSource).toContain('function getMainChatQuietTransportStore(ports)');
         expect(transportSource).toContain('function getMainChatQuietTransportBridgeState(ports)');
         expect(bridgeStateSource).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
-        expect(scriptSource).toContain('} from \'../../lib/generation/facade.js\';');
+        expect(scriptSource).toContain('} from \'../../lib/generation/facade.ts\';');
         expect(scriptSource).toContain('rememberQuiet: (...args) => rememberMainChatQuietTransportSnapshot(...args)');
         expect(callerSource).toContain('return runQuietGeneration(');
         expect(callerSource).toContain('remember: ports.rememberQuiet');

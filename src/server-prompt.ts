@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { createPromptManagerDomain, type PromptData, type PromptSettings } from '../app/lib/prompt-manager.ts';
 
-import { PIPELINE_FALLBACK_PROMPT, buildStepPrompt, pipelineModelRemovesTools, pipelineStepTool, pipelineTriggerTag } from '../app/lib/generation/pipeline/reply-pipeline-core.js';
+import { PIPELINE_FALLBACK_PROMPT, buildStepPrompt, pipelineModelRemovesTools, pipelineStepTool, pipelineTriggerTag } from '../app/lib/generation/pipeline/reply-pipeline-core.ts';
 import { escapeRegex } from '../app/lib/utils/primitives.ts';
 import { countWebTokenizerTokens, getSentencepiceTokenizer, getTiktokenTokenizer, getTokenizerModel, getWebTokenizer } from './endpoints/tokenizers.ts';
 import { getRegenerateChatPrefix } from './server-generation-service.ts';

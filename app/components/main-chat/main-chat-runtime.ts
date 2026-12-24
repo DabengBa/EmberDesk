@@ -1,4 +1,4 @@
-import { substituteParams } from '../../lib/generation/prompt-runtime.js';
+import { substituteParams } from '../../lib/generation/prompt-runtime.ts';
 import {
     createGenerationRecoveryActions,
     generation_started,
@@ -6,7 +6,7 @@ import {
     setScrollLock,
     stopGeneration,
     sendTextareaMessage,
-} from '../../lib/generation/facade.js';
+} from '../../lib/generation/facade.ts';
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
 import { createMainChatScrollWindow } from '../../lib/chat/index.ts';
@@ -57,7 +57,7 @@ import {
     writeGreetingSelectionPending,
     regenerateLastReply,
     continueLastReply,
-} from '../../lib/generation/runtime.js';
+} from '../../lib/generation/runtime.ts';
 
 const viewCommandsContext = {
     getChatElement: () => getChatRoot(),

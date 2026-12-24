@@ -1,8 +1,8 @@
-import { name1 } from '../generation/prompt-runtime.js';
+import { name1 } from '../generation/prompt-runtime.ts';
 import toastr from '../notifications.ts';
 import { closeOptionsMenu } from '../../components/options-menu/options-menu-state.ts';
 import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '../workspace/auxiliary-panels.ts';
-import { is_send_press } from '../generation/facade.js';
+import { is_send_press } from '../generation/facade.ts';
 import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '../characters/workspace-characters.ts';
 import * as chatDomain from './index.ts';
 import { projectHistoryChats, restoreChatRecoveryDraft } from './index.ts';
@@ -40,7 +40,7 @@ import {
     closeCurrentChat,
     newAssistantChat,
 } from './session-runtime.ts';
-import { canRegenerateLastReply, regenerateLastReply, continueLastReply } from '../generation/runtime.js';
+import { canRegenerateLastReply, regenerateLastReply, continueLastReply } from '../generation/runtime.ts';
 import { openMessageDelete } from '../../components/main-chat/main-chat-runtime.ts';
 import { buildWorkspaceRoutePath } from '../../stores/workspace-session-store';
 import type { WireLogConfig } from '../../components/wire-log/types';

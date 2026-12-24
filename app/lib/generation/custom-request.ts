@@ -1,0 +1,231 @@
+import { getPresetManager } from './presets/preset-manager.ts';
+import { extractJsonFromData, extractMessageFromData } from './response-data.ts';
+import { getRequestHeaders } from '../request-context.ts';
+import { extractReasoningFromData, removeReasoningFromString } from '../chat/reasoning/reasoning.ts';
+import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai/openai.ts';
+import EventSourceStream from './sse-stream.ts';
+import { getContext as getRuntimeContext } from './ui-ports.ts';
+
+// #region Type Definitions
+/**
+ * @typedef {Object} ChatCompletionMessage
+ * @property {string} [name] - The name of the message author (optional)
+ * @property {string} role - The role of the message author (e.g., "user", "assistant", "system")
+ * @property {string} content - The content of the message
+ */
+
+/**
+ * @typedef {Object} ChatCompletionPayloadBase
+ * @property {boolean?} [stream=false] - Whether to stream the response
+ * @property {ChatCompletionMessage[]} messages - Array of chat messages
+ * @property {string} [model] - Optional model name to use for completion
+ * @property {string} chat_completion_source - Source provider
+ * @property {number} max_tokens - Maximum number of tokens to generate
+ * @property {number} [temperature] - Optional temperature parameter for response randomness
+ * @property {string} [custom_url] - Optional custom URL
+ * @property {import('./facade.ts').JsonSchema} [json_schema] - Optional JSON schema for structured generation
+ */
+
+/** @typedef {Record<string, any> & ChatCompletionPayloadBase} ChatCompletionPayload */
+
+/**
+ * @typedef {Object} ExtractedData
+ * @property {string} content - Extracted content.
+ * @property {string} reasoning - Extracted reasoning.
+ */
+
+/**
+ * @typedef {Object} StreamResponse
+ * @property {string} text - Generated text.
+ * @property {Object} state - Generated state
+ * @property {string?} [state.reasoning] - Generated reasoning
+ * @property {string?} [state.image] - Generated image
+ */
+
+// #endregion
+
+/**
+ * Creates & sends a chat completion request.
+ */
+export class ChatCompletionService {
+    static TYPE = 'openai';
+
+    /**
+     * @param {ChatCompletionPayload} custom
+     * @returns {ChatCompletionPayload}
+     */
+    static createRequestData({ stream = false, messages, model, chat_completion_source, max_tokens, temperature, custom_url, ...props }: any) {
+        const payload = {
+            stream,
+            messages,
+            model,
+            chat_completion_source,
+            max_tokens,
+            temperature,
+            custom_url,
+            ...props,
+        };
+
+        // Remove undefined values to avoid API errors
+        Object.keys(payload).forEach(key => {
+            if (payload[key] === undefined) {
+                delete payload[key];
+            }
+        });
+
+        return payload;
+    }
+
+    /**
+     * Sends a chat completion request
+     * @param {ChatCompletionPayload} data Request data
+     * @param {boolean?} extractData Extract message from the response. Default true
+     * @param {AbortSignal?} signal Abort signal
+     * @returns {Promise<ExtractedData | (() => AsyncGenerator<StreamResponse>)>} If not streaming, returns extracted data; if streaming, returns a function that creates an AsyncGenerator
+     * @throws {Error}
+     */
+    static async sendRequest(data: any, extractData = true, signal = null) {
+        const context: Record<string, any> = getRuntimeContext();
+        const trace = { type: data.type, chatId: context.chatId ?? null, charName: context.name2 };
+        const response = await fetch('/api/backends/chat-completions/generate', {
+            method: 'POST',
+            headers: getRequestHeaders(),
+            cache: 'no-cache',
+            body: JSON.stringify({ ...data, _trace: trace }),
+            signal: signal ?? new AbortController().signal,
+        });
+
+        if (!data.stream) {
+            const json = await response.json();
+            if (!response.ok || json.error) {
+                throw new Error(String(json.error?.message || 'Response not OK'));
+            }
+
+            if (!extractData) {
+                return json;
+            }
+
+            const result = {
+                content: (extractMessageFromData as any)(json, this.TYPE),
+                reasoning: extractReasoningFromData(json, {
+                    mainApi: this.TYPE,
+                    textGenType: data.chat_completion_source,
+                    ignoreShowThoughts: true,
+                }),
+            };
+            // Try parse JSON
+            if (data.json_schema) {
+                result.content = JSON.parse(extractJsonFromData(json, {
+                    mainApi: this.TYPE,
+                    chatCompletionSource: data.chat_completion_source,
+                    removeReasoning: removeReasoningFromString,
+                }));
+            }
+            return result;
+        }
+
+        if (!response.ok) {
+            const text = await response.text();
+            tryParseStreamingError(response, text, { quiet: true });
+
+            throw new Error(`Got response status ${response.status}`);
+        }
+
+        const eventStream = new EventSourceStream();
+        response.body!.pipeThrough(eventStream);
+        const reader = eventStream.readable.getReader();
+        return async function* streamData() {
+            let text = '';
+            const state = { reasoning: '', images: [], signature: '', toolSignatures: {} };
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) return;
+                const rawData = value.data;
+                if (rawData === '[DONE]') return;
+                tryParseStreamingError(response, rawData, { quiet: true });
+                const parsed = JSON.parse(rawData);
+
+                const reply = getStreamingReply(parsed, state, {
+                    chatCompletionSource: data.chat_completion_source,
+                    overrideShowThoughts: true,
+                });
+                text += reply;
+
+                yield { text, state };
+            }
+        };
+    }
+
+    /**
+     * Process and send a chat completion request with optional preset
+     * @param {ChatCompletionPayload} requestData - payload data, overriding preset if given
+     * @param {Object} options - Configuration options
+     * @param {string?} [options.presetName] - Name of the preset to use for generation settings
+     * @param {boolean} [extractData=true] - Whether to extract structured data from response
+     * @param {AbortSignal?} [signal] - Abort signal
+     * @returns {Promise<ExtractedData | (() => AsyncGenerator<StreamResponse>)>} If not streaming, returns extracted data; if streaming, returns a function that creates an AsyncGenerator
+     * @throws {Error}
+     */
+    static async processRequest(requestData: any, options: any, extractData = true, signal = null) {
+        const { presetName } = options;
+        requestData = this.createRequestData(requestData);
+
+        // Apply generation preset if specified
+        if (presetName) {
+            const presetManager = getPresetManager(this.TYPE);
+            if (presetManager) {
+                const preset = presetManager.getCompletionPresetByName(presetName);
+                if (preset) {
+                    // Convert preset to payload and merge with custom parameters
+                    requestData = await this.presetToGeneratePayload(preset, {}, requestData);
+                } else {
+                    console.warn(`Preset "${presetName}" not found, continuing with default settings`);
+                }
+            } else {
+                console.warn('Preset manager not found, continuing with default settings');
+            }
+        }
+
+        return await this.sendRequest(requestData, extractData, signal);
+    }
+
+    /**
+     * Converts a preset to a valid chat completion payload
+     * Only supports temperature.
+     * @param {Object} preset - The preset configuration
+     * @param {Object} overridePreset - Additional parameters to override preset values
+     * @param {Object} overridePayload - Additional parameters to override payload values
+     * @returns {Promise<any>} - Formatted payload for chat completion API
+     */
+    static async presetToGeneratePayload(preset: any, overridePreset: Record<string, any> = {}, overridePayload: Record<string, any> = {}) {
+        if (!preset || typeof preset !== 'object') {
+            throw new Error('Invalid preset: must be an object');
+        }
+
+        // apply preset overrides
+        preset = { ...preset, ...overridePreset };
+
+        // Fix any fields before converting to settings
+
+        // Convert from preset to ChatCompletionSettings
+        const settings = structuredClone(oai_settings);
+        for (const [key, value] of Object.entries(preset)) {
+            const settingToUpdate = settingsToUpdate[key];
+            if (!settingToUpdate) continue;
+            settings[settingToUpdate[1]] = value;
+        }
+
+        // Ensure api-url is properly applied for all sources that accept it
+        ['custom_url', 'zai_endpoint', 'siliconflow_endpoint', 'minimax_endpoint'].forEach(field => {
+            // The order is: connection profile => CC preset => CC settings
+            overridePayload[field] = overridePayload[field] || settings[field] || oai_settings[field];
+        });
+
+        // Convert from settings to generation payload
+        const data = await createGenerationParameters(settings, overridePayload.model, 'quiet', overridePayload.messages);
+        const payload = data.generate_data;
+
+        // apply overrides
+        return this.createRequestData({ ...payload, ...overridePayload });
+    }
+}

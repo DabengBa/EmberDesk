@@ -24,7 +24,7 @@ import {
 } from '../../lib/workspace-route-sync';
 import { installWorkspaceRouteTargetHandler } from '../../stores/workspace-session-store';
 import { completeWorkspaceStartup, initializeWorkspace, initializeWorkspaceUi, initStandaloneMode, prepareWorkspaceRuntime, startWorkspaceRuntime } from '../../lib/workspace-startup';
-import { patchMarkdownProcessor, reloadMarkdownProcessor } from '../../lib/generation/markdown.js';
+import { patchMarkdownProcessor, reloadMarkdownProcessor } from '../../lib/generation/markdown.ts';
 import { createPopupRuntime } from '../local-dialogs/PopupRuntime';
 import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from '../../lib/workspace-startup-profile.ts';
 import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
@@ -139,7 +139,7 @@ const perf = await import('../../lib/workspace-perf-hooks.ts');
 perf.installWorkspacePerfHooks();
 const worldInfo = await import('../../lib/characters/world-info-runtime.ts');
 worldInfo.installWorldInfoRuntime();
-const generation = await import('../../lib/generation/runtime.js');
+const generation = await import('../../lib/generation/runtime.ts');
 generation.installGenerationContext();
 const history = await import('../../lib/chat/history-runtime.ts');
 history.installHistoryCommands();
@@ -176,7 +176,7 @@ const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorksp
 await installFrontendFrameRuntime();
 const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../lib/workspace-startup-orchestrator');
 const { stopStreamingOnWorkspaceUnload } = await import('../../lib/generation/shared-state');
-const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../lib/generation/facade.js');
+const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../lib/generation/facade.ts');
 const { composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceNativeStartupTasks();
     return { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks };
 }

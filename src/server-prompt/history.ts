@@ -1,7 +1,7 @@
 
 import { imageSize } from 'image-size';
 
-import { isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings } from '../../app/lib/generation/openai/openai-provider-capabilities.js';
+import { isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings } from '../../app/lib/generation/openai/openai-provider-capabilities.ts';
 import { array, record, ServerPromptError, string, type RecordView } from './snapshot.ts';
 import type { Role } from './world-info.ts';
 

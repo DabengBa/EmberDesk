@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 const systemSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.ts', import.meta.url), 'utf8');
-const toolSource = readFileSync(new URL('../app/lib/generation/tools/tool-calling.js', import.meta.url), 'utf8');
+const toolSource = readFileSync(new URL('../app/lib/generation/tools/tool-calling.ts', import.meta.url), 'utf8');
 
 test('native modules import message, generation and chat-ops owners without the runtime command bridge', () => {
     expect(systemSource).toContain('import { addOneMessage } from \'./message-service.ts\';');

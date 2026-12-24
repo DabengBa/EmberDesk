@@ -5,7 +5,7 @@ import {
     clearProviderSecretField,
     getUnifiedKeyFieldState,
     saveProviderSecretField,
-} from '../../lib/generation/provider-secret-field-state.js';
+} from '../../lib/generation/provider-secret-field-state.ts';
 import { MessageError, readJsonObject } from './SettingsSurfaceHelpers';
 
 /** Translates a UI string; the key doubles as the English source text. */

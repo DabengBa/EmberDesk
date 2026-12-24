@@ -14,12 +14,12 @@ vi.doMock('../app/lib/chat/message-css-policy.ts', () => ({ filterMessageInlineS
 vi.doMock('../app/lib/world-info/world-info-service.ts', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
-vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
-vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../app/lib/generation/openai/openai.ts', () => ({ oai_settings: {} }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.ts', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../app/lib/chat/messages/message-service.ts');
 const { createUserMessageService } = await import('../app/lib/chat/user-message-service.ts');
-const { registerGenerationShellContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
+const { registerGenerationShellContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.ts');
 const { GenerationStreamSession, getCurrentGenerationContextIdentity, updateEditArrowClasses } = await import('../app/lib/generation/service.ts');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 installGenerationLifecycleService(createGenerationLifecycleService(getCurrentGenerationContextIdentity));

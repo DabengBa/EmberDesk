@@ -314,7 +314,7 @@ test.each([1, 2].flatMap(type => [true, false].map(allowed => ({ type, allowed }
             : payload.feature_settings.preset_allowed_regex.api;
         settings.context.feature_settings = regex.context.feature_settings;
         // Exercise the real strict wrapper's asynchronous forwarding boundary.
-        regex.context.saveSettingsStrict = extract('app/lib/generation/presets/preset-manager.js', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
+        regex.context.saveSettingsStrict = extract('app/lib/generation/presets/preset-manager.ts', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
         const authorization = regex.authorizeRegexTarget(regex.captureRegexTarget(type), allowed);
         const failed = expect(authorization).rejects.toThrow('offline');
         await tick();
@@ -422,7 +422,7 @@ function presetSetup() {
         saveSettings: vi.fn(async () => {}), structuredClone,
         getOpenAIPresetService: () => ({ getSelectionRevision: () => revision }),
     };
-    const source = readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/presets/preset-manager.ts', import.meta.url), 'utf8');
     const start = source.indexOf('    async writePresetExtensionField(');
     const end = source.indexOf('\n    }\n}', start) + 6;
     const method = runInNewContext(`({${source.slice(start, end)}}).writePresetExtensionField`, context);
@@ -658,7 +658,7 @@ async function integratedPresetSetup() {
     const service = createPresetService(port);
     const context = { ensurePlainObject: x => x, setPath: (o, k, v) => { o[k] = v; }, getPath: (o, k) => o[k],
         saveSettings: vi.fn(async () => {}), getOpenAIPresetService: () => service, structuredClone };
-    const sourceManager = readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
+    const sourceManager = readFileSync(new URL('../app/lib/generation/presets/preset-manager.ts', import.meta.url), 'utf8');
     const start = sourceManager.indexOf('    async writePresetExtensionField(');
     const end = sourceManager.indexOf('\n    }\n}', start) + 6;
     const write = runInNewContext(`({${sourceManager.slice(start, end)}}).writePresetExtensionField`, context);

@@ -1,4 +1,4 @@
-import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
+import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.ts';
 import toastr from '../notifications.ts';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from './workspace-characters.ts';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.ts';

@@ -102,7 +102,7 @@ describe('Wave B React surfaces', () => {
         const settings = readRepoFile('app/components/regex/RegexSettingsPanel.tsx');
         const panel = readRepoFile('app/components/regex/ToolBindingsPanel.tsx');
         const editor = readRepoFile('app/components/regex/ToolBindingEditor.tsx');
-        const bindingsJs = readRepoFile('app/lib/generation/tools/tool-bindings.js');
+        const bindingsJs = readRepoFile('app/lib/generation/tools/tool-bindings.ts');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         // The regex workbench stays mounted (hidden tab panels) so legacy

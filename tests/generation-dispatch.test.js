@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
+import { createGenerationDispatch } from '../app/lib/generation/dispatch.ts';
 
 function fixture() {
     const snapshot = { value: 'draft', contextKey: 'a', contextRevision: 1 };

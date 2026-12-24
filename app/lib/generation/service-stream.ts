@@ -120,7 +120,7 @@ export class GenerationStreamSession implements OwnedGenerationStreamState {
         return getGenerationLifecycleService().finishStreamMessage(this, this.#messagePorts(), messageId, text);
     }
 
-    async onErrorStreaming({ suppressRecovery = false } = {}) {
+    async onErrorStreaming({ suppressRecovery = false }: Record<string, any> = {}) {
         return getGenerationLifecycleService().errorStreamMessage(this, this.#messagePorts(), suppressRecovery);
     }
 

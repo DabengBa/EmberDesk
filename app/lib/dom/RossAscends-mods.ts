@@ -20,7 +20,7 @@ import {
     oai_settings,
     SECRET_KEYS,
     secret_state,
-} from '../generation/runtime.js';
+} from '../generation/runtime.ts';
 import { power_user } from '../settings/power-user.ts';
 import { debounce, getStringHash, isValidUrl } from '../utils/utils.ts';
 import { Popup } from '../dialogs/popup.ts';
@@ -255,7 +255,7 @@ function RA_autoconnect(_PrevApi?: unknown): void {
         switch (mainApiBinding) {
             case 'openai':
                 // Single-provider contract: only the unified OpenAI-compatible key/endpoint remains.
-                if ((secret_state[SECRET_KEYS.OPENAI] || isValidUrl(oai_settings.custom_url))
+                if (((secret_state as Record<string, any>)[SECRET_KEYS.OPENAI] || isValidUrl(oai_settings.custom_url))
                     && oai_settings.chat_completion_source == chat_completion_sources.OPENAI) {
                     void connectProviderConnection();
                 }

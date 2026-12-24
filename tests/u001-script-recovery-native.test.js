@@ -1,12 +1,12 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
+import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.ts';
 
 const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
 const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.ts', import.meta.url), 'utf8');
 const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.ts', import.meta.url), 'utf8');
-const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
+const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.ts', import.meta.url), 'utf8');
 const messageScrollSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 
 function harness(react = false) {

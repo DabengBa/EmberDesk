@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { color } from '../src/util-config.ts';
 import { getAppDataDir } from '../src/command-line.ts';
 import { createHostValidationMiddleware, isHostAllowed } from '../src/middleware/hostWhitelist.ts';
-import { compressRequest, setRequestCompressionConfig } from '../app/lib/generation/request-compression.js';
+import { compressRequest, setRequestCompressionConfig } from '../app/lib/generation/request-compression.ts';
 
 describe('Wave 10 native replacements', () => {
     afterEach(() => {

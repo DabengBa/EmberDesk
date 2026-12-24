@@ -2,12 +2,12 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
-import { createGenerationRuntimeControls } from '../app/lib/generation/generation-shell-context.js';
-import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
-import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/lib/generation/facade.js';
-import * as generation from '../app/lib/generation/facade.js';
+import { createGenerationRuntimeControls } from '../app/lib/generation/generation-shell-context.ts';
+import { createGenerationDispatch } from '../app/lib/generation/dispatch.ts';
+import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/lib/generation/facade.ts';
+import * as generation from '../app/lib/generation/facade.ts';
 
-const source = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/generation/runtime.ts', import.meta.url), 'utf8');
 
 function shellFixture() {
     const listeners = new Map();

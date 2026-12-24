@@ -45,23 +45,23 @@ const scriptPorts = Object.fromEntries([
     'getMediaDisplay', 'getMediaIndex', 'is_send_press', 'main_api', 'name1', 'name2',
     'saveSettingsDebounced', 'setOnlineStatus', 'substituteParams', 'system_message_types', 'withGeneratingModel',
 ].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : vi.fn()]));
-vi.doMock('../app/lib/generation/presets/PromptManager.js', () => ({ chatCompletionDefaultPrompts: [],
+vi.doMock('../app/lib/generation/presets/PromptManager.ts', () => ({ chatCompletionDefaultPrompts: [],
     INJECTION_POSITION: { ABSOLUTE: 1 }, Prompt: class { constructor(value) { Object.assign(this, value); } }, PromptManager: class { constructor() { return manager; } }, promptManagerDefaultPromptOrders: [],
     // openai.js imports this migration helper; the mock must expose it too.
     removeRetiredExamplePrompts: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
-vi.doMock('../app/lib/generation/secrets.js', () => Object.fromEntries(['SECRET_KEYS', 'secret_state', 'writeSecret', 'deleteSecret', 'resolveSecretKey'].map(k => [k, vi.fn()])));
-vi.doMock('../app/lib/generation/sse-stream.js', () => ({ getEventSourceStream: vi.fn() }));
+vi.doMock('../app/lib/generation/secrets.ts', () => Object.fromEntries(['SECRET_KEYS', 'secret_state', 'writeSecret', 'deleteSecret', 'resolveSecretKey'].map(k => [k, vi.fn()])));
+vi.doMock('../app/lib/generation/sse-stream.ts', () => ({ getEventSourceStream: vi.fn() }));
 vi.doMock('../app/lib/tokenizers/index.ts', () => ({ countTokensOpenAIAsync: count, setTokenizerModelProvider: vi.fn() }));
 
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateAsync: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
-vi.doMock('../app/lib/generation/tools/tool-calling.js', () => ({ ToolManager: {
+vi.doMock('../app/lib/generation/tools/tool-calling.ts', () => ({ ToolManager: {
     canPerformToolCalls: () => toolCallingSupported,
     isToolCallingSupported: (_settings, model) => historyToolsSupported && model !== 'unsupported-model',
     registerFunctionToolsOpenAI: async data => { data.tools = [{ type: 'function', function: { name: 'analyze' } }]; },
 } }));
-vi.doMock('../app/lib/generation/ui-ports.js', () => ({
+vi.doMock('../app/lib/generation/ui-ports.ts', () => ({
     feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] },
     forceCharacterEditorTokenize: vi.fn(),
     getCustomStoppingStrings: () => [],
@@ -71,13 +71,13 @@ vi.doMock('../app/lib/generation/ui-ports.js', () => ({
     POPUP_TYPE: {},
     showLocalDialog: vi.fn(),
 }));
-vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const openai = await import('../app/lib/generation/openai/openai.js');
+vi.doMock('../app/lib/generation/tools/tool-bindings.ts', () => ({ syncPipelineToolBindings: vi.fn() }));
+const openai = await import('../app/lib/generation/openai/openai.ts');
 
 openai.installOpenAIContext(scriptPorts);
 const initialChatMemoryEnabled = openai.oai_settings.chat_memory_enabled;
-const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
-const core = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.ts');
+const core = await import('../app/lib/generation/pipeline/reply-pipeline-core.ts');
 const { eventSource, event_types } = await import('../app/lib/events.ts');
 const { isRecoverableGenerationFailure } = await import('../app/lib/generation/shared-state.ts');
 eventSource.on(event_types.CHAT_COMPLETION_SETTINGS_READY, runtime.applyPipelineRequestShaping);
@@ -182,7 +182,7 @@ test('initial live and preview budgets charge the actual long step tool schema a
     runtime.endPipelineRun();
     openai.oai_settings.reply_pipeline.steps = [{ tool: name }];
     // The fixture has no normal binding for this name, so make it runnable.
-    const { feature_settings } = await import('../app/lib/generation/ui-ports.js');
+    const { feature_settings } = await import('../app/lib/generation/ui-ports.ts');
     feature_settings.tool_bindings.push({ name, enabled: true });
     try {
         runtime.beginPipelineRun();

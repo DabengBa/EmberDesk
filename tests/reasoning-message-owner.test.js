@@ -29,8 +29,8 @@ describe('reasoning message owner', () => {
         const tag = (strings, ...values) => strings.reduce((s, part, i) => s + part + (values[i] ?? ''), '');
         mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'o1', oai_settings: { show_thoughts: true, chat_completion_source: 'openai' } }));
+        mock('../app/lib/generation/runtime.ts', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/openai/openai.ts', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'o1', oai_settings: { show_thoughts: true, chat_completion_source: 'openai' } }));
         mock('../app/lib/utils/utils.ts', () => ({ escapeRegex: x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), setDatasetProperty: vi.fn(), trimSpaces: x => x.trim() }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;

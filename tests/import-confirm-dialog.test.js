@@ -15,7 +15,7 @@ function read(relativePath) {
 describe('unified character import confirmation dialog', () => {
     test('uses the prompt-runtime markdown renderer and preserves substitution', () => {
         const source = read('app/lib/characters/import-confirm/dialog.ts');
-        const importLine = source.split('\n').find(line => line.includes('../../generation/prompt-runtime.js'));
+        const importLine = source.split('\n').find(line => line.includes('../../generation/prompt-runtime.ts'));
 
         expect(importLine).toContain('renderWorkspaceMarkdown');
         expect(importLine).toContain('substituteParams as substituteWorkspaceParams');

@@ -46,7 +46,7 @@ describe('retired formatting preset managers', () => {
     });
 
     test('legacy preset-manager keeps openai delegation only', () => {
-        const presetManager = readRepoFile('app/lib/generation/presets/preset-manager.js');
+        const presetManager = readRepoFile('app/lib/generation/presets/preset-manager.ts');
 
         for (const helper of [
             'getFormattingPresetList',

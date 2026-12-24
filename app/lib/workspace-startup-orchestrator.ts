@@ -11,10 +11,10 @@ import { createChatCompatibilityBindings } from './chat/runtime-lifecycle.ts';
 import { createCharacterCompatibilityBindings } from './characters/authoring-ops.ts';
 import { installWorkspaceUiContexts } from './workspace-ui-contexts';
 import { createPromptManagerDomain } from './prompt-manager';
-import { createGenerationPromptBridges } from './generation/facade.js';
+import { createGenerationPromptBridges } from './generation/facade.ts';
 import { previewNextGenerationRequest } from './generation/service';
 import { chat } from '../stores/chat-store';
-import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from './generation/facade.js';
+import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from './generation/facade.ts';
 import { createPromptPanelService } from './prompt-panel-service';
 import { createToolBindingsService } from './tool-bindings-service';
 import { createPresetService } from './preset-service';
@@ -47,7 +47,7 @@ async function importNativeStartupModules() {
         { showLocalDialog }, { getCustomStoppingStrings, forceCharacterEditorTokenize },
     ] = await Promise.all([
         import('./events.ts'),
-        import('./generation/secrets.js'),
+        import('./generation/secrets.ts'),
         import('./chat/messages/system-messages.ts'),
         import('./tokenizers/index.ts'),
         import('./keyboard.ts'),
@@ -56,8 +56,8 @@ async function importNativeStartupModules() {
         import('./chat/runtime/chat-branch.ts'),
         import('./utils/index.ts'),
         import('./utils/utils.ts'),
-        import('./chat/runtime/chats.ts'), import('./generation/openai/openai.js'),
-        import('./generation/presets/preset-manager.js'), import('./generation/presets/samplerSelect.js'),
+        import('./chat/runtime/chats.ts'), import('./generation/openai/openai.ts'),
+        import('./generation/presets/preset-manager.ts'), import('./generation/presets/samplerSelect.ts'),
         import('./dom/a11y.ts'), import('./frontend-frames/frontend-frame-controller.ts'),
         import('../stores/composer-store'), import('./chat/messages/message-dom-effects.ts'),
         import('./dialogs/popup.ts'), import('./dom/numeric-input-wheel.ts'), import('./dom/browser-fixes.ts'),
@@ -67,12 +67,12 @@ async function importNativeStartupModules() {
         import('./dom/RossAscends-mods.ts'), import('./chat/messages/chat-message-actions-controller.ts'),
         import('./characters/filters.ts'),
         import('./dom/dragdrop.ts'), import('./chat/chat-ops-service.ts'),
-        import('./generation/presets/PromptManager.js'), import('./generation/tools/tool-bindings.js'),
-        import('./chat/messages/message-service.ts'), import('./generation/prompt-runtime.js'),
+        import('./generation/presets/PromptManager.ts'), import('./generation/tools/tool-bindings.ts'),
+        import('./chat/messages/message-service.ts'), import('./generation/prompt-runtime.ts'),
         import('./chat/runtime/chat-recovery-coordinator.ts'),
         import('./workspace/interaction-commands.ts'),
         import('./characters/character-lifecycle-service.ts'),
-        import('./generation/pipeline/reply-pipeline-core.js'),
+        import('./generation/pipeline/reply-pipeline-core.ts'),
         import('./tool-bindings-core'),
         import('./settings/feature-settings.ts'),
         import('./characters/import-confirm/dialog.ts'),
@@ -88,7 +88,7 @@ async function importNativeStartupModules() {
         import('./world-info/ui-ports.ts'),
         import('./chat/reasoning/shell-context.ts'),
         import('./chat/messages/ui-ports.ts'),
-        import('./generation/ui-ports.js'),
+        import('./generation/ui-ports.ts'),
     ]);
     registerMacrosShellContext({ isMobile, feature_settings });
     registerWorldInfoUiPorts({ extractDataFromPng, checkOverwriteExistingData, DragAndDropHandler, callGenericPopup, Popup, POPUP_TYPE });

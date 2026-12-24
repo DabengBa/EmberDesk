@@ -242,7 +242,7 @@ describe('workspace bootstrap contract', () => {
         expect(entry).toContain('installAuxiliaryPanels();');
         expect(native).toContain('!getChatMemoryView()');
 
-        expect(native).toContain('import(\'./generation/secrets.js\')');
+        expect(native).toContain('import(\'./generation/secrets.ts\')');
         expect(native).toContain('initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,');
         expect(native).toContain('initChatUtilities(mergeAttachmentFiles)');
         expect(native).toContain('initOpenAI()');

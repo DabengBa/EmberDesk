@@ -15,7 +15,7 @@ function read(relativePath) {
 describe('OpenAI segmented controls', () => {
     test('segmented controls read the service snapshot and write through it', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
-        const source = read('app/lib/generation/openai/openai-context.js') + read('app/lib/generation/openai/openai-presets.js');
+        const source = read('app/lib/generation/openai/openai-context.ts') + read('app/lib/generation/openai/openai-presets.ts');
         expect(panel).toContain('useSyncExternalStore(presetService.subscribe');
         expect(panel).toContain('radio(\'reasoning_effort\', option)');
         expect(panel).toContain('onChange: () => set(field, option)');
@@ -26,7 +26,7 @@ describe('OpenAI segmented controls', () => {
     });
 
     test('reasoning effort falls back to high for invalid or unselectable values', () => {
-        const source = read('app/lib/generation/openai/openai-context.js') + read('app/lib/generation/openai/openai-presets.js');
+        const source = read('app/lib/generation/openai/openai-context.ts') + read('app/lib/generation/openai/openai-presets.ts');
 
         expect(source).toContain('function normalizeReasoningEffort(value)');
         expect(source).toContain('case reasoning_effort_types.min:');

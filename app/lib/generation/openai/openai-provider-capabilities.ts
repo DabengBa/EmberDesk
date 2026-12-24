@@ -1,0 +1,193 @@
+export const CHAT_COMPLETION_SOURCES = {
+    OPENAI: 'openai',
+};
+
+/** @param {unknown} source */
+export function isLegacyOpenAICompletionSource(source: any) {
+    return ['palm', 'makersuite', 'custom', 'vertexai', 'claude'].some(legacy => source === legacy);
+}
+
+const REASONING_EFFORT_TYPES = {
+    auto: 'auto',
+    low: 'low',
+    medium: 'medium',
+    high: 'high',
+    min: 'min',
+    max: 'max',
+    none: 'none',
+    minimal: 'minimal',
+    xhigh: 'xhigh',
+};
+
+const VERBOSITY_LEVELS = {
+    auto: 'auto',
+};
+
+const visionSupportedModels = [
+    'chatgpt-4o-latest',
+    'gpt-4-turbo',
+    'gpt-4-vision',
+    'gpt-4.1',
+    'gpt-4.5-preview',
+    'gpt-4o',
+    'gpt-5',
+    'o1',
+    'o3',
+    'o4-mini',
+    'claude-3',
+    'claude-opus-4',
+    'claude-sonnet-4',
+    'claude-haiku-4',
+    'gemini-2.0',
+    'gemini-2.5',
+    'gemini-3',
+    'gemini-exp-1206',
+    'learnlm',
+    'gemini-robotics',
+    'gemma-3-27b',
+    'gemma-3-12b',
+    'gemma-3-4b',
+    'gemma-4',
+];
+
+const audioSupportedModels = [
+    'gemini-2.0',
+    'gemini-2.5',
+    'gemini-3',
+    'gemini-exp-1206',
+    'gpt-4o-audio',
+    'gpt-4o-realtime',
+    'gpt-4o-mini-audio',
+    'gpt-4o-mini-realtime',
+    'gpt-audio',
+    'gpt-realtime',
+];
+
+const excludedOpenAiVisionModels = [
+    'gpt-4-turbo-preview',
+    'o1-mini',
+    'o3-mini',
+];
+
+function includesAnyModel(model: any, candidates: any) {
+    return candidates.some((candidate: any) => String(model ?? '').includes(candidate));
+}
+
+function openAiVisionModelMatchesCurrentRule(model: any) {
+    const modelToCheck = String(model ?? '');
+    return includesAnyModel(modelToCheck, visionSupportedModels)
+        && !includesAnyModel(modelToCheck, excludedOpenAiVisionModels);
+}
+
+export function getChatCompletionModelFromSettings(settings: Record<string, any> = {}) {
+    const source = settings.chat_completion_source;
+
+    switch (source) {
+        case CHAT_COMPLETION_SOURCES.OPENAI:
+            return settings.openai_model;
+        default:
+            return '';
+    }
+}
+
+/** The same per-attempt stream decision is used by request and consumer. */
+export function isChatCompletionStreaming(settings: any, model: any, type: any) {
+    const isO1 = settings.chat_completion_source === CHAT_COMPLETION_SOURCES.OPENAI && ['o1-2024-12-17', 'o1'].includes(model);
+    return Boolean(settings.stream_openai && type !== 'quiet' && type !== 'chat_memory' && !isO1);
+}
+
+export function resolveVerbosity(settings: Record<string, any> = {}) {
+    if (settings.verbosity === VERBOSITY_LEVELS.auto) {
+        return undefined;
+    }
+
+    return settings.verbosity;
+}
+
+export function resolveReasoningEffort(settings: Record<string, any> = {}, model: string | null = null) {
+    model = model ?? getChatCompletionModelFromSettings(settings);
+
+    if (settings.chat_completion_source !== CHAT_COMPLETION_SOURCES.OPENAI) {
+        return settings.reasoning_effort;
+    }
+
+    switch (settings.reasoning_effort) {
+        case REASONING_EFFORT_TYPES.auto:
+            return undefined;
+        case REASONING_EFFORT_TYPES.min:
+            if (model && /^gpt-5\.(4|5)/.test(model)) {
+                return REASONING_EFFORT_TYPES.none;
+            }
+            if (model?.startsWith('gpt-5')) {
+                return REASONING_EFFORT_TYPES.min;
+            }
+            return REASONING_EFFORT_TYPES.low;
+        case REASONING_EFFORT_TYPES.max:
+            return REASONING_EFFORT_TYPES.high;
+        default:
+            return settings.reasoning_effort;
+    }
+}
+
+
+function providerMediaCapabilitiesCanRun({ mainApi = 'openai' }: Record<string, any> = {}) {
+    return mainApi === 'openai';
+}
+
+function isImageModelSupportedForSettings(settings: Record<string, any> = {}, { mainApi = 'openai' }: Record<string, any> = {}) {
+    if (!providerMediaCapabilitiesCanRun({ mainApi })) {
+        return false;
+    }
+
+    switch (settings.chat_completion_source) {
+        case CHAT_COMPLETION_SOURCES.OPENAI:
+            return openAiVisionModelMatchesCurrentRule(settings.openai_model);
+        default:
+            return false;
+    }
+}
+
+function isVideoModelSupportedForSettings() {
+    return false;
+}
+
+function isAudioModelSupportedForSettings(settings: Record<string, any> = {}, { mainApi = 'openai' }: Record<string, any> = {}) {
+    if (!providerMediaCapabilitiesCanRun({ mainApi })) {
+        return false;
+    }
+
+    switch (settings.chat_completion_source) {
+        case CHAT_COMPLETION_SOURCES.OPENAI:
+            return includesAnyModel(settings.openai_model, audioSupportedModels);
+        default:
+            return false;
+    }
+}
+
+export function isImageInliningSupportedForSettings(settings: Record<string, any> = {}, { mainApi = 'openai' }: Record<string, any> = {}) {
+    return isImageModelSupportedForSettings(settings, { mainApi });
+}
+
+export function isVideoInliningSupportedForSettings() {
+    return isVideoModelSupportedForSettings();
+}
+
+export function isAudioInliningSupportedForSettings(settings: Record<string, any> = {}, { mainApi = 'openai' }: Record<string, any> = {}) {
+    return isAudioModelSupportedForSettings(settings, { mainApi });
+}
+
+export function resolveChatCompletionModel(settings: Record<string, any> = {}, { mainApi = 'openai' }: Record<string, any> = {}) {
+    const source = settings.chat_completion_source;
+    const model = getChatCompletionModelFromSettings(settings);
+
+    return {
+        source,
+        model,
+        capabilities: {
+            vision: isImageModelSupportedForSettings(settings, { mainApi }),
+            video: (isVideoModelSupportedForSettings as any)(settings, { mainApi }),
+            audio: isAudioModelSupportedForSettings(settings, { mainApi }),
+            reasoning: source === CHAT_COMPLETION_SOURCES.OPENAI && /^(gpt-5|o1|o3|o4)/.test(model),
+        },
+    };
+}

@@ -211,7 +211,7 @@ describe('OpenAI preset persistence', () => {
 });
 
 test('actual OpenAI composition port installs one service and reads cold-loaded state', async () => {
-    const source = fs.readFileSync(new URL('../app/lib/generation/openai/openai-presets.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/generation/openai/openai-presets.ts', import.meta.url), 'utf8');
     const start = source.indexOf('let presetService;');
     const end = source.indexOf('/**\n * Migrate old Chat Completion settings', start);
     const fragment = source.slice(start, end).replaceAll('export function ', 'function ');
@@ -239,7 +239,7 @@ test('actual OpenAI composition port installs one service and reads cold-loaded 
 });
 
 test('OpenAI preset port forwards revisions for saves and deletes without discarding them on conflicts', async () => {
-    const source = fs.readFileSync(new URL('../app/lib/generation/openai/openai-presets.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/generation/openai/openai-presets.ts', import.meta.url), 'utf8');
     const start = source.indexOf('let presetService;');
     const end = source.indexOf('/**\n * Migrate old Chat Completion settings', start);
     const fragment = source.slice(start, end).replaceAll('export function ', 'function ');
@@ -281,7 +281,7 @@ test('OpenAI preset port forwards revisions for saves and deletes without discar
 
 test('actual preset manager reads and saves OpenAI data without a select element', async () => {
     const { service, settings, names, presets, calls } = fixture();
-    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.ts', import.meta.url), 'utf8');
     const start = source.indexOf('class PresetManager {');
     const end = source.indexOf('\nexport async function initPresetManager(', start);
     const Manager = new Function('getOpenAIPresetService', 'openai_settings', 'openai_setting_names', 'oai_settings', 'ensurePlainObject', 'getPath', 'setPath', `${source.slice(start, end)}; return PresetManager;`)(() => service, presets, names, settings, value => value, (object, path, fallback) => object[path] ?? fallback, (object, path, value) => { object[path] = value; });
@@ -300,13 +300,13 @@ test('actual preset manager reads and saves OpenAI data without a select element
 });
 
 test('preset manager no longer registers or reads legacy preset DOM controls', () => {
-    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/data-preset-manager-|\$\(this\.select\)|presetManager\.select\b/);
     expect(source).not.toMatch(/new PresetManager\(\$\(e\)/);
 });
 
 test('manager registers only OpenAI and forwards rename, delete and restore lookup without DOM', async () => {
-    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.ts', import.meta.url), 'utf8');
     const start = source.indexOf('const presetManagers = {};');
     const code = source.slice(start).replaceAll('export function ', 'function ').replaceAll('export async function ', 'async function ');
     const calls = [];

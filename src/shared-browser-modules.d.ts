@@ -7,7 +7,7 @@ declare module '*/app/lib/world-info/world-info-import-placement.ts' {
 
 }
 
-declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
+declare module '*/app/lib/generation/openai/openai-provider-capabilities.ts' {
     export const CHAT_COMPLETION_SOURCES: {
         OPENAI: string;
     };
@@ -41,7 +41,7 @@ declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
 
 }
 
-declare module '*/app/lib/generation/pipeline/reply-pipeline-core.js' {
+declare module '*/app/lib/generation/pipeline/reply-pipeline-core.ts' {
     /**
      * Reply pipeline — pure logic.
      *

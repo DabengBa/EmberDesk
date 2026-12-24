@@ -183,7 +183,7 @@ describe('prompt panel + side-nav defaults', () => {
         const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(startup).toContain('count: countTokensOpenAIAsync');
         const service = read('app/lib/prompt-panel-service.ts');
-        const bridge = read('app/lib/generation/facade.js');
+        const bridge = read('app/lib/generation/facade.ts');
         expect(service).toContain('createPromptTokenRecount');
         expect(service).toContain('recount.schedule()');
         expect(bridge).toContain('ports.createPromptPanelService');
@@ -194,7 +194,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('isOpenAIPresetDirty compares the live settings to the stored preset body', () => {
-        const scriptSource = read('app/lib/generation/openai/openai-presets.js');
+        const scriptSource = read('app/lib/generation/openai/openai-presets.ts');
         const helper = scriptSource.slice(scriptSource.indexOf('function presetValueSignature'), scriptSource.indexOf('export function isOpenAIPresetDirty'));
         const fn = scriptSource.slice(scriptSource.indexOf('export function isOpenAIPresetDirty'), scriptSource.indexOf('\n}\n', scriptSource.indexOf('export function isOpenAIPresetDirty')) + 3).replace('export function', 'function');
         const stored = { temperature: 1, prompts: [{ name: 'a' }], prompt_order: [{ character_id: 1, order: [] }] };
@@ -217,11 +217,11 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('preset switching asks about unsaved changes only for user-initiated selections', () => {
-        const openai = read('app/lib/generation/openai/openai-presets.js');
+        const openai = read('app/lib/generation/openai/openai-presets.ts');
         const handler = openai.slice(openai.indexOf('confirmSwitch: async'), openai.indexOf('askName: presetDialogs.askName'));
         expect(handler).toContain('isOpenAIPresetDirty');
         expect(handler).toContain('presetDialogs.confirmSwitch()');
-        const dialogs = read('app/lib/generation/presets/preset-dialogs.js');
+        const dialogs = read('app/lib/generation/presets/preset-dialogs.ts');
         expect(dialogs).toContain('id: \'save\'');
         expect(dialogs).toContain('id: \'discard\'');
         expect(dialogs).toContain('id: \'cancel\'');
@@ -229,7 +229,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('React owns preset actions instead of legacy DOM bindings', () => {
-        const openai = read('app/lib/generation/openai/openai-presets.js');
+        const openai = read('app/lib/generation/openai/openai-presets.ts');
         expect(openai).not.toContain('$(\'#settings_preset_openai\').on(\'change\'');
         expect(openai).not.toContain('$(\'#update_oai_preset\').on(\'click\'');
         expect(read('app/components/ai-config/AiConfigPanel.tsx')).toContain('presetService.saveCurrent()');
@@ -275,7 +275,7 @@ describe('prompt panel + side-nav defaults', () => {
 
     test('prompt bridge mutates live oai_settings state and persists via promptManager', () => {
         const startup = read('app/lib/workspace-startup-orchestrator.ts');
-        expect(read('app/lib/generation/facade.js')).toContain('__emberDeskPromptPanelBridge');
+        expect(read('app/lib/generation/facade.ts')).toContain('__emberDeskPromptPanelBridge');
         expect(startup).toContain('settings: () => openAI.oai_settings');
         expect(startup).toContain('saveServiceSettings');
         expect(startup).toContain('addPromptOrderForCharacter');

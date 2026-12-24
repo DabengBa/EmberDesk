@@ -6,17 +6,17 @@ const settings = { tool_bindings: [] };
 const tools = [];
 const save = vi.fn();
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn() }, event_types: { SETTINGS_LOADED: 'settings' } }));
-vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: settings, callGenericPopup: vi.fn(), Popup: class {}, POPUP_RESULT: {}, POPUP_TYPE: {} }));
+vi.doMock('../app/lib/generation/ui-ports.ts', () => ({ feature_settings: settings, callGenericPopup: vi.fn(), Popup: class {}, POPUP_RESULT: {}, POPUP_TYPE: {} }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ setComposerValue: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: () => '' }));
-vi.doMock('../app/lib/generation/tools/tool-calling.js', () => ({ ToolManager: {
+vi.doMock('../app/lib/generation/tools/tool-calling.ts', () => ({ ToolManager: {
     tools,
     registerFunctionTool: vi.fn(), unregisterFunctionTool: vi.fn(),
 } }));
 const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/lib/settings/workspace-settings.ts');
 
 test('synchronous shell calls require one installed service and delegate to the same instance', async () => {
-    const api = await import('../app/lib/generation/tools/tool-bindings.js');
+    const api = await import('../app/lib/generation/tools/tool-bindings.ts');
     expect(() => api.getToolBindings()).toThrow('Tool bindings service factory must be installed');
     expect(() => api.reloadUserToolBindings()).toThrow('Tool bindings service factory must be installed');
     expect(() => api.syncPipelineToolBindings(['reply'])).toThrow('Tool bindings service factory must be installed');
