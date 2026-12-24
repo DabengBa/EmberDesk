@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '@astryxdesign/core';
+import { Button, Heading, Link } from '@astryxdesign/core';
 import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -34,7 +34,7 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
         <header {...stylex.props(settingsStyles.pageHeader)}>
             <div {...stylex.props(settingsStyles.pageHeaderRow)}>
                 <div>
-                    <h1 {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</h1>
+                    <Heading level={1} {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</Heading>
                 </div>
                 <div {...stylex.props(settingsStyles.headerActions)}>
                     <button
@@ -64,15 +64,15 @@ export function SettingsSectionNav({ scrollPaneRef }: { scrollPaneRef: RefObject
     return (
         <nav aria-label={t('Settings sections')} {...stylex.props(settingsStyles.sectionNav)}>
             {settingsSections.map(([id, label]) => (
-                <a key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
+                <Link key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
                     const pane = scrollPaneRef.current;
-                    const target = pane?.querySelector<HTMLElement>(event.currentTarget.hash);
+                    const target = pane?.querySelector<HTMLElement>(`#settings-section-${id}`);
                     if (!pane || !target) return;
                     event.preventDefault();
                     target.querySelector('h2')?.focus({ preventScroll: true });
                     const top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
                     pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-                }}>{t(label)}</a>
+                }}>{t(label)}</Link>
             ))}
         </nav>
     );
@@ -137,7 +137,7 @@ export function SettingsLanguageSection({ uiLocale }: { uiLocale: string }) {
     return (
         <section id="settings-section-interface" {...stylex.props(settingsStyles.section, settingsStyles.interfaceRow)}>
             <div>
-                <h2 id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</h2>
+                <Heading level={2} id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</Heading>
                 <span id="settings-ui-language-note" {...stylex.props(settingsStyles.fieldDescription)}>{t('Reloads on change')}</span>
             </div>
             <select

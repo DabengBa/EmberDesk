@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { FieldCheckbox } from '../fields/FieldCheckbox';
@@ -34,7 +35,7 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
     }
     const primaryLabel = translate('Primary world book');
     return <div id="character-world-info-editor" className={`character_world ${stylex.props(styles.root).className}`}>
-        <h3 {...stylex.props(styles.title)}>{translate('World Info')} · <span className="character_name">{props.characterName}</span></h3>
+        <Heading level={3} {...stylex.props(styles.title)}>{translate('World Info')} · <span className="character_name">{props.characterName}</span></Heading>
         <label {...stylex.props(styles.search)}>
             <span {...stylex.props(styles.sectionTitle)}>{translate('Search World Info')}</span>
             <FieldTextInput type="search" value={search} onChange={event => setSearch(event.target.value)} />

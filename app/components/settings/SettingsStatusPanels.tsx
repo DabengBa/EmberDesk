@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
@@ -81,7 +82,7 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
 
             {hasRuntimeConflict && (
                 <section {...stylex.props(settingsStyles.status, settingsStyles.statusError, settingsStyles.conflictPanel)} aria-label={t('Settings conflict')} data-testid="runtime-settings-recovery">
-                    <h3 {...stylex.props(settingsStyles.sectionTitle)}>{t('Settings conflict')}</h3>
+                    <Heading level={3} {...stylex.props(settingsStyles.sectionTitle)}>{t('Settings conflict')}</Heading>
                     {conflictRows.map(row => (
                         <fieldset key={row.id} {...stylex.props(settingsStyles.conflictRow)} data-testid={`settings-conflict-${row.path.join('.')}`} disabled={resolvingConflict}>
                             <legend>{conflictLabel(row.path)}</legend>

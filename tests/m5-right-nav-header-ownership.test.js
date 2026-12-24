@@ -18,6 +18,6 @@ test('right navigation header presentation is owned by its React StyleX nodes', 
         expect(panel).toContain(`characterShellStyles.${name}`);
         expect(styles).toContain(`${name}:`);
     }
-    expect(panel).toContain('<h2 id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}');
+    expect(panel).toContain('<Heading level={2} id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}');
     expect(panel).toContain('stylex.props(characterShellStyles.selectedCharacterAction)');
 });

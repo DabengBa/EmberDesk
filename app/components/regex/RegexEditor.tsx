@@ -1,3 +1,4 @@
+import { Divider, Heading, Link } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -74,19 +75,19 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
     return (
 <div id="regex_editor_template" ref={root}>
     <div className={`regex_editor ${editorClass}`}>
-        <h3 className="regex-editor-header">
+        <Heading level={3} className="regex-editor-header">
             <strong >{translate('Regex Editor')}</strong>
-            <a href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
+            <Link href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
                 <span className="note-link-span">?</span>
-            </a>
+            </Link>
             <ContractButton id="regex_test_mode_toggle" className="menu_button menu_button_icon" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
-        </h3>
+        </Heading>
 
         <div id="regex_info_block_wrapper">
             <div id="regex_info_block" className="info-block">{infoFor(draft)}</div>
-            <a id="regex_info_block_flags_hint" href="extensions/regex/#flags" target="_blank" rel="noopener noreferrer" aria-label="Regex flags documentation">
+            <Link id="regex_info_block_flags_hint" href="extensions/regex/#flags" target="_blank" rel="noopener noreferrer" aria-label="Regex flags documentation">
                 <i className="fa-solid fa-circle-info" data-i18n="[title]ext_regex_flags_help" title="Click here to learn more about regex flags." />
-            </a>
+            </Link>
         </div>
 
         <div id="regex_test_mode" className={`flex1 flex-container${testMode ? '' : ' displayNone'}`} hidden={!testMode}>
@@ -102,7 +103,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 </label>
                 <textarea id="regex_test_output" className="text_pole textarea_compact" rows={4} data-i18n="[placeholder]ext_regex_output_placeholder" placeholder="Empty" value={testMode ? onRun(draft, testInput) : ''} readOnly></textarea>
             </div>
-            <hr />
+            <Divider />
         </div>
 
         <div className="regex-editor-fields">
@@ -148,7 +149,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
 
         <div className={`flex-container regex-editor-options ${stylex.props(styles.options).className}`}>
             <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
-                <h4 id="regex_source_heading">{translate('Content source')}</h4>
+                <Heading level={4} id="regex_source_heading">{translate('Content source')}</Heading>
                 <small id="regex_placement_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.placement}>{errors.placement}</small>
                 <div data-i18n="[title]ext_regex_user_input_desc" title="Messages sent by the user.">
                     <label className="checkbox flex-container">
@@ -193,7 +194,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 </div>
             </fieldset>
             <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
-                <h4 id="regex_timing_heading">{translate('When to apply')}</h4>
+                <Heading level={4} id="regex_timing_heading">{translate('When to apply')}</Heading>
                 <small id="regex_timing_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.timing}>{errors.timing}</small>
                 <label className="checkbox flex-container">
                     <input type="checkbox" name="only_format_display" checked={draft.markdownOnly} aria-invalid={!!errors.timing} onChange={event => {
@@ -218,7 +219,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 </label>
             </fieldset>
             <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
-                <h4 >{translate('Other Options')}</h4>
+                <Heading level={4}>{translate('Other Options')}</Heading>
                 <label className="checkbox flex-container">
                     <input type="checkbox" name="disabled" checked={draft.disabled} onChange={event => change({ disabled: event.target.checked })} />
                     <span >{translate('Disabled')}</span>

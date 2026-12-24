@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { setupMessages } from '@/lib/setup-helpers';
@@ -58,7 +59,7 @@ export function SetupForm({
         <section {...stylex.props(loginStyles.card)} id="setupCard" aria-labelledby="setup-title">
             <header {...stylex.props(loginStyles.header)}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
-                <h1 id="setup-title" {...stylex.props(loginStyles.headerTitle)}>{isSetPasswordMode ? translate('Set password') : translate('Initial setup')}</h1>
+                <Heading level={1} id="setup-title" {...stylex.props(loginStyles.headerTitle)}>{isSetPasswordMode ? translate('Set password') : translate('Initial setup')}</Heading>
             </header>
 
             <form id="setupForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>

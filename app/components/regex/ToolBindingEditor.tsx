@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -37,7 +38,7 @@ export function ToolBindingEditor({ existing, bindings, controller }: ToolBindin
     const code = stylex.props(styles.control, styles.multiline, styles.code);
     return (
         <div id="tool_binding_editor_template" {...stylex.props(styles.editor)}>
-            <h3 {...stylex.props(styles.title)}>{translate('Tool binding editor')}</h3>
+            <Heading level={3} {...stylex.props(styles.title)}>{translate('Tool binding editor')}</Heading>
             <small {...stylex.props(styles.intro)}>
                 {translate('Registers a function tool on generation requests. When the model calls it, the action runs (receiving only args); the result is written back as a tool message and generation continues.')}
             </small>

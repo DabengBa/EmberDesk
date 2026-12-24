@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
-import { Theme } from '@astryxdesign/core';
+import { Heading, Theme } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 
@@ -102,7 +102,7 @@ function Dialog({ request, finish }: { request: LocalDialogRequest; finish: (res
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }}>
         <form onSubmit={event => { event.preventDefault(); const action = request.actions[0]; if (action) choose(action); }}>
-            <h2 id={titleId} style={{ margin: '0 0 12px' }}>{request.title}</h2>
+            <Heading level={2} id={titleId} style={{ margin: '0 0 12px' }}>{request.title}</Heading>
             {request.message && <p style={{ whiteSpace: 'pre-wrap' }}>{request.message}</p>}
             {request.list && <>
                 <ul style={{ whiteSpace: 'pre-wrap' }}>{request.list.items.slice(0, 10).map((item, index) => <li key={index}>{item}</li>)}</ul>

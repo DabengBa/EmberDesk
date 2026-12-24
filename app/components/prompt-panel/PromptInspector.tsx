@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -426,7 +427,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
             onClickCapture={event => { if (event.target === event.currentTarget) bridge.close(); }}>
             <div {...mergeSx('prompt-inspector-panel', styles.panel)}>
                 <div {...mergeSx('prompt-inspector-header', styles.header)}>
-                    <h2 {...stylex.props(styles.headerTitle)}>{translate('View Prompt')}</h2>
+                    <Heading level={2} {...stylex.props(styles.headerTitle)}>{translate('View Prompt')}</Heading>
                     <span {...mergeSx('prompt-inspector-badge prompt-inspector-badge-preview', styles.badge, styles.badgeHighlight)}>{translate('Preview (not sent)')}</span>
                     <div {...mergeSx('prompt-inspector-actions', styles.actions)}>
                         <button
@@ -552,7 +553,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
         ) : null}
 
         <div {...mergeSx('prompt-inspector-toolbar', styles.toolbar)}>
-            <h3 {...stylex.props(styles.toolbarTitle)}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></h3>
+            <Heading level={3} {...stylex.props(styles.toolbarTitle)}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
             <input {...mergeSx('text_pole prompt-inspector-search', styles.searchInput)} type="search" value={query}
                 aria-label={translate('Search messages')} placeholder={translate('Search content, tool, or #index')}
                 onChange={event => setQuery(event.target.value)} />

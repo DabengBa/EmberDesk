@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,7 +68,7 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
             onClickCapture={event => { if (event.target === event.currentTarget) onClose(); }}
         >
             <div {...stylex.props(styles.dialog, destructive && styles.dialogCompact)}>
-                <h3 id={titleId} {...stylex.props(styles.dialogTitle)}>{title}</h3>
+                <Heading level={3} id={titleId} {...stylex.props(styles.dialogTitle)}>{title}</Heading>
                 {children}
             </div>
         </dialog>,

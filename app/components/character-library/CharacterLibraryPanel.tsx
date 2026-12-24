@@ -1,3 +1,4 @@
+import { Link } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -93,7 +94,7 @@ function PaginationNavItem({
             data-num={disabled ? undefined : page}
             title={disabled ? undefined : title}
         >
-            <a
+            <Link
                 href={`#page-${page}`}
                 aria-disabled={disabled || undefined}
                 tabIndex={disabled ? -1 : undefined}
@@ -114,7 +115,7 @@ function PaginationNavItem({
                 }}
             >
                 {glyph}
-            </a>
+            </Link>
         </li>
     );
 }

@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
@@ -107,7 +108,7 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
             } else close();
         }}>
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
-            <h2 id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</h2>
+            <Heading level={2} id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</Heading>
             {phase === 'edit' ? <textarea ref={textarea} {...mergeSx('text_pole', styles.textarea)} rows={4}
                 aria-label={translate('Link or ID')} placeholder={translate('Link or ID, one per line')}
                 spellCheck={false} value={input} onChange={event => setInput(event.target.value)} /> : <>

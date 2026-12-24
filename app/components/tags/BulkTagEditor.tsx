@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -98,9 +99,9 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
 
     return (
         <div id="bulk_tag_popup_holder" className={stylex.props(characterOverlayStyles.bulkPopup).className}>
-            <h3 id="bulk_tag_popup_title" className="marginBot5">
+            <Heading level={3} id="bulk_tag_popup_title" className="marginBot5">
                 {t`Modify tags of ${snapshot.characterCount} characters`}
-            </h3>
+            </Heading>
             <small className="bulk_tags_desc m-b-1">
                 {translate('Add or remove the mutual tags of all selected characters. Import all or existing tags for all selected characters.')}
             </small>

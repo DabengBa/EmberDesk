@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Divider } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
@@ -104,10 +105,10 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
             >
                 <ContractButton onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Rename" nativeTitle title="Rename current preset" icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
                 <ContractButton onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Restore" icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
-                <hr />
+                <Divider />
                 <ContractButton onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Import" icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
                 <ContractButton onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Export" icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
-                <hr />
+                <Divider />
                 <ContractButton onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label="Delete" icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
             </div>
         </div>
