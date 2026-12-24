@@ -4,7 +4,7 @@ import {
     isArgsValid,
     isIdentifierValid,
     validateArgTypes,
-} from '../app/lib/macros/engine/MacroRegistry-helpers.js';
+} from '../app/lib/macros/engine/MacroRegistry-helpers.ts';
 
 describe('MacroRegistry-helpers', () => {
     test('isIdentifierValid validates macro identifiers and comment syntax', () => {

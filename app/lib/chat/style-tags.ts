@@ -1,7 +1,7 @@
 import { css, DOMPurify } from '../shared-libs.ts';
 import { isMessageCssDeclarationAllowed, isolateMessageAnimation } from './message-css-policy.ts';
 import { requireMessageShellContext } from './message-shell-context.ts';
-import { substituteParams as substituteWorkspaceParams } from '../macros/substitute.js';
+import { substituteParams as substituteWorkspaceParams } from '../macros/substitute.ts';
 import { getCharactersOwner } from '../../stores/characters-store.ts';
 import { accountStorage } from '../account-storage.ts';
 

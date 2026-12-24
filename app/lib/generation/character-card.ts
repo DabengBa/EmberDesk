@@ -1,6 +1,6 @@
 import { characters, this_chid } from '../characters/workspace-characters';
 import { chat_metadata } from '../../stores/chat-store';
-import { substituteParams } from '../macros/substitute.js';
+import { substituteParams } from '../macros/substitute.ts';
 
 /**
  * Base chat replacement function for character card fields.

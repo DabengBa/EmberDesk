@@ -1,7 +1,7 @@
 export { parseMesExamples } from '../workspace-runtime-helpers.ts';
-export * from '../macros/substitute.js';
-export { macros, MacroCategory } from '../macros/macro-system.js';
-export { MacrosParser } from '../macros/legacy-macros.js';
+export * from '../macros/substitute.ts';
+export { macros, MacroCategory } from '../macros/macro-system.ts';
+export { MacrosParser } from '../macros/legacy-macros.ts';
 export * from './character-card.ts';
 export * from './prompt-injections.ts';
 export * from './markdown.ts';
@@ -14,7 +14,7 @@ export { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, cleanUpMessag
 export { getSystemMessageByType, sendSystemMessage, system_message_types, SAFETY_CHAT } from '../chat/messages/system-messages.ts';
 export { checkForCreatorNotesStyles, openGlobalStylesPreferenceDialog } from '../chat/messages/chat-creator-styles.ts';
 import { createPromptTokenUtilities } from './prompt-budget.ts';
-import { registerMacrosShellContext } from '../macros/shell-context.js';
+import { registerMacrosShellContext } from '../macros/shell-context.ts';
 import { registerReasoningShellContext } from '../chat/reasoning/shell-context.ts';
 import { main_api } from '../settings/workspace-settings.ts';
 import { amount_gen, chat_completion_sources, getChatCompletionModel, getOpenAIPresetService, max_context, oai_settings } from './openai/openai.ts';

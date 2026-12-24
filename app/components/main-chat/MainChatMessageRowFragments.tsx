@@ -90,8 +90,8 @@ export function MacroHelp() {
     useEffect(() => {
         let active = true;
         void Promise.all([
-            import('../../lib/macros/engine/MacroRegistry.js'),
-            import('../../lib/macros/engine/MacroBrowser.js'),
+            import('../../lib/macros/engine/MacroRegistry.ts'),
+            import('../../lib/macros/engine/MacroBrowser.ts'),
         ]).then(([{ MacroRegistry }, { CATEGORY_CONFIG, formatMacroSignature }]) => {
             if (active) setProps({
                 macros: MacroRegistry.getAllMacros({ excludeHiddenAliases: true }),

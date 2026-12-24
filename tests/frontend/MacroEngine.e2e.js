@@ -533,7 +533,7 @@ test.describe('MacroEngine', () => {
 
             // Register a temporary macro with explicit list bounds: exactly 1 required + 1-2 list args
             await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-list-bounds');
@@ -582,7 +582,7 @@ test.describe('MacroEngine', () => {
             });
 
             await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-int-strict');
@@ -616,7 +616,7 @@ test.describe('MacroEngine', () => {
             });
 
             await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-int-nonstrict');
@@ -648,11 +648,11 @@ test.describe('MacroEngine', () => {
             const originalContent = 'This is the full original input string.';
 
             const output = await page.evaluate(async ({ input, originalContent }) => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('env-content');
@@ -661,7 +661,7 @@ test.describe('MacroEngine', () => {
                     handler: ({ env }) => env.content,
                 });
 
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts').MacroEnvRawContext} */
                 const rawEnv = {
                     content: originalContent,
                 };
@@ -696,7 +696,7 @@ test.describe('MacroEngine', () => {
          */
         async function registerTestablePick(page) {
             await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry, MacroCategory } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
                 /** @type {import('../../app/lib/utils/utils.ts')} */
                 const { getStringHash } = await window.__emberDeskTest.load('utils');
@@ -762,9 +762,9 @@ test.describe('MacroEngine', () => {
             await registerTestablePick(page);
 
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 const input = '{{testablePick::A::B::C}}###{{testablePick::A::B::C}}';
@@ -797,9 +797,9 @@ test.describe('MacroEngine', () => {
 
             // Key regression test: picks inside scoped content must use global offsets
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Two identical pick macros inside different setvar scopes
@@ -826,9 +826,9 @@ test.describe('MacroEngine', () => {
             await registerTestablePick(page);
 
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Two identical pick macros inside different setvar inline arguments
@@ -852,9 +852,9 @@ test.describe('MacroEngine', () => {
         test('should maintain stability across evaluations for picks in scoped content', async ({ page }) => {
             // Picks inside scoped content should still be deterministic (same result each time)
             const outputs = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 const input = '{{setvar::val}}{{pick::X::Y::Z}}{{/setvar}}{{.val}}';
@@ -877,9 +877,9 @@ test.describe('MacroEngine', () => {
             // Key regression test: picks inside {{if}} blocks use resolve() which must preserve globalOffset
             // This tests the fix for macros with delayArgResolution that call resolve() internally
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Two identical pick macros inside different if blocks
@@ -905,9 +905,9 @@ test.describe('MacroEngine', () => {
         test('should maintain stability for picks inside if blocks across evaluations', async ({ page }) => {
             // Picks inside if blocks should still be deterministic
             const outputs = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 const input = '{{if true}}{{pick::X::Y::Z}}{{/if}}';
@@ -972,9 +972,9 @@ test.describe('MacroEngine', () => {
         test.describe('String value dynamic macros', () => {
             test('should resolve dynamic macro with string value', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -992,9 +992,9 @@ test.describe('MacroEngine', () => {
 
             test('should resolve dynamic macro with numeric value converted to string', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1018,9 +1018,9 @@ test.describe('MacroEngine', () => {
 
                 const input = 'Dyn: {{myvalue::extra}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1039,9 +1039,9 @@ test.describe('MacroEngine', () => {
         test.describe('Handler function dynamic macros', () => {
             test('should resolve dynamic macro with handler function', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1059,9 +1059,9 @@ test.describe('MacroEngine', () => {
 
             test('should pass execution context to handler function', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1085,9 +1085,9 @@ test.describe('MacroEngine', () => {
 
                 const input = 'Dyn: {{dyn::extra}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1108,9 +1108,9 @@ test.describe('MacroEngine', () => {
         test.describe('MacroDefinitionOptions dynamic macros', () => {
             test('should resolve dynamic macro with MacroDefinitionOptions', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1131,9 +1131,9 @@ test.describe('MacroEngine', () => {
 
             test('should support unnamed arguments in dynamic macro with options', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1154,9 +1154,9 @@ test.describe('MacroEngine', () => {
 
             test('should support multiple unnamed arguments in dynamic macro', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1181,9 +1181,9 @@ test.describe('MacroEngine', () => {
 
             test('should support optional arguments in dynamic macro', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1211,9 +1211,9 @@ test.describe('MacroEngine', () => {
 
             test('should support list arguments in dynamic macro', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1241,9 +1241,9 @@ test.describe('MacroEngine', () => {
 
                 const input = '{{calc::abc}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1271,9 +1271,9 @@ test.describe('MacroEngine', () => {
                 });
 
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1302,9 +1302,9 @@ test.describe('MacroEngine', () => {
 
                 const input = '{{greet}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1332,9 +1332,9 @@ test.describe('MacroEngine', () => {
 
                 const input = '{{greet::one::two}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1362,12 +1362,12 @@ test.describe('MacroEngine', () => {
 
                 const input = '{{bad}}';
                 const output = await page.evaluate(async (input) => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts').MacroEnvRawContext} */
                     const rawEnv = {
                         content: input,
                         dynamicMacros: {
@@ -1390,9 +1390,9 @@ test.describe('MacroEngine', () => {
         test.describe('Dynamic macro priority and case sensitivity', () => {
             test('should override registered macro with dynamic macro of same name', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1411,9 +1411,9 @@ test.describe('MacroEngine', () => {
 
             test('should match dynamic macro names case-insensitively', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1437,9 +1437,9 @@ test.describe('MacroEngine', () => {
 
             test('should resolve multiple different dynamic macros in same evaluation', async ({ page }) => {
                 const output = await page.evaluate(async () => {
-                    /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                     const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                    /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                     const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                     const rawEnv = {
@@ -1508,11 +1508,11 @@ test.describe('MacroEngine', () => {
         test('should pass flags to macro handler', async ({ page }) => {
             // Register a test macro that returns its flags
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-flags');
@@ -1535,11 +1535,11 @@ test.describe('MacroEngine', () => {
 
         test('should correctly identify individual flags in handler', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-flag-check');
@@ -1584,11 +1584,11 @@ test.describe('MacroEngine', () => {
 
         test('should handle multiple flags with whitespace', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-flags-ws');
@@ -1707,11 +1707,11 @@ test.describe('MacroEngine', () => {
 
         test('should set isScoped to true for scoped macro invocation', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-isscoped');
@@ -1730,11 +1730,11 @@ test.describe('MacroEngine', () => {
 
         test('should set isScoped to false for inline argument syntax', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 MacroRegistry.unregisterMacro('test-isscoped');
@@ -1769,11 +1769,11 @@ test.describe('MacroEngine', () => {
 
         test('should keep scoped macro raw when argument count is below minimum', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 // Register a macro that requires exactly 3 arguments
@@ -1798,11 +1798,11 @@ test.describe('MacroEngine', () => {
 
         test('should evaluate inner macros before outer macro in scoped content', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
-                /** @type {import('../../app/lib/macros/engine/MacroRegistry.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroRegistry.ts')} */
                 const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
 
                 // Track evaluation order
@@ -2389,9 +2389,9 @@ test.describe('MacroEngine', () => {
     test.describe('Pre/Post Processor Registration', () => {
         test('should run custom pre-processor before macro evaluation', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Add a pre-processor that replaces [[USER]] with {{user}}
@@ -2412,9 +2412,9 @@ test.describe('MacroEngine', () => {
 
         test('should run custom post-processor after macro evaluation', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Add a post-processor that wraps output in brackets
@@ -2435,9 +2435,9 @@ test.describe('MacroEngine', () => {
 
         test('should execute pre-processors in priority order (lower first)', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // First handler (priority 200) appends 'B'
@@ -2464,9 +2464,9 @@ test.describe('MacroEngine', () => {
 
         test('should execute post-processors in priority order (lower first)', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // First handler (priority 200) wraps with ()
@@ -2493,9 +2493,9 @@ test.describe('MacroEngine', () => {
 
         test('should successfully remove a registered pre-processor', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 const handler = (text) => text + '-ADDED';
@@ -2517,7 +2517,7 @@ test.describe('MacroEngine', () => {
 
         test('should return false when removing non-existent processor', async ({ page }) => {
             const removed = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
 
                 const handler = () => 'never registered';
@@ -2529,13 +2529,13 @@ test.describe('MacroEngine', () => {
 
         test('should pass env to pre-processor handlers', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Pre-processor that uses env to get the user name
-                /** @param {string} text @param {import('../../app/lib/macros/engine/MacroEnv.types.js').MacroEnv} env */
+                /** @param {string} text @param {import('../../app/lib/macros/engine/MacroEnv.types.ts').MacroEnv} env */
                 const handler = (text, env) => text.replace('__NAME__', env.names.user);
                 MacroEngine.addPreProcessor(handler, { priority: 100, source: 'test:env-access' });
 
@@ -2553,13 +2553,13 @@ test.describe('MacroEngine', () => {
 
         test('should pass env to post-processor handlers', async ({ page }) => {
             const output = await page.evaluate(async () => {
-                /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
                 const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+                /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
                 const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
                 // Post-processor that appends the character name from env
-                /** @param {string} text @param {import('../../app/lib/macros/engine/MacroEnv.types.js').MacroEnv} env */
+                /** @param {string} text @param {import('../../app/lib/macros/engine/MacroEnv.types.ts').MacroEnv} env */
                 const handler = (text, env) => `${text} (by ${env.names.char})`;
                 MacroEngine.addPostProcessor(handler, { priority: 100, source: 'test:env-access-post' });
 
@@ -3417,12 +3417,12 @@ test.describe('MacroEngine', () => {
  */
 async function evaluateWithEngine(page, input) {
     const result = await page.evaluate(async (input) => {
-        /** @type {import('../../app/lib/macros/macro-system.js')} */
+        /** @type {import('../../app/lib/macros/macro-system.ts')} */
         const macroSystem = await window.__emberDeskTest.load('macros/macro-system');
-        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
         const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
-        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */
+        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts').MacroEnvRawContext} */
         const rawEnv = {
             content: input,
             name1Override: 'User',
@@ -3486,9 +3486,9 @@ async function evaluateWithEngineAndCaptureMacroLogs(page, input) {
  */
 async function evaluateWithEngineAndVariables(page, input, variables) {
     const result = await page.evaluate(async ({ input, variables }) => {
-        /** @type {import('../../app/lib/macros/engine/MacroEngine.js')} */
+        /** @type {import('../../app/lib/macros/engine/MacroEngine.ts')} */
         const { MacroEngine } = await window.__emberDeskTest.load('macros/engine/MacroEngine');
-        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js')} */
+        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts')} */
         const { MacroEnvBuilder } = await window.__emberDeskTest.load('macros/engine/MacroEnvBuilder');
 
         // Get the context for variable access
@@ -3508,7 +3508,7 @@ async function evaluateWithEngineAndVariables(page, input, variables) {
             }
         }
 
-        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */
+        /** @type {import('../../app/lib/macros/engine/MacroEnvBuilder.ts').MacroEnvRawContext} */
         const rawEnv = {
             content: input,
             name1Override: 'User',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MacroLexer } from '../../app/lib/macros/engine/MacroLexer.js';
+import { MacroLexer } from '../../app/lib/macros/engine/MacroLexer.ts';
 
 /** @typedef {import('chevrotain').ILexingResult} ILexingResult */
 /** @typedef {import('chevrotain').ILexingError} ILexingError */

@@ -4,7 +4,7 @@ import { requireMessageShellContext } from '../message-shell-context.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { getRegexedString, regex_placement } from '../../regex/engine.ts';
 import { t } from '../../i18n/runtime.ts';
-import { macros, MacroCategory } from '../../macros/macro-system.js';
+import { macros, MacroCategory } from '../../macros/macro-system.ts';
 import { escapeRegex, trimSpaces } from '../../utils/index.ts';
 import { FIXED_REASONING_TEMPLATE, ReasoningType, type ReasoningTemplate } from './reasoning-base.ts';
 import { PromptReasoning } from './reasoning-prompt.ts';

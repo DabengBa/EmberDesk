@@ -161,7 +161,7 @@ describe('Wave B React surfaces', () => {
 
     test('macro browser is React-owned; legacy keeps shared detail renderers', () => {
         const component = readRepoFile('app/components/macros/MacroBrowser.tsx');
-        const adapter = readRepoFile('app/lib/macros/engine/MacroBrowser.js');
+        const adapter = readRepoFile('app/lib/macros/engine/MacroBrowser.ts');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         // React surface keeps the class contract used by macros.css.
@@ -205,7 +205,7 @@ describe('Wave B React surfaces', () => {
         expect(adapter).toContain('renderMacroDetails } from');
         expect(adapter).not.toContain('document.createElement');
         expect(adapter).toContain('export function formatMacroSignature(');
-        const autocomplete = readRepoFile('app/lib/macros/autocomplete/EnhancedMacroAutoCompleteOption.js');
+        const autocomplete = readRepoFile('app/lib/macros/autocomplete/EnhancedMacroAutoCompleteOption.ts');
         expect(autocomplete).toContain('renderMacroDetails');
     });
 
