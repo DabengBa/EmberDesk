@@ -13,7 +13,7 @@ export interface MainChatComposerStateInput {
     isFocused?: boolean;
     isDisabled?: boolean;
     isGenerating?: boolean;
-    activeContext?: MainChatComposerContext | string;
+    activeContext?: MainChatComposerContext | (string & {});
 }
 
 export interface MainChatComposerState {

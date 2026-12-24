@@ -8,6 +8,7 @@ import { withCanonicalTransaction } from './canonical-sqlite.ts';
 import { listOpenCanonicalChatProjectionRepairs, resolveCanonicalChatProjectionRepair } from './endpoints/canonical-chat-store.ts';
 import { resolveCanonicalChatProjectionPath } from './endpoints/canonical-chat-projection-path.ts';
 import { recordImportLedgerEntry, removeImportLedgerEntry } from './canonical-import-ledger.ts';
+import { toSafeString } from './object-utils.ts';
 
 type ChatRepair = ReturnType<typeof listOpenCanonicalChatProjectionRepairs>[number];
 type RepairResult = { repairKey: string; status: string; operation?: string | null; blocker?: string; reason?: string; errorClass?: string };
@@ -102,7 +103,7 @@ export function repairSingleCanonicalChatProjection({ db, directories, repair, n
             repairKey: repair.repairKey,
             status: 'failed',
             operation,
-            errorClass: String((error as { name?: unknown } | null)?.name ?? 'Error'),
+            errorClass: toSafeString((error as { name?: unknown } | null)?.name ?? 'Error'),
         };
     }
 }

@@ -56,6 +56,7 @@ import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
 import { getLastMessageId } from '../macros/legacy-macros.ts';
 import { humanizedDateTime } from '../dom/RossAscends-mods.ts';
 import { system_message_types } from './messages/system-messages.ts';
+import { toSafeString } from '../utils/string.ts';
 
 export interface ChatOpsShellStatePortsInput {
     neutralCharacterName: string;
@@ -88,7 +89,7 @@ function createShellState(ports: ChatOpsShellStatePortsInput) {
     return {
         set chat_metadata(value: typeof chat_metadata) { setChatMetadata(value); },
         set extension_prompts(value: Record<string, unknown>) { setExtensionPrompts(value); },
-        set selected_button(value: unknown) { writeSelectedButton(String(value ?? '')); },
+        set selected_button(value: unknown) { writeSelectedButton(toSafeString(value ?? '')); },
         set this_edit_mes_id(value: Parameters<typeof setEditedMessageId>[0]) { setEditedMessageId(value); },
         get characters() { return characters; },
         get chat() { return chat; },

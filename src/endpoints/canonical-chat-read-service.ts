@@ -5,6 +5,7 @@ import {
     getCanonicalChatSession,
 } from './canonical-chat-store.ts';
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export type CanonicalChatLocator = {
     ownerType: 'character' | 'group';
@@ -26,7 +27,7 @@ function parseCanonicalPayload(payloadJson: unknown, fieldName: string): object 
         return payload;
     } catch (error) {
         const caught = error as { message?: unknown } | null | undefined;
-        throw new Error(`Canonical chat ${fieldName} is invalid: ${String(caught?.message ?? caught ?? '')}`);
+        throw new Error(`Canonical chat ${fieldName} is invalid: ${toSafeString(caught?.message ?? caught ?? '')}`);
     }
 }
 

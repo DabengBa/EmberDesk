@@ -406,7 +406,7 @@ class MacroRegistry {
             resolve: (text: any, { offsetDelta = 0 } = {}) => MacroEngine.evaluate(text, call.env, {
                 contextOffset: call.globalOffset + offsetDelta,
             }),
-            warn: (message: any, error = undefined) => logMacroRuntimeWarning({ message, call, def, error }),
+            warn: (message: any, error?: any) => logMacroRuntimeWarning({ message, call, def, error }),
         };
 
         const result = def.handler(executionContext);

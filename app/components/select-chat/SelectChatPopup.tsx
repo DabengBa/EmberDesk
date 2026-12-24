@@ -34,7 +34,7 @@ function useRecoveryEvent(bridge: RecoveryDraftBridge, setItems: (value: Array<{
     }, [bridge, setItems, setError]);
 }
 
-function PendingDeleteRow({ item, busy, onRetry }: { item: { account: string; avatar: string; chat: string }; busy: boolean; onRetry(item: { account: string; avatar: string; chat: string }): void }) {
+function PendingDeleteRow({ item, busy, onRetry }: { item: { account: string; avatar: string; chat: string }; busy: boolean; onRetry: (item: { account: string; avatar: string; chat: string }) => void }) {
     return <li {...stylex.props(m3SelectChatStyles.recoveryRow)}>
         <span>{item.chat} · {item.avatar}</span>{' '}
         <button type="button" className="menu_button" disabled={busy} onClick={() => onRetry(item)}>{translate('Retry deletion')}</button>
@@ -111,7 +111,7 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
 /**
  * React owns the retained dialog shell and its inner popup markup.
  */
-export function SelectChatPopup({ controller, listState, listBridge, onSearch, onClose, onNewChat, onImportFile, recovery, backupCommands, registerPresentation, onClosed }: { controller: ReturnType<typeof createHistoryPanelController<SelectChatListItem>>; listState: Omit<SelectChatListState, 'items' | 'searchQuery' | 'highlightNames' | 'loading'> & { characterName?: string }; listBridge: SelectChatListBridge; onSearch(query: string): void; onClose(): void; onNewChat(): void; onImportFile(input: HTMLInputElement): void; recovery?: RecoveryDraftBridge; backupCommands?: ChatBackupsCommands; registerPresentation(value: ReturnType<typeof createSelectChatPresentation> | null): void; onClosed(): void }) {
+export function SelectChatPopup({ controller, listState, listBridge, onSearch, onClose, onNewChat, onImportFile, recovery, backupCommands, registerPresentation, onClosed }: { controller: ReturnType<typeof createHistoryPanelController<SelectChatListItem>>; listState: Omit<SelectChatListState, 'items' | 'searchQuery' | 'highlightNames' | 'loading'> & { characterName?: string }; listBridge: SelectChatListBridge; onSearch: (query: string) => void; onClose: () => void; onNewChat: () => void; onImportFile: (input: HTMLInputElement) => void; recovery?: RecoveryDraftBridge; backupCommands?: ChatBackupsCommands; registerPresentation: (value: ReturnType<typeof createSelectChatPresentation> | null) => void; onClosed: () => void }) {
     useTranslated('');
     const importInput = useRef<HTMLInputElement>(null);
     const searchInput = useRef<HTMLInputElement>(null);

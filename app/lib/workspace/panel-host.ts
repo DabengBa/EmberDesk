@@ -55,7 +55,7 @@ export function initWorkspacePanelDrawerBridge({
     drawerSelector,
     drawerNamespace,
     remount,
-    initialStateOverrides = undefined,
+    initialStateOverrides,
 }: WorkspacePanelDrawerBridgeConfig): void {
     if (removeEventTarget && addEventTarget && eventName && stateChangeHandler) {
         removeEventTarget.removeEventListener(eventName, stateChangeHandler);

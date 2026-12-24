@@ -4,6 +4,7 @@
 
 
 import { type AttemptRecoveryPorts, type GenerationAttemptInput, runRecoveryAttempts } from './attempt-executor.ts';
+import { toSafeString } from '../utils/string.ts';
 export function isGenerationResultEmpty<Result>(input: { jsonSchema: unknown; result: Result }, ports: {
     extract(result: Result): string; clean(message: string): string;
 }): boolean {
@@ -28,7 +29,7 @@ export function preparePromptPolicy(input: {
 export async function prepareRequestStages<Data, Completion, Summary, Base extends { history: { summarized: Summary } }, World, Preview>(input: {
     type: string; dryRun: boolean; preview: boolean; isOpenAI: boolean; hasPipelineMessages: boolean; forceName: boolean;
 }, ports: {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     continuation(): Promise<Data | null | undefined>;
     base(): Promise<Base | null | undefined>;
     world(base: Base): Promise<World | null | undefined>;
@@ -92,7 +93,7 @@ export async function executeGenerationRound<Command extends { depth: number; ca
 }, ports: AttemptRecoveryPorts<Attempt> & {
     plan(command: Command): { attempts: readonly Attempt[]; shouldAutoRecover: boolean };
     activeRunId(): unknown; meta(): { runId: unknown } | null; step(): { tool: unknown } | null; isFallback(): boolean;
-    isCancelled(): boolean; execute(input: GenerationAttemptInput<Attempt, Result>): Promise<Result>;
+    isCancelled: () => boolean; execute(input: GenerationAttemptInput<Attempt, Result>): Promise<Result>;
     run(attempt: Attempt, index: number, count: number): Promise<Result>;
     successfulMessageId(): number; clearSuccessStatus(id: number): void;
 }): Promise<Result> {
@@ -116,7 +117,7 @@ export async function buildPreviewResult<Body extends { model?: unknown }, Pipel
     warnings: string[]; pending: { name?: unknown; mes?: unknown } | null; pendingIdentifier: string | null;
     summarized: unknown; completion: PreviewCompletion | null;
 }, ports: {
-    ownsRun(): boolean; previewModel(round: number): string;
+    ownsRun: () => boolean; previewModel(round: number): string;
     build(messages: PreviewMessage[], round: number, model: string | null): Promise<{ generate_data: Body; stream: boolean }>;
     shape(body: Body, round: number): Pipeline | null;
     canUseTools(model: Body['model']): boolean;
@@ -131,7 +132,7 @@ export async function buildPreviewResult<Body extends { model?: unknown }, Pipel
     if (!ports.ownsRun()) return null;
     const pipeline = ports.shape(requestBody, input.round);
     if (pipeline && !pipeline.fallback && !ports.canUseTools(requestBody.model)) {
-        throw new Error(`Reply pipeline: model ${requestBody.model} does not support tools in this provider.`);
+        throw new Error(`Reply pipeline: model ${String(requestBody.model)} does not support tools in this provider.`);
     }
     const responseTokens = ports.responseTokens();
     const { budget, warning } = ports.budget(input.completion, ports.maxPromptTokens() + responseTokens, responseTokens);
@@ -139,7 +140,7 @@ export async function buildPreviewResult<Body extends { model?: unknown }, Pipel
     const entries = input.completion?.getChatEntries?.() ?? [];
     let maxHistoryIndex = 0;
     for (const entry of entries) {
-        const match = /^chatHistory-(\d+)$/.exec(String(entry?.identifier ?? ''));
+        const match = /^chatHistory-(\d+)$/.exec(toSafeString(entry?.identifier ?? ''));
         if (match) maxHistoryIndex = Math.max(maxHistoryIndex, Number(match[1]));
     }
     return {
@@ -153,9 +154,9 @@ export async function buildPreviewResult<Body extends { model?: unknown }, Pipel
 }
 
 export async function failGeneration(error: unknown, ports: {
-    ownsRun(): boolean; cleanupStopped(): void; reportError(message: string): void;
-    endPipeline(): void; hasRegenerateSnapshot: boolean; isUserStopped(error: unknown): boolean; restore(): Promise<boolean>;
-    reportRestore(restored: boolean): void; unblock(): void; log(error: unknown): void; clearProcessor(): void;
+    ownsRun: () => boolean; cleanupStopped(): void; reportError(message: string): void;
+    endPipeline: () => void; hasRegenerateSnapshot: boolean; isUserStopped(error: unknown): boolean; restore(): Promise<boolean>;
+    reportRestore: (restored: boolean) => void; unblock(): void; log(error: unknown): void; clearProcessor(): void;
 }): Promise<never> {
     if (!ports.ownsRun()) {
         ports.cleanupStopped();
@@ -163,7 +164,7 @@ export async function failGeneration(error: unknown, ports: {
     }
     const detail = error as { error?: { message?: unknown }; message?: unknown } | null | undefined;
     if (typeof detail?.error?.message === 'string') ports.reportError(detail.error.message);
-    else if (String(detail?.message ?? '').startsWith('Reply pipeline:')) ports.reportError(String(detail?.message));
+    else if (toSafeString(detail?.message ?? '').startsWith('Reply pipeline:')) ports.reportError(String(detail?.message));
     ports.endPipeline();
     if (ports.hasRegenerateSnapshot && !ports.isUserStopped(error)) {
         const restored = await ports.restore();
@@ -189,7 +190,7 @@ export interface WorldInfoStoryPorts<WorldInfo> {
     clearQuiet?(token: unknown): void;
     scan(messages: string[], maxContext: number, dryRun: boolean, global: { characterDescription: string; characterDepthPrompt: string; creatorNotes: string; scenario: string; trigger: 'normal' }): Promise<{ worldInfo: WorldInfo; worldInfoBefore: string; worldInfoAfter: string; worldInfoDepth?: { entries: string[]; depth: number; role: number | string }[] }>;
     flush(): void;
-    inject(text: string, depth: number, role: number | string): void;
+    inject: (text: string, depth: number, role: number | string) => void;
     anchor(kind: 'before' | 'after'): Promise<string>;
     render(params: { description: string; system: string; char: string; user: string; wiBefore: string; wiAfter: string; loreBefore: string; loreAfter: string; anchorBefore: string; anchorAfter: string; scenario: string; mesExamples: string; mesExamplesRaw: string }): string;
     clearStory(): void;
@@ -266,7 +267,7 @@ export async function assembleUserInput<Message>(input: {
 export async function prepareGenerationEntry(input: { dryRun: boolean; executeCommands: boolean }, ports: {
     unshallow(): Promise<unknown>; emitStarted(): Promise<unknown>; commands(): Promise<unknown>;
     emitAfterCommands(): Promise<unknown>; ping(): Promise<boolean>; isStale(): boolean;
-    unblock(): void; serverUnreachable(): never; markTainted(): void;
+    unblock: () => void; serverUnreachable(): never; markTainted(): void;
 }): Promise<boolean> {
     await ports.unshallow();
     if (ports.isStale()) return false;

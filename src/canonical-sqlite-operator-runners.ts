@@ -44,6 +44,7 @@ import {
     repairSingleProjection,
 } from './canonical-sqlite-operator.ts';
 import type { CharacterRepair, WorldRepair, RepairResult, RepairOptions, AuditOptions, Registry } from './canonical-sqlite-operator.ts';
+import { toSafeString } from './object-utils.ts';
 export { rebuildCanonicalChatStats } from './canonical-sqlite-operator-chat-stats.ts';
 
 export const listCanonicalRepairs = listOpenProjectionRepairs;
@@ -265,7 +266,7 @@ export async function repairCanonicalSecretProjection({
                 repairKey: repair.repairKey,
                 status: 'failed',
                 operation: repair.operation,
-                errorClass: String((error as { name?: unknown } | null)?.name ?? 'Error'),
+                errorClass: toSafeString((error as { name?: unknown } | null)?.name ?? 'Error'),
             });
         }
     }

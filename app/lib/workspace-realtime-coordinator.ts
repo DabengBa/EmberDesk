@@ -24,7 +24,7 @@ export interface WorkspaceRealtimeCoordinatorPorts {
     publish: (event: WorkspaceRealtimeEvent) => unknown;
     hasSettingsConflict: () => boolean;
     getSettingsRevision: () => number | null | undefined;
-    syncSettingsRevision: (revision?: number) => Promise<unknown> | unknown;
+    syncSettingsRevision: (revision?: number) => unknown;
     isChatSaving: () => boolean;
     hasUnresolvedChatWrite: () => boolean;
     isGenerationBusy: () => boolean;

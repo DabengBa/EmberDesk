@@ -15,6 +15,7 @@ import {
     getCanonicalManagedMediaReadState,
     readManagedMediaContent,
 } from './endpoints/canonical-managed-media-read-service.ts';
+import { toSafeString } from './object-utils.ts';
 
 type Directories = import('./user-types.ts').UserDirectoryList;
 type AvatarOptions = { handle?: string; directories: Directories; avatarFilename: string };
@@ -120,7 +121,7 @@ export async function backfillCharacterAvatarBlobs({
                 result.errors.push(`${avatarFilename}:${(write as { reason?: string } | null | undefined)?.reason ?? 'write_blocked'}`);
             }
         } catch (error) {
-            result.errors.push(`${avatarFilename}:${String((error as { message?: unknown } | null)?.message ?? error ?? '')}`);
+            result.errors.push(`${avatarFilename}:${toSafeString((error as { message?: unknown } | null)?.message ?? error ?? '')}`);
         }
     }
     return result;

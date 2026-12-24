@@ -24,7 +24,7 @@ export interface GenerationTransportContext<Trace, Schema, Fallback> {
 }
 
 export interface GenerationTransportPorts<Trace, Schema, Fallback, Response, StreamResult, Generator, StreamText, Processor> {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     presetModel(): string;
     fallbackModel(): string | null;
     pipelineModel(model: string, options: { fallbackModel: string | null }): string;
@@ -41,7 +41,7 @@ export interface GenerationTransportPorts<Trace, Schema, Fallback, Response, Str
     consumeStream(processor: Processor): Promise<StreamText>;
     streamAborted(processor: Processor): boolean;
     finishStream(context: GenerationTransportContext<Trace, Schema, Fallback>, text: StreamText, processor: Processor): Promise<StreamResult>;
-    send(options: GenerationTransportContext<Trace, Schema, Fallback>['requestOptions']): Promise<Response>;
+    send: (options: GenerationTransportContext<Trace, Schema, Fallback>['requestOptions']) => Promise<Response>;
     hasToolCalls(response: Response): boolean;
     assertAllowed(): void;
     isEmpty(response: Response): boolean;
@@ -52,7 +52,7 @@ export interface GenerationLease {
     readonly runId: number;
     owns(): boolean;
     setSignal(signal: AbortSignal | undefined): void;
-    cancel(): void;
+    cancel: () => void;
 }
 
 export interface GenerationRunInput<Result> {
@@ -117,8 +117,8 @@ export function stopStream(stream: OwnedGenerationStreamState): void {
 }
 
 export interface RecoveryStatePorts {
-    ownsRun(): boolean;
-    isRecoveryMessage(id: number | null): boolean;
+    ownsRun: () => boolean;
+    isRecoveryMessage: (id: number | null) => boolean;
     createMessage(): Promise<number | { messageId: number; identity: object }>;
     identityAt?(id: number): object | undefined;
     indexOfIdentity?(identity: object): number;
@@ -183,7 +183,7 @@ export function createRecoveryState(ports: RecoveryStatePorts) {
 
 export interface AttemptRecoveryPorts<_Attempt> {
     recovery: { messageId: number | null; readonly hasIdentity?: boolean; ensure(candidate: number | null): Promise<unknown> };
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     processorMessageId(): number | null | undefined;
     decideFailure(input: { shouldAutoRecover: boolean; failure: unknown; isIntermediateAttempt: boolean }): { action: string; shouldRestoreAttemptMessage?: boolean; shouldShowFailureRecovery?: boolean };
     clearProcessor(): void;
@@ -191,7 +191,7 @@ export interface AttemptRecoveryPorts<_Attempt> {
     showStatus(id: number | null, status: string, kind: 'fallback' | 'primary'): void;
     deactivate(): void;
     showStop(): void;
-    isRecoveryMessage(id: number | null): boolean;
+    isRecoveryMessage: (id: number | null) => boolean;
     clearStatus(id: number | null): void;
     showFailure(id: number | null): void;
 }
@@ -203,7 +203,7 @@ export function createAttemptRecoveryController<Attempt extends { status: string
         if (!ports.ownsRun()) throw new Error('Generation was aborted.');
     }
     return {
-        async prepareRetryAttempt(attempt: Attempt, index: number): Promise<void> {
+        prepareRetryAttempt: async (attempt: Attempt, index: number): Promise<void> => {
             if (index <= 0) return;
             await ensure(recovery.messageId);
             ports.clearMessage(recovery.messageId);
@@ -211,7 +211,7 @@ export function createAttemptRecoveryController<Attempt extends { status: string
             ports.deactivate();
             ports.showStop();
         },
-        async handleAttemptFailure(exception: unknown, attempt: Attempt, index: number): Promise<{ action: 'retry' | 'throw'; exception: unknown; attempt: Attempt }> {
+        handleAttemptFailure: async (exception: unknown, attempt: Attempt, index: number): Promise<{ action: 'retry' | 'throw'; exception: unknown; attempt: Attempt }> => {
             if (recovery.hasIdentity && recovery.messageId === null) throw new Error('Generation recovery message is no longer available.');
             const errorMessageId = typeof exception === 'object' && exception !== null && 'messageId' in exception ? (exception as { messageId?: number | null }).messageId : null;
             const candidate = errorMessageId ?? ports.processorMessageId() ?? recovery.messageId;
@@ -238,7 +238,7 @@ export function createAttemptRecoveryController<Attempt extends { status: string
 export async function runRecoveryAttempts<Attempt extends { status: string; label: string }, Result>(input: {
     attempts: readonly Attempt[]; shouldAutoRecover: boolean; signal?: AbortSignal;
 }, ports: AttemptRecoveryPorts<Attempt> & {
-    isCancelled(): boolean; execute(input: GenerationAttemptInput<Attempt, Result>): Promise<Result>;
+    isCancelled: () => boolean; execute(input: GenerationAttemptInput<Attempt, Result>): Promise<Result>;
     run(attempt: Attempt, index: number): Promise<Result>; successfulMessageId(): number;
     clearSuccessStatus(id: number): void;
 }): Promise<Result> {
@@ -274,7 +274,7 @@ export const previewPromptOwners = new WeakMap<Record<string, unknown>, Map<stri
 
 export const absentPrompt = Symbol('absent prompt');
 
-export type PromptValue = unknown | typeof absentPrompt;
+export type PromptValue = unknown;
 
 export interface PreviewPromptChange { value: PromptValue; previous: PromptValue; parent?: PreviewPromptChange; finished: boolean; properties: PreviewProperties | null }
 

@@ -39,19 +39,19 @@ export interface RuntimeCommands {
     stopGeneration(): void;
     loadEarlier(anchorId?: string): Promise<void>;
     saveSettings(settings: SettingsDocument, baseline?: SettingsDocument, revision?: number, editedPaths?: string[][]): Promise<void>;
-    connectProvider(input: ProviderConnectionInput): Promise<ProviderConnectionResult>;
-    testProviderConnection(input: ProviderConnectionInput): Promise<ProviderConnectionResult>;
+    connectProvider: (input: ProviderConnectionInput) => Promise<ProviderConnectionResult>;
+    testProviderConnection: (input: ProviderConnectionInput) => Promise<ProviderConnectionResult>;
 }
 
 export interface RuntimePort {
     getSettingsWriteOwner?(): SettingsWriteOwner | undefined;
-    getSnapshot(): RuntimeSnapshot;
+    getSnapshot: () => RuntimeSnapshot;
     getChatCompletionSettings(): SettingsDocument;
     getSettingsSnapshot(): SettingsDocument;
     hasSettingsConflict?(): boolean;
     getSettingsConflictRows?(): SettingsConflictRow[];
     resolveSettingsConflict?(choices: SettingsConflictChoice[]): Promise<void>;
     downloadSettingsRecovery?(): void;
-    subscribe(listener: () => void): () => void;
+    subscribe: (listener: () => void) => () => void;
     commands: RuntimeCommands;
 }

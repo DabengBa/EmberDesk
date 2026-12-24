@@ -40,7 +40,7 @@ export function setOpenAIModel(model: any) {
     }
     oai_settings.openai_model = value;
     openAIContext.saveSettingsDebounced();
-    eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, value);
+    void eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, value);
 }
 
 function getVerbosity(settings: any = null) {

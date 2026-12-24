@@ -1,6 +1,7 @@
 /** Edit/copy commands for the authoritative chat. */
 import { createMessageMutationCommands, type MessageMutationDeps } from './chat-message-commands-mutation.ts';
 import type { MessageCommandContext, MessageUiState } from './chat-message-commands-core.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 export interface MessageEditingDeps extends MessageMutationDeps {
     setUiState: (id: number, patch: MessageUiState) => void;
@@ -18,7 +19,7 @@ export function createMessageEditingCommands(
         const id = Number(messageId), message = messageAt(id);
         if (deps.isBlocked() || !message) return false;
         deps.setEditingId(id);
-        deps.setUiState(id, { editing: true, editText: deps.prepareEdit(String(message.mes ?? '')) });
+        deps.setUiState(id, { editing: true, editText: deps.prepareEdit(toSafeString(message.mes ?? '')) });
         deps.refresh();
         return true;
     }
@@ -26,7 +27,7 @@ export function createMessageEditingCommands(
     function updateMessageEdit(messageId: number | string, text: unknown): boolean {
         const id = Number(messageId);
         if (!messageAt(id)) return false;
-        deps.setUiState(id, { editing: true, editText: String(text ?? '') });
+        deps.setUiState(id, { editing: true, editText: toSafeString(text ?? '') });
         return true;
     }
 
@@ -56,7 +57,7 @@ export function createMessageEditingCommands(
     async function copyMessage(messageId: number | string): Promise<boolean> {
         const message = messageAt(messageId);
         if (!message) return false;
-        await deps.copyText(String(message.mes ?? ''));
+        await deps.copyText(toSafeString(message.mes ?? ''));
         deps.notifyCopied();
         return true;
     }

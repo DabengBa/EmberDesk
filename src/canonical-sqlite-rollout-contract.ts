@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { toSafeString } from './object-utils.ts';
 type Flags = { enabled?: boolean; shadowImport?: boolean; reads?: boolean; writes?: boolean; strict?: boolean; chatStats?: boolean; [key: string]: boolean | undefined };
 type Audit = { blocking: boolean; reason?: string | null };
 type Repair = { repairKey: string };
@@ -77,7 +78,7 @@ export function getCanonicalFlagContractStatus(featureFlags: Flags = {}) {
 
 function parseRepairDetails(detailsJson: unknown) {
     try {
-        return JSON.parse(String(detailsJson ?? '{}'));
+        return JSON.parse(toSafeString(detailsJson ?? '{}'));
     } catch {
         return {};
     }
@@ -103,7 +104,7 @@ export function listOpenProjectionRepairs(db: DatabaseSync) {
             ORDER BY created_at_ms ASC, repair_key ASC
         `).all();
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table: projection_repairs')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table: projection_repairs')) {
             return [];
         }
         throw error;

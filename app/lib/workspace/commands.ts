@@ -1,4 +1,4 @@
-type CommandResult = Promise<unknown> | unknown;
+type CommandResult = unknown;
 
 export type WorkspaceShellSlotKey =
     | 'characterLibrary'
@@ -50,14 +50,14 @@ export interface MainChatCommands {
     loadMoreUntilMessage(anchorMessageId: string): CommandResult;
     startMessageEdit(messageUid: string): CommandResult;
     updateMessageEdit(messageUid: string, text: string): CommandResult;
-    commitMessageEdit(messageUid: string): CommandResult;
-    cancelMessageEdit(messageUid: string): CommandResult;
+    commitMessageEdit: (messageUid: string) => CommandResult;
+    cancelMessageEdit: (messageUid: string) => CommandResult;
     setMessageReasoningOpen(messageUid: string, open: boolean): CommandResult;
     copyMessageReasoning(messageUid: string): CommandResult;
     startMessageReasoningEdit(messageUid: string): CommandResult;
     updateMessageReasoningEdit(messageUid: string, text: string): CommandResult;
-    commitMessageReasoningEdit(messageUid: string): CommandResult;
-    cancelMessageReasoningEdit(messageUid: string): CommandResult;
+    commitMessageReasoningEdit: (messageUid: string) => CommandResult;
+    cancelMessageReasoningEdit: (messageUid: string) => CommandResult;
     deleteMessageReasoning(messageUid: string): CommandResult;
     collapseAllMessageReasoning(): CommandResult;
     copyMessage(messageUid: string): CommandResult;

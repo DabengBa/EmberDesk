@@ -18,7 +18,7 @@ const STREAMING_TRANSPORT_PHASES = new Set<string>([
 ]);
 
 export interface MainChatStreamingTransportInput {
-    phase?: StreamingTransportPhase | string | null;
+    phase?: StreamingTransportPhase | (string & {}) | null;
     isGenerating?: boolean;
     hasStreamingProcessor?: boolean;
     isFinalizing?: boolean;

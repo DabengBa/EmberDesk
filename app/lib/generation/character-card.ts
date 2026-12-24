@@ -67,7 +67,7 @@ export function createLazyFields(resolvers: any): Record<string, any> {
  * @param {number} [options.chid] Optional character index
  * @returns {CharacterCardFields} Character card fields with lazy evaluation
  */
-export function getCharacterCardFieldsLazy({ chid = undefined }: Record<string, any> = {}) {
+export function getCharacterCardFieldsLazy({ chid }: Record<string, any> = {}) {
     const currentChid = chid ?? this_chid;
     const character = characters[currentChid];
 
@@ -126,7 +126,7 @@ export function getCharacterCardFieldsLazy({ chid = undefined }: Record<string, 
  * @param {number} [options.chid] Optional character index
  * @returns {CharacterCardFields} Character card fields
  */
-export function getCharacterCardFields({ chid = undefined }: Record<string, any> = {}) {
+export function getCharacterCardFields({ chid }: Record<string, any> = {}) {
     const lazy = getCharacterCardFieldsLazy({ chid });
 
     // Resolve all lazy fields into a plain object

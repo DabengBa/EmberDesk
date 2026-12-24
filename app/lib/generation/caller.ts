@@ -116,24 +116,24 @@ function doRemoveRegenerateTurnTail(
 /** Dynamic transport payloads are supplied by extensions and provider implementations. */
 export interface GenerationCallerPorts {
     events: { GENERATION_STOPPED: string; GENERATE_AFTER_COMBINE_PROMPTS: string; CHAT_COMPLETION_PROMPT_READY: string; MESSAGE_DELETED: string; CHAT_COMPLETION_SETTINGS_READY: string; GENERATE_AFTER_DATA: string };
-    greetingPending(): boolean;
+    greetingPending: () => boolean;
     getComposerSnapshot(): unknown;
     createEnvelope(input: { type: string; options: GenerationOptions; dryRun: boolean; mainApi: string; kind: string }): unknown;
-    enterBootstrap(): { signal: AbortSignal; release(): void } | null;
-    getIdentity(): { chatId: unknown; chatReference: unknown; contextRevision: unknown };
-    ensureRuntime(): Promise<void>;
-    execute(envelope: any): Promise<string>;
-    isUserStopped(error: unknown): boolean;
-    reportRestore(restored: boolean): void;
-    endPipeline(): void;
-    unblock(type: string): void;
+    enterBootstrap: () => { signal: AbortSignal; release(): void } | null;
+    getIdentity: () => { chatId: unknown; chatReference: unknown; contextRevision: unknown };
+    ensureRuntime: () => Promise<void>;
+    execute: (envelope: any) => Promise<string>;
+    isUserStopped: (error: unknown) => boolean;
+    reportRestore: (restored: boolean) => void;
+    endPipeline: () => void;
+    unblock: (type: string) => void;
     getMainApi(): string;
     createCommand(input: Record<string, unknown>): Record<string, unknown>;
     createQuietContract(input: Record<string, unknown>): Record<string, unknown>;
-    rememberQuiet(snapshot: Record<string, unknown>): void;
-    trim(value: string): string;
-    removeReasoning(value: string): string;
-    isQuietStopped(error: unknown): boolean;
+    rememberQuiet: (snapshot: Record<string, unknown>) => void;
+    trim: (value: string) => string;
+    removeReasoning: (value: string) => string;
+    isQuietStopped: (error: unknown) => boolean;
     getResponseLength(api: string): number;
     setResponseLength(api: string | null, length: number): void;
     onceEvent(event: string, hook: () => void): void;
@@ -155,7 +155,7 @@ export interface GenerationCallerPorts {
     clearVisibleStart(chatId: string | null | undefined): void;
     getEditId(): number | undefined;
     clearEditId(): void;
-    markTainted(): void;
+    markTainted: () => void;
     saveDebounced(ownsChat: () => boolean): void;
     saveConditional(ownsRestore: () => boolean): Promise<unknown>;
     redisplay(options: { startIndex: number }): Promise<unknown>;

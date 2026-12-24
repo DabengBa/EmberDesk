@@ -1,3 +1,4 @@
+import { toSafeString } from './utils/string.ts';
 export interface IndexedDbKvStoreOptions {
     name: string;
     storeName?: string;
@@ -140,7 +141,7 @@ export function createIndexedDbKvStore(options: IndexedDbKvStoreOptions): Indexe
             const request = store.getAllKeys();
             let result: string[] = [];
             request.onsuccess = () => {
-                result = request.result.map(entry => String(entry));
+                result = request.result.map(entry => toSafeString(entry));
             };
             transaction.oncomplete = () => resolve(result);
             transaction.onabort = () => reject(transaction.error ?? request.error ?? new Error('IndexedDB keys read aborted'));

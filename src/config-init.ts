@@ -88,7 +88,7 @@ const keyMigrationMap: KeyMigration[] = [
     {
         oldKey: 'cardsCacheCapacity',
         newKey: 'performance.memoryCacheCapacity',
-        migrate: (value) => `${value}mb`,
+        migrate: (value) => `${String(value)}mb`,
     },
     dropKey('cookieSecret', 'cookieSecret'),
     preserveKey('autorun', 'browserLaunch.enabled'),

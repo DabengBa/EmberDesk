@@ -114,7 +114,7 @@ function createPageRenderer(dependencies: AnyRecord, page: ReturnType<typeof cre
     return async function renderCharacterListPageInternal(
         entitySnapshot: AnyRecord,
         {
-            requestedPage = undefined,
+            requestedPage,
             deleteReconcileGeneration = null,
             allowDuringDelete = false,
             resetScroll = false,

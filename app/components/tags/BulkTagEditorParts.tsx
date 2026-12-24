@@ -30,11 +30,11 @@ export interface BulkTagEditorInputProps {
     suggestions: BulkSuggestion[];
     activeIndex: number;
     showSuggestions: boolean;
-    setQuery(value: string): void;
-    setActiveIndex(value: number | ((current: number) => number)): void;
-    setShowSuggestions(value: boolean): void;
-    commitQuery(): void;
-    selectSuggestion(suggestion: BulkSuggestion): void;
+    setQuery: (value: string) => void;
+    setActiveIndex: (value: number | ((current: number) => number)) => void;
+    setShowSuggestions: (value: boolean) => void;
+    commitQuery: () => void;
+    selectSuggestion: (suggestion: BulkSuggestion) => void;
 }
 
 /** Search/create input with its suggestion dropdown and keyboard handling. */
@@ -95,7 +95,7 @@ interface BulkTagEditorSuggestionsProps {
     activeIndex: number;
     query: string;
     inputRef: RefObject<HTMLInputElement | null>;
-    selectSuggestion(suggestion: BulkSuggestion): void;
+    selectSuggestion: (suggestion: BulkSuggestion) => void;
 }
 
 function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, selectSuggestion }: BulkTagEditorSuggestionsProps) {
@@ -129,7 +129,7 @@ function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, s
 
 export interface BulkTagEditorTagListProps {
     tags: TagView[];
-    removeTag(id: string): void;
+    removeTag: (id: string) => void;
 }
 
 export function BulkTagEditorTagList({ tags, removeTag }: BulkTagEditorTagListProps) {

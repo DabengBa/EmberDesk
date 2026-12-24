@@ -86,7 +86,7 @@ function styleDeleteDialogContent(content: HTMLElement) {
     }
 }
 type Services = {
-    translate(text: string): string;
+    translate: (text: string) => string;
     shouldSendOnEnter(): boolean;
     loadCropAssets(): Promise<unknown>;
     afterAnimation(element: HTMLElement, callback: () => void): void;
@@ -94,14 +94,14 @@ type Services = {
     recordResult(): void;
     dispose(): void;
     confirmForceClose(): Promise<boolean>;
-    reportError(error: unknown): void;
+    reportError: (error: unknown) => void;
 };
 type Request = { popup: Popup; content: string | Element; inputValue: string; options: PopupOptions; services: Services };
 export type PopupRuntime = {
     refs: PopupRefs;
     show(): Promise<PopupValue>;
-    complete(result: number | null): Promise<PopupValue>;
-    setAutoFocus(options?: { applyAutoFocus?: boolean }): void;
+    complete: (result: number | null) => Promise<PopupValue>;
+    setAutoFocus: (options?: { applyAutoFocus?: boolean }) => void;
 };
 export type PopupRuntimeFactory = (request: Request) => PopupRuntime;
 type Phase = 'created' | 'open' | 'closing';
@@ -209,11 +209,11 @@ function CustomInput({ input, translate }: { input: CustomPopupInput; translate:
 type DialogProps = {
     request: Request; refs: PopupRefs; phase: Phase;
     attach: { [K in keyof PopupRefs]: (element: PopupRefs[K] | null) => void };
-    rememberFocus(element: HTMLElement): void;
-    complete(result: number | null): Promise<PopupValue>;
-    cancel(): void; opened(): void; close(): void;
-    setAutoFocus(options?: { applyAutoFocus?: boolean }): void;
-    setCropper(cropper: CropControls | undefined): void;
+    rememberFocus: (element: HTMLElement) => void;
+    complete: (result: number | null) => Promise<PopupValue>;
+    cancel: () => void; opened: () => void; close: () => void;
+    setAutoFocus: (options?: { applyAutoFocus?: boolean }) => void;
+    setCropper: (cropper: CropControls | undefined) => void;
 };
 
 function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, cancel, opened, close, setAutoFocus, setCropper }: DialogProps) {
@@ -316,7 +316,7 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
             customActionPending.current = true;
             void (async () => {
                 try {
-                    await button.action?.();
+                    await Promise.resolve(button.action?.());
                     if (button.result !== undefined) await complete(button.result);
                 } finally { customActionPending.current = false; }
             })().catch(services.reportError);

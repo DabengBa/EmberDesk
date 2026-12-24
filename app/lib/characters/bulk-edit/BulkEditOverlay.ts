@@ -354,7 +354,7 @@ class BulkEditOverlay {
             });
             if (deletedCount) toastr.success(t`Deleted ${deletedCount} character(s)`);
         } finally {
-            loaderHandle.hide();
+            void loaderHandle.hide();
             this.browseState();
         }
     };

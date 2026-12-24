@@ -13,6 +13,7 @@ import { resolveCanonicalChatProjectionPath } from './canonical-chat-projection-
 import { recordImportLedgerEntry, removeImportLedgerEntry } from '../canonical-import-ledger.ts';
 
 import type { BackupView, Directories, ChatRecord, ErrorView } from './canonical-chat-backup-restore-validation.ts';
+import { toSafeString } from '../object-utils.ts';
 
 function recordRestoreProjectionFailure(db: DatabaseSync, {
     record,
@@ -32,7 +33,7 @@ function recordRestoreProjectionFailure(db: DatabaseSync, {
         operation,
         reason: 'restore_projection_failed',
         details: {
-            message: String((error as ErrorView)?.message ?? error ?? ''),
+            message: toSafeString((error as ErrorView)?.message ?? error ?? ''),
         },
         nowMs,
     });
@@ -132,7 +133,7 @@ export function restoreProjectionRepairs(db: DatabaseSync, repairs: BackupView['
     for (const repair of repairs ?? []) {
         recordCanonicalChatProjectionRepair(db, {
             repairKey: String(repair.repairKey),
-            sessionId: repair.sessionId == null ? null : String(repair.sessionId),
+            sessionId: repair.sessionId == null ? null : toSafeString(repair.sessionId),
             locator: {
                 ownerType: String(repair.ownerType) as CanonicalChatLocator['ownerType'],
                 ownerId: String(repair.ownerId),

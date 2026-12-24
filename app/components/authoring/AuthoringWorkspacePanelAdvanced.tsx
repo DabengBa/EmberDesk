@@ -27,14 +27,14 @@ export function AuthoringWorkspacePanelAdvanced({
     advancedChips: { label: string; field: string }[];
     externalMediaAllowed: boolean;
     externalMediaSaving: boolean;
-    setExternalMediaAllowed(allowed: boolean): void;
-    setExternalMediaSaving(saving: boolean): void;
+    setExternalMediaAllowed: (allowed: boolean) => void;
+    setExternalMediaSaving: (saving: boolean) => void;
     isCreateMode: boolean;
-    isFieldDirty(key: string): boolean;
-    setAdvancedOpen(open: boolean | ((current: boolean) => boolean)): void;
-    setExpandedField(field: { key: string; label: string } | null): void;
-    updateDraft(patch: Record<string, unknown>): void;
-    jumpToAdvancedField(field: string): void;
+    isFieldDirty: (key: string) => boolean;
+    setAdvancedOpen: (open: boolean | ((current: boolean) => boolean)) => void;
+    setExpandedField: (field: { key: string; label: string } | null) => void;
+    updateDraft: (patch: Record<string, unknown>) => void;
+    jumpToAdvancedField: (field: string) => void;
     commands?: AuthoringCommands;
 }) {
     const stringDraft = (key: string) => (typeof draft[key] === 'string' ? draft[key] as string : '');

@@ -139,7 +139,7 @@ export type CheckOverwriteOptions = {
     deleteAction?: ((existing: string) => unknown) | null;
     contextHtml?: string | null;
     confirmOptions?: Record<string, unknown>;
-    confirm?: ((info: { title: string; typeLabel: string; existing: string }) => Promise<unknown> | unknown) | null;
+    confirm?: ((info: { title: string; typeLabel: string; existing: string }) => unknown) | null;
 };
 
 /**

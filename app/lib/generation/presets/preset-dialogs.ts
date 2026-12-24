@@ -16,7 +16,7 @@ export function createPresetDialogs({ showLocalDialog, t }: any) {
             });
             return result?.action === 'save' ? 'save' : result?.action === 'discard' ? 'discard' : 'cancel';
         },
-        async askName(current: any) {
+        askName: async (current: any) => {
             const result = await show({
                 title: t`Preset name:`, message: t`Hint: Use a character name to bind preset to a specific chat.`,
                 fields: [{ type: 'text', name: 'name', label: t`Preset name:`, value: current }],

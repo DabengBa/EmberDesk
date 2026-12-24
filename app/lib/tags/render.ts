@@ -176,7 +176,7 @@ function createPlaceholderAction(elements: HTMLElement[], key: string | null | u
 }
 
 export function printTagList(element: any, options: PrintTagListOptions = {}): void {
-    const { tags: tagOverride = undefined, addTag = undefined, forEntityOrKey = undefined, empty = true, sort = true, tagActionSelector = undefined, tagOptions = {}, inactiveTags = [] } = options;
+    const { tags: tagOverride, addTag, forEntityOrKey, empty = true, sort = true, tagActionSelector, tagOptions = {}, inactiveTags = [] } = options;
     const prepared = prepareTagPrint(element, { tags: tagOverride, addTag, forEntityOrKey, empty, sort, tagOptions });
     const { elements, key, printableTags } = prepared;
     const customAction = typeof tagActionSelector === 'function' ? tagActionSelector : null;
@@ -227,7 +227,7 @@ export interface AppendTagOptions {
 export function appendTagToList(
     listElement: any,
     tag: Tag,
-    { removable = false, isFilter = false, action = undefined, removeAction = undefined, isGeneralList = false, skipExistsCheck = false, isInactive = false }: AppendTagOptions = {},
+    { removable = false, isFilter = false, action, removeAction, isGeneralList = false, skipExistsCheck = false, isInactive = false }: AppendTagOptions = {},
 ): void {
     if (!listElement) {
         return;

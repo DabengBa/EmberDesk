@@ -26,7 +26,7 @@ export function createSingleFlightTask<T>(task: () => T | Promise<T>): SingleFli
         const queuedReject = rejectPendingRefresh;
         rerunAfterCurrent = false;
         clearPendingRefresh();
-        startRun().then(queuedResolve ?? undefined, queuedReject ?? undefined);
+        void startRun().then(queuedResolve ?? undefined, queuedReject ?? undefined);
     }
 
     function startRun(): Promise<T> {

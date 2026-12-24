@@ -12,8 +12,20 @@ export function canUseNegativeLookbehind(): boolean {
     return negativeLookbehindSupported;
 }
 
+export function toSafeString(value: unknown, fallback = ''): string {
+    if (value == null) return fallback;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' || typeof value === 'symbol') {
+        return String(value);
+    }
+    if (value instanceof Error) return value.message || fallback || value.name;
+    if (value instanceof Date || value instanceof RegExp || value instanceof URL) return value.toString();
+    if (Array.isArray(value)) return value.map(item => toSafeString(item)).join(',');
+    return fallback;
+}
+
 export function escapeHtml(str: unknown): string {
-    return String(str ?? '')
+    return toSafeString(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -33,7 +45,7 @@ export function isValidUrl(value: string): boolean {
 export function stringFormat(format: string, ...args: unknown[]): string {
     return format.replace(/{(\d+)}/g, (match, number) => {
         const index = Number(number);
-        return typeof args[index] !== 'undefined' ? String(args[index]) : match;
+        return typeof args[index] !== 'undefined' ? (args[index] === null ? 'null' : toSafeString(args[index])) : match;
     });
 }
 

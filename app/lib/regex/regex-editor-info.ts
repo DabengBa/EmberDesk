@@ -1,9 +1,9 @@
 // Pure info-block text for the regex editor's find-regex hint.
-import { regexFromString } from '../utils/string.ts';
+import { regexFromString, toSafeString } from '../utils/string.ts';
 import { t } from '../i18n/index.ts';
 
 export function editorInfoFor(draft: { findRegex?: unknown } | null | undefined): string {
-    const findRegex = String(draft?.findRegex ?? '');
+    const findRegex = toSafeString(draft?.findRegex ?? '');
     if (!findRegex) return t`Find Regex is empty`;
     try {
         const regex = regexFromString(findRegex);

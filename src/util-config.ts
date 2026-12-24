@@ -78,7 +78,7 @@ export function getConfig(): AppConfig {
 export function getConfigValue(key: string, defaultValue: number, typeConverter: 'number'): number;
 export function getConfigValue(key: string, defaultValue: null, typeConverter: 'number'): number | null;
 export function getConfigValue(key: string, defaultValue: unknown, typeConverter: 'boolean'): boolean;
-export function getConfigValue<K extends keyof AppConfig & string>(key: K): AppConfig[K] | string | null;
+export function getConfigValue<K extends keyof AppConfig>(key: K): AppConfig[K] | string | null;
 export function getConfigValue(key: string, defaultValue: any, typeConverter?: null): any;
 export function getConfigValue(key: string, defaultValue: any = null, typeConverter: 'number' | 'boolean' | null = null) {
     function _getValue() {

@@ -1,3 +1,4 @@
+import { toSafeString } from './utils/string.ts';
 /**
  * Pure helpers for React-owned character-library compatible rows.
  * Behavior contract is selector/identity shape, not legacy jQuery ownership.
@@ -91,15 +92,15 @@ export function projectCharacterEntityToRowModel(
     }
 
     const item = entity.item;
-    const avatar = String(item.avatar ?? 'none');
-    const name = String(item.name ?? '');
+    const avatar = toSafeString(item.avatar ?? 'none');
+    const name = toSafeString(item.name ?? '');
     const resolveAvatarUrl = options.resolveAvatarUrl
         ?? ((value: string) => (value === 'none' ? (options.defaultAvatarUrl ?? '') : value));
     const data = (item.data && typeof item.data === 'object')
         ? item.data as Record<string, unknown>
         : {};
     const auxFieldName = options.auxFieldName ?? 'character_version';
-    const auxFieldValue = data[auxFieldName] != null ? String(data[auxFieldName]) : '';
+    const auxFieldValue = data[auxFieldName] != null ? toSafeString(data[auxFieldName]) : '';
 
     return {
         type: 'character',
@@ -107,7 +108,7 @@ export function projectCharacterEntityToRowModel(
         name,
         avatar,
         avatarUrl: resolveAvatarUrl(avatar),
-        description: data.creator_notes != null ? String(data.creator_notes) : '',
+        description: data.creator_notes != null ? toSafeString(data.creator_notes) : '',
         auxFieldValue,
         isFav: isCharacterFav(item),
         isActive: options.activeCharacterId != null

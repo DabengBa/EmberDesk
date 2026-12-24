@@ -10,9 +10,9 @@ export type WorkspaceConnectivityState = 'online' | 'offline' | 'reconnecting';
 
 export type WorkspaceConnectivityPorts = {
     ping: (signal?: AbortSignal) => Promise<boolean> | boolean;
-    refreshCsrf?: () => Promise<unknown> | unknown;
-    resyncGeneration?: () => Promise<unknown> | unknown;
-    retryPendingChats?: () => Promise<unknown> | unknown;
+    refreshCsrf?: () => unknown;
+    resyncGeneration?: () => unknown;
+    retryPendingChats?: () => unknown;
     isGenerationReconnecting?: () => boolean;
     onStatusChange?: (state: WorkspaceConnectivityState) => void;
     hiddenThresholdMs?: number;

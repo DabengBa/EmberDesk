@@ -5,9 +5,9 @@ export interface SortSaveToken {
 }
 
 export interface SortSaveGuard {
-    changed(): void;
+    changed: () => void;
     begin(expectedRevision?: number | null): SortSaveToken;
-    finish(save: SortSaveToken, revision?: number | null): void;
+    finish: (save: SortSaveToken, revision?: number | null) => void;
 }
 
 /** Tracks only character-sort changes, without changing the settings save scheduler. */

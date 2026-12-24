@@ -24,6 +24,7 @@ import {
 } from './character-lifecycle-context.ts';
 import { shouldRefreshCharacterAfterEdit } from './list-state.ts';
 import toastr from '../notifications.ts';
+import { toSafeString } from '../utils/string.ts';
 
 type AnyRecord = Record<string, any>;
 type InputElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -128,7 +129,7 @@ function resetCharacterDraft() {
     fields.forEach(field => {
         const fieldValue = field.defaultValue !== undefined ? field.defaultValue : '';
         const element = getInputElement(field.id.slice(1));
-        if (element) element.value = String(fieldValue);
+        if (element) element.value = toSafeString(fieldValue);
         if (field.callback) field.callback(fieldValue);
     });
 }
@@ -268,7 +269,7 @@ async function submitLegacyCharacterEdit(
             throw new Error('Fetch result is not ok');
         }
         const { canonical_card_version } = await fetchResult.json();
-        const editedAvatarValue = String(formData.get('avatar_url') || '');
+        const editedAvatarValue = toSafeString(formData.get('avatar_url') || '');
         acknowledgeLegacyCharacterWrite(editedAvatarValue, formVersion.version, canonical_card_version);
 
         if (!shouldRefreshCharacterAfterEdit(state.characters, editedAvatarValue)) {
@@ -339,7 +340,7 @@ export async function createOrEditCharacter(e?: Event, replacementAvatar?: { fil
         && state.chat === editTarget.chat && state.chat_metadata === editTarget.metadata;
     const creating = form?.getAttribute('actiontype') === 'createcharacter';
     const avatarUpload = creating ? state.create_save.avatar : replacementAvatar;
-    const finishSave = beginCharacterSave(creating ? '' : String(formData.get('avatar_url') || ''));
+    const finishSave = beginCharacterSave(creating ? '' : toSafeString(formData.get('avatar_url') || ''));
     if (!finishSave) return;
     try {
         formData.set('fav', String(state.fav_ch_checked));

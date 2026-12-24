@@ -18,12 +18,12 @@ import { HostedDomSlot } from './HostedDomSlot';
 import { libraryRefinementStyles } from './character-library.styles';
 
 export interface CharacterLibraryToolbarBridge {
-    onCreateCharacter(): void;
-    openCharacterFilePicker(): void;
-    openExternalCharacterImport(): void;
+    onCreateCharacter: () => void;
+    openCharacterFilePicker: () => void;
+    openExternalCharacterImport: () => void;
     applySearchQuery(searchQuery: string): void;
     applySortOption(sortValue: string): void;
-    toggleBulkEdit(): void;
+    toggleBulkEdit: () => void;
     selectAllInBulkMode(): void;
     deleteSelectedInBulkMode(): void;
     editTagsInBulkMode(): void;

@@ -5,7 +5,7 @@ let generationLifecycleService: any = null;
 export function createGenerationBootstrapAdmission() {
     let active: any = null;
     return {
-        enter() {
+        enter: () => {
             if (active) return null;
             const controller = new AbortController();
             active = controller;
@@ -14,7 +14,7 @@ export function createGenerationBootstrapAdmission() {
                 release() { if (active === controller) active = null; },
             };
         },
-        stop() {
+        stop: () => {
             if (!active || active.signal.aborted) return false;
             active.abort();
             return true;

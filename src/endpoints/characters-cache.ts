@@ -254,7 +254,7 @@ export async function readCharacterData(inputFile: string, inputFormat: string =
  * @param {{ shouldRegenerateThumbnail?: boolean }} [options] - Thumbnail regeneration options
  * @returns {Promise<boolean>} - True if the operation was successful
  */
-export async function writeCharacterData(inputFile: string|Buffer, data: string, outputFile: string, request: import('express').Request, crop: CharacterCrop | undefined = undefined, options: { shouldRegenerateThumbnail?: boolean; projection?: string; skipCanonicalAuditInvalidation?: boolean } = {}) {
+export async function writeCharacterData(inputFile: string|Buffer, data: string, outputFile: string, request: import('express').Request, crop?: CharacterCrop, options: { shouldRegenerateThumbnail?: boolean; projection?: string; skipCanonicalAuditInvalidation?: boolean } = {}) {
     try {
         const outputImagePath = path.join(request.user.directories.characters, `${outputFile}.png`);
         const outputAvatarName = path.parse(outputImagePath).base;

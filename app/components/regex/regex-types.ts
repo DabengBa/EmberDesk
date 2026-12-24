@@ -18,5 +18,5 @@ export type RegexToolbar = {
     presetAllowed: boolean;
     presetName?: string;
     characterName?: string;
-    onError(message: string): void;
+    onError: (message: string) => void;
 };

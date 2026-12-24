@@ -161,7 +161,7 @@ async function loadFromFile(app: import('express').Express, pluginFilePath: stri
         notice(`Initializing plugin from ${pluginFilePath}`);
         return await initPlugin(app, plugin, exitHooks);
     } catch (error) {
-        console.error(`Failed to load plugin from ${pluginFilePath}: ${error}`);
+        console.error(`Failed to load plugin from ${pluginFilePath}: ${String(error)}`);
         return false;
     }
 }

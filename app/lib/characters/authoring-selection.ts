@@ -18,6 +18,7 @@ import {
     writeCurrentCharacterListEntitySnapshot,
 } from './library-runtime.ts';
 import { writeFavChChecked, setMenuType, setCharacterId } from './lifecycle-ports.ts';
+import { toSafeString } from '../utils/string.ts';
 
 type EntityRecord = { item?: { avatar?: string } };
 
@@ -62,7 +63,7 @@ export function select_rm_info(type: string | null | undefined, charId: string |
                 writeCurrentCharacterListEntitySnapshot(createCharacterListEntitySnapshot(charData));
                 void requestCharacterListPage(page);
 
-                waitUntilCondition(() => document.querySelector(selector) !== null).then(() => {
+                void waitUntilCondition(() => document.querySelector(selector) !== null).then(() => {
                     const elements = [...new Set(
                         Array.from(document.querySelectorAll(selector), match => match.parentElement)
                             .filter((el): el is HTMLElement => el !== null),
@@ -130,7 +131,7 @@ export function select_rm_create({ switchMenu = true }: { switchMenu?: boolean }
     const setCreateMirrorValues = (values: Record<string, unknown>) => {
         for (const [id, value] of Object.entries(values)) {
             const element = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
-            if (element && 'value' in element) element.value = String(value ?? '');
+            if (element && 'value' in element) element.value = toSafeString(value ?? '');
         }
     };
     setCreateMirrorValues({

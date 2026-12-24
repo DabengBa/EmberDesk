@@ -52,7 +52,7 @@ export function createToolBindingsService(ports: ToolBindingsPorts) {
     }
     return {
         getSnapshot: () => snapshot,
-        subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
         getBindings, refresh, save,
         delete(id: string) { const list = store(); const index = list.findIndex(entry => entry?.id === id); if (index >= 0) list.splice(index, 1); ports.save(); refresh(); },
         setForceTool(value: boolean) { ports.settings.tool_choice_required = value; ports.save(); refresh(); },

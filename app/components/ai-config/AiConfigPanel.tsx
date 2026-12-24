@@ -10,6 +10,7 @@ import * as stylex from '@stylexjs/stylex';
 import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.styles';
 import { aiConfigControlStyles } from './ai-config-controls.styles';
 import { presetActionStyles } from './preset-actions.styles';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 let lastNumericWheel = 0;
 
@@ -85,7 +86,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
         catch (error) { setFieldError(error instanceof Error ? error.message : String(error)); return false; }
     };
     const numeric = (field: string, scale = 1) => ({ current: Number(snapshot.settings[field] ?? 0), scale, commit: (next: number) => set(field, next) });
-    const value = (field: string) => String(snapshot.settings[field] ?? '');
+    const value = (field: string) => toSafeString(snapshot.settings[field] ?? '');
     const text = (field: string) => ({ value: value(field), onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set(field, event.target.value) });
     const checkbox = (field: string) => ({ checked: Boolean(snapshot.settings[field]), onChange: (event: ChangeEvent<HTMLInputElement>) => set(field, event.target.checked) });
     const radio = (field: string, option: string) => ({ value: option, checked: value(field) === option, onChange: () => set(field, option) });

@@ -19,7 +19,7 @@ import type { ToolBinding } from '../tool-bindings-core.ts';
 export interface FeatureSettingsContext {
     characterId?: number | string;
     characters?: Record<string | number, any> & any[];
-    saveMetadata?: () => Promise<unknown> | unknown;
+    saveMetadata?: () => unknown;
 }
 
 export interface FeatureSettings {

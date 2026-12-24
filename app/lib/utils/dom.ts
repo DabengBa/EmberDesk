@@ -35,7 +35,7 @@ export function flashHighlight(element: HTMLElement, timespan = 2000): void {
 
     const intervalId = setInterval(() => {
         element.classList.remove('flash', 'animated');
-        void element.offsetWidth;
+        element.getBoundingClientRect();
         element.classList.add('flash', 'animated');
     }, flashDuration);
 
@@ -66,7 +66,7 @@ function hasAnimation(control: Element): boolean {
 
 export function runAfterAnimation(control: Element, callback: (el: Element) => void, timeout = 500): void {
     if (hasAnimation(control)) {
-        Promise.race([
+        void Promise.race([
             new Promise((r) => setTimeout(r, timeout)),
             new Promise((r) => control.addEventListener('animationend', r, { once: true })),
         ]).finally(() => callback(control));

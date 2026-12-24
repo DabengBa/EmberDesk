@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 interface CharacterLibrarySearchScope {
     __emberDeskCharacterLibrarySearchCommand?: (query: unknown) => void;
     __emberDeskCharacterLibrarySearchState?: { query?: string; force?: boolean };
@@ -24,7 +25,7 @@ export function installCharacterLibrarySearch({ document, debounce, applyFilter,
     }
 
     scope.__emberDeskCharacterLibrarySearchCommand = (query: unknown) => {
-        const normalized = String(query ?? '');
+        const normalized = toSafeString(query ?? '');
         const state = scope.__emberDeskCharacterLibrarySearchState ??= {};
         if (state.query === normalized && !state.force) return;
         state.query = normalized;
@@ -65,7 +66,7 @@ export function createCharacterLibraryOwner({ document, definitions, publishProp
     }
 
     function applySearchQuery(query: unknown) {
-        const normalized = String(query ?? '');
+        const normalized = toSafeString(query ?? '');
         toolbarState.searchQuery = normalized;
         toolbarState.hasSearchQuery = normalized.length > 0;
         const input = document.getElementById('emberdesk-react-character-search') as HTMLInputElement | null;
@@ -75,7 +76,7 @@ export function createCharacterLibraryOwner({ document, definitions, publishProp
     }
 
     function applySortOption(value: unknown) {
-        toolbarState.sortValue = String(value ?? '');
+        toolbarState.sortValue = toSafeString(value ?? '');
         toolbarState.hasSortValue = toolbarState.sortValue.length > 0;
         owner.publishProps();
     }

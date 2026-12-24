@@ -1,3 +1,4 @@
+import { toSafeString } from './utils/string.ts';
 export function mergeAttachmentFiles<T>(existing: Iterable<T>, incoming: Iterable<T>, isSame: (a: T, b: T) => boolean): T[] {
     const files = Array.from(existing);
     for (const file of incoming) if (!files.some(current => isSame(current, file))) files.push(file);
@@ -72,7 +73,7 @@ export function createHistoryRenameCommand(oldName: string, ports: {
 export async function deleteHistoryChat(file: string, slash: boolean, ports: {
     confirm(): Promise<boolean>; close(): void; showLoader(): { hide(): Promise<void> };
     isCurrent?(): boolean;
-    remove(file: string): Promise<unknown>; hideMenu(): void; reopen(): void;
+    remove: (file: string) => Promise<unknown>; hideMenu(): void; reopen(): void;
     schedule(callback: () => Promise<void>): void;
 }) {
     if (!slash && !await ports.confirm()) return;
@@ -142,9 +143,9 @@ export async function runHistoryMenuAction(id: string, slash: boolean, ports: {
 }
 
 export async function exportCharacter<T>(format: string, ports: {
-    close(): void;
+    close: () => void;
     save(): Promise<unknown>;
-    request(format: string): Promise<{ ok: boolean; data: T }>;
+    request: (format: string) => Promise<{ ok: boolean; data: T }>;
     download(data: T): void | Promise<void>;
     failure(error?: unknown): void;
 }) {
@@ -229,7 +230,7 @@ export function createHistoryDisplayCommand<T>(ports: {
         try {
             const items = await ports.load(query);
             if (current !== generation) return;
-            await ports.render({ searchQuery: String(query ?? ''), currentChat, avatarImg, highlightNames, items });
+            await ports.render({ searchQuery: toSafeString(query ?? ''), currentChat, avatarImg, highlightNames, items });
         } catch (error) {
             ports.error(error);
         }
@@ -238,10 +239,10 @@ export function createHistoryDisplayCommand<T>(ports: {
 
 export function projectHistoryChats(records: HistoryChatRecord[], compareDates: (a: unknown, b: unknown) => number, formatDate: (value: unknown) => string) {
     return [...records].sort((a, b) => compareDates(a.last_mes, b.last_mes)).map(chat => ({
-        fileName: String(chat.file_name ?? ''),
-        fileSize: String(chat.file_size ?? ''),
+        fileName: toSafeString(chat.file_name ?? ''),
+        fileSize: toSafeString(chat.file_size ?? ''),
         messageCount: Number(chat.message_count) || 0,
-        preview: String(chat.preview_message ?? ''),
+        preview: toSafeString(chat.preview_message ?? ''),
         dateLabel: formatDate(chat.last_mes),
     }));
 }
@@ -249,7 +250,7 @@ export function projectHistoryChats(records: HistoryChatRecord[], compareDates: 
 /** Data and side effects remain supplied by the chat-operations adapter. */
 export interface HistoryPanelPorts<T> {
     load(query: unknown, highlightNames: string[]): Promise<T[]>;
-    focusSearch(): void;
+    focusSearch: () => void;
     restoreFocus(): void;
     openChat?(fileName: string): Promise<void>;
     saveChat?(): Promise<void>;
@@ -349,7 +350,7 @@ export function createHistoryPanelController<T>(ports: HistoryPanelPorts<T>) {
         getSnapshot: () => state,
         getRenderedSelection: () => renderedSelection,
         commitRenderedSelection(fileName: string | null) { renderedSelection = fileName || null; },
-        subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
         displayChats,
         closeSelectChatPopup,
         endSession,

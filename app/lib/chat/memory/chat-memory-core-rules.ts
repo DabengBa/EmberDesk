@@ -78,7 +78,7 @@ export interface ChatMemorySummaryRecord {
     contentHash?: string;
     lastAttemptHash?: string;
     text?: string;
-    status?: TurnSummaryStatus | string;
+    status?: TurnSummaryStatus | (string & {});
     retries?: number;
     manual?: boolean;
     stale?: boolean;

@@ -4,6 +4,7 @@
 
 
 import { type OpenAIRequestPorts, assembleOpenAIRequest, assembleUserInput, cancelStaleSubmission, createRequestEntry, prepareComposer, prepareGenerationEntry, prepareGenerationPreflight, preparePromptPolicy, prepareRegeneration, selectPromptHistory } from './attempt-executor.ts';
+import { toSafeString } from '../utils/string.ts';
 export interface OwnedSubmission { value: string; contextKey: unknown; contextRevision: number }
 export type OwnedEntry<Submission extends OwnedSubmission> = ReturnType<typeof createRequestEntry<Submission>>;
 export type OwnedPromptContext = ReturnType<typeof createPromptContext>;
@@ -66,11 +67,11 @@ export function createPromptContext(ports: {
 }
 
 export async function prepareGenerationBase<Card, History>(ports: {
-    ownsRun(): boolean;
-    card(): Card;
+    ownsRun: () => boolean;
+    card: () => Card;
     depth(card: Card): void;
     history(): Promise<History | null>;
-    maxTokens(): number;
+    maxTokens: () => number;
 }): Promise<{ card: Card; history: History; maxTokens: number } | null> {
     if (!ports.ownsRun()) return null;
     const card = ports.card();
@@ -83,15 +84,15 @@ export async function prepareGenerationBase<Card, History>(ports: {
 }
 
 export async function prepareGenerationFoundation<Card extends { charDepthPrompt?: string | null }, Message extends PromptHistoryMessage, Summary, Placement, Role>(ports: {
-    ownsRun(): boolean;
-    card(): Card;
+    ownsRun: () => boolean;
+    card: () => Card;
     clearDepth(): void;
     depthSettings(): { depth?: number | null; role?: string | null; defaultDepth: number; defaultRole: string };
     resolveRole(role: string): Role;
     setDepth(text: string, depth: number, role: Role): void;
     historyInput(): Parameters<typeof assemblePromptHistory<Message, Summary, Placement>>[0];
     historyPorts: Omit<Parameters<typeof assemblePromptHistory<Message, Summary, Placement>>[1], 'ownsRun'>;
-    maxTokens(): number;
+    maxTokens: () => number;
 }) {
     return prepareGenerationBase({
         ownsRun: ports.ownsRun,
@@ -116,11 +117,11 @@ export async function prepareOwnedGeneration<Submission extends OwnedSubmission,
     entry: Parameters<typeof createRequestEntry<Submission>>[1];
     promptContext: Omit<Parameters<typeof createPromptContext>[0], 'isolated'>;
     identity(): Identity; chat(): unknown; currentComposer(): Submission; ownsRun(): boolean;
-    unblock(): void; characterName(): unknown; chatId(): unknown; start(): void;
+    unblock: () => void; characterName(): unknown; chatId(): unknown; start(): void;
     preparation(entry: OwnedEntry<Submission>, context: OwnedPromptContext, stale: () => boolean): Parameters<typeof prepareGenerationEntry>[1];
     preflight: Parameters<typeof prepareGenerationPreflight>[1];
     composer: Parameters<typeof prepareComposer<Submission>>[1];
-    deactivate(): void; remove(signal?: AbortSignal): Snapshot | null;
+    deactivate: () => void; remove: (signal?: AbortSignal) => Snapshot | null;
     bias(text: string, type: string): { messageBias: string; promptBias: string };
     userInput(stale: () => boolean, entry: OwnedEntry<Submission>): Parameters<typeof assembleUserInput<Message>>[1];
     isOpenAI(): boolean;
@@ -165,12 +166,12 @@ export async function prepareOwnedGeneration<Submission extends OwnedSubmission,
 }
 
 export async function runOwnedRequest<State, Assembly extends { stages: { kind: 'terminal'; value: unknown } | { kind: 'dispatch' } | null }, Result>(ports: {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     prepare(): Promise<{ kind: 'ready'; state: State } | { kind: 'terminal'; value: unknown } | null>;
     assemble(state: State): Promise<Assembly>;
     dispatch(state: State, assembly: Assembly): Promise<Result>;
     cancelled?(state: State): void;
-}): Promise<Result | unknown> {
+}): Promise<unknown> {
     const prepared = await ports.prepare();
     if (!prepared) return;
     if (prepared.kind === 'terminal') return prepared.value;
@@ -185,14 +186,14 @@ export async function runOwnedRequest<State, Assembly extends { stages: { kind: 
 export async function assembleRequestPrompt<History, Prepared, Messages, Data, Completion>(input: {
     isOpenAI: boolean; dryRun: boolean;
 }, ports: {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     formatHistory(): Promise<History>;
     makeOpenAIMessages(): Messages;
     prepareText(history: History): Promise<Prepared>;
     combine(prepared: Prepared): Promise<string>;
     afterCombine(prompt: string): Promise<string>;
     assembleOpenAI(messages: Messages): Promise<{ generateData: Data; chatCompletion: Completion }>;
-    setOpenAIContext(): void;
+    setOpenAIContext: () => void;
 }): Promise<{ prompt: string; generateData: Data | undefined; chatCompletion: Completion | null } | null> {
     if (!ports.ownsRun()) return null;
     const history = await ports.formatHistory();
@@ -227,15 +228,15 @@ export interface PromptContentRequest<Messages, WorldInfo, PromptMap, Image> {
 export async function assemblePromptContent<Message extends CorePromptMessage, WorldInfo, PromptMap, Image, Messages, Step, Prompt, Completion>(
     input: PromptContentInput<Message, WorldInfo, Image>,
     ports: {
-        ownsRun(): boolean; inject(messages: Message[]): Promise<number[]>; format(message: Message): string;
-        presetModel(): string; assemblyModel(model: string): string; setMessages(messages: Message[], model: string): Messages;
-        separator(text: string): string; countInitial(text: string): Promise<number>; countHistory(text: string): Promise<number>;
-        setContext(count: number): void; setSending(): void;
-        before(data: CombinedPromptEvent<WorldInfo>): Promise<unknown>;
+        ownsRun: () => boolean; inject: (messages: Message[]) => Promise<number[]>; format: (message: Message) => string;
+        presetModel: () => string; assemblyModel: (model: string) => string; setMessages: (messages: Message[], model: string) => Messages;
+        separator: (text: string) => string; countInitial: (text: string) => Promise<number>; countHistory: (text: string) => Promise<number>;
+        setContext: (count: number) => void; setSending: () => void;
+        before: (data: CombinedPromptEvent<WorldInfo>) => Promise<unknown>;
         after(data: { prompt: string; dryRun: boolean }): Promise<unknown>;
         extensionPrompts(): PromptMap;
         openAI: OpenAIRequestPorts<PromptContentRequest<Messages, WorldInfo, PromptMap, Image>, Step, Prompt, Completion>;
-        setOpenAIContext(): void;
+        setOpenAIContext: () => void;
     },
 ) {
     return assembleRequestPrompt({ isOpenAI: input.isOpenAI, dryRun: input.dryRun }, {
@@ -273,7 +274,7 @@ export async function assemblePromptContent<Message extends CorePromptMessage, W
 }
 
 export async function formatPromptHistory<Message extends CorePromptMessage>(messages: Message[], isOpenAI: boolean, ports: {
-    inject(messages: Message[]): Promise<number[]>; format(message: Message): string;
+    inject: (messages: Message[]) => Promise<number[]>; format: (message: Message) => string;
 }): Promise<{ messages: string[]; userIndices: number[]; injectedIndices: number[] }> {
     const injectedIndices = isOpenAI ? [] : await ports.inject(messages);
     const result: string[] = [];
@@ -316,9 +317,9 @@ export async function prepareTextPrompt(input: {
     history: string[]; injectedIndices: number[]; story: string; maxContext: number;
     isOpenAI: boolean; dryRun: boolean; tail: PromptTail;
 }, ports: {
-    separator(text: string): string; countInitial(text: string): Promise<number>;
-    countHistory(text: string): Promise<number>; setContext(count: number): void; setSending(): void;
-    ownsRun?(): boolean;
+    separator: (text: string) => string; countInitial: (text: string) => Promise<number>;
+    countHistory: (text: string) => Promise<number>; setContext: (count: number) => void; setSending: () => void;
+    ownsRun?: () => boolean;
 }): Promise<{ messages: PromptSegment[]; injectedIndices: number[] } | null> {
     if (ports.ownsRun && !ports.ownsRun()) return null;
     const history = input.history.length ? input.history : [''];
@@ -354,7 +355,7 @@ export interface CombinedPromptEvent<WorldInfo> {
 }
 
 export async function combinePrompt<WorldInfo>(input: CombinedPromptInput<WorldInfo>, ports: {
-    before(data: CombinedPromptEvent<WorldInfo>): Promise<unknown>; separator(text: string): string;
+    before: (data: CombinedPromptEvent<WorldInfo>) => Promise<unknown>; separator(text: string): string;
 }): Promise<string> {
     if (input.isOpenAI) return '';
     const finalMesSend = structuredClone(input.messages);
@@ -418,7 +419,7 @@ export async function assemblePromptHistory<Message extends PromptHistoryMessage
     for (let i = items.length - 1; i >= 0; i--) {
         if (ports.ownsRun && !ports.ownsRun()) return null;
         const item = items[i];
-        const reasoning = ports.regex(String(item.extra?.reasoning ?? ''), input.reasoningPlacement, items.length - i - 1);
+        const reasoning = ports.regex(toSafeString(item.extra?.reasoning ?? ''), input.reasoningPlacement, items.length - i - 1);
         items[i] = { ...item, mes: ports.addReasoning(item.mes, reasoning, item.extra?.reasoning_duration) };
         if (ports.ownsRun && !ports.ownsRun()) return null;
         if (ports.reasoningLimitReached()) break;

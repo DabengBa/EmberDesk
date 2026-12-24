@@ -13,17 +13,17 @@ export interface ChatComposerFieldsProps {
     value: string;
     isDisconnected: boolean;
     connectedPlaceholder: string;
-    attachFile(): void;
-    selection(textarea: HTMLTextAreaElement): { selectionStart: number; selectionEnd: number; selectionDirection: 'forward' | 'backward' | 'none' };
+    attachFile: () => void;
+    selection: (textarea: HTMLTextAreaElement) => { selectionStart: number; selectionEnd: number; selectionDirection: 'forward' | 'backward' | 'none' };
     composer: {
         setComposerValue(value: string, selection: { selectionStart: number; selectionEnd: number; selectionDirection: 'forward' | 'backward' | 'none' }): void;
         updateComposerInteraction(interaction: object): void;
         getComposerSnapshot(): { value: string; composing: boolean };
     };
     restoreFocusRef: { current: boolean };
-    stop(): void;
-    restoreInputFocus(): void;
-    send(): void;
+    stop: () => void;
+    restoreInputFocus: () => void;
+    send: () => void;
 }
 
 export function ChatComposerFields({ textareaRef, value, isDisconnected, connectedPlaceholder, attachFile, selection, composer, restoreFocusRef, stop, restoreInputFocus, send }: ChatComposerFieldsProps) {

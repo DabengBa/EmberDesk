@@ -16,6 +16,7 @@ import { buildTextMatcher } from './character-text-replace-service-matcher.ts';
 import { errorResult, getBoundWorldName, getInternalName, getRequestHandle, normalizeFieldSelection } from './character-text-replace-service-chat.ts';
 import { applyBoundWorldBook, applyCurrentChat, transformCardAndEmbeddedBook, writeCharacterCard } from './character-text-replace-service-areas.ts';
 import { CARD_FIELD_IDS, CHAT_FIELD_IDS, WORLD_FIELD_IDS } from './character-text-replace-service-fields.ts';
+import { toSafeString } from '../object-utils.ts';
 import type { CardPayload, ChatSession, EmbeddedBook, JsonObject, PreviewVersions, ReplaceResult } from './character-text-replace-service-types.ts';
 
 export type CharacterTextReplaceDependencies = {
@@ -128,7 +129,7 @@ async function prepareReplaceRequest(options: { request: Request; apply: boolean
     const { request, apply, dependencies } = options;
     const deps = resolveDependencies(dependencies);
     const body = (request.body ?? {}) as Record<string, unknown>;
-    const avatarUrl = String(body.avatar_url ?? '');
+    const avatarUrl = toSafeString(body.avatar_url ?? '');
     if (!avatarUrl) {
         return errorResult(400, 'missing_avatar_url');
     }
@@ -148,7 +149,7 @@ async function prepareReplaceRequest(options: { request: Request; apply: boolean
     const worldFields = normalizeFieldSelection(body.worldFields, WORLD_FIELD_IDS, WORLD_FIELD_IDS);
     const chatFields = normalizeFieldSelection(body.chatFields, CHAT_FIELD_IDS, CHAT_FIELD_IDS);
     const excluded = new Set<string>(Array.isArray(body.excluded) ? body.excluded.map(String) : []);
-    const chatFileName = String(body.chatFileName ?? '');
+    const chatFileName = toSafeString(body.chatFileName ?? '');
     if (areas.chats === 'current' && !chatFileName) {
         return errorResult(400, 'missing_chat_file_name');
     }
@@ -167,7 +168,6 @@ async function prepareReplaceRequest(options: { request: Request; apply: boolean
     const normalizedWorldName = normalizeCanonicalWorldInfoName(boundWorldName);
     const embeddedBook = cardPayload?.data?.character_book as EmbeddedBook;
     const hasEmbeddedBook = Array.isArray(embeddedBook?.entries) && embeddedBook.entries.length > 0;
-    void apply;
     return {
         request,
         apply,
@@ -193,7 +193,7 @@ async function prepareReplaceRequest(options: { request: Request; apply: boolean
 }
 
 async function openReplaceSessions(context: ReplaceRequestContext) {
-    const { request, areas, boundWorldName, normalizedWorldName, internalName, chatFileName, deps } = context;
+    const { request, areas, boundWorldName, internalName, chatFileName, deps } = context;
     let worldInfoState: Awaited<ReturnType<typeof getCanonicalWorldInfoWriteState>> | null = null;
     if (areas.worldBook && boundWorldName) {
         worldInfoState = await deps.getWorldInfoWriteState(request);
@@ -210,7 +210,6 @@ async function openReplaceSessions(context: ReplaceRequestContext) {
             return errorResult(503, 'canonical_chat_unavailable', { detail: chatSession?.reason ?? null });
         }
     }
-    void normalizedWorldName;
     return { worldInfoState, chatSession };
 }
 

@@ -21,7 +21,7 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
     className: string;
     title: string;
     ariaLabel: string;
-    onClick(): void;
+    onClick: () => void;
     onMouseDown?: MouseEventHandler<HTMLButtonElement>;
     tabIndex?: number;
     children?: ReactNode;
@@ -47,7 +47,7 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
 function TagColorPicker({ field, value, onChange }: {
     field: TagColorField;
     value: string;
-    onChange(value: string): void;
+    onChange: (value: string) => void;
 }) {
     const pickerRef = useRef<HTMLElement | null>(null);
     const defaultColor = field === 'color' ? DEFAULT_TAG_BACKGROUND : defaultTagTextColor();
@@ -96,16 +96,16 @@ export interface TagManagementRowProps {
     tag: TagView;
     disabled: boolean;
     dragging: boolean;
-    onRename(id: string, name: string): boolean;
-    onDelete(id: string): void;
-    onCycleFolder(id: string): void;
-    onToggleHidden(id: string): void;
-    onColorChange(id: string, field: TagColorField, value: string): void;
-    onMove(id: string, direction: -1 | 1): void;
-    onDragStart(id: string): void;
-    onDragEnd(): void;
-    onDragOver(id: string): void;
-    onDrop(id: string): void;
+    onRename: (id: string, name: string) => boolean;
+    onDelete: (id: string) => void;
+    onCycleFolder: (id: string) => void;
+    onToggleHidden: (id: string) => void;
+    onColorChange: (id: string, field: TagColorField, value: string) => void;
+    onMove: (id: string, direction: -1 | 1) => void;
+    onDragStart: (id: string) => void;
+    onDragEnd: () => void;
+    onDragOver: (id: string) => void;
+    onDrop: (id: string) => void;
 }
 
 export function TagManagementRow({

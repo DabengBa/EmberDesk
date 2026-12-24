@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 /** Renders message HTML in opaque-origin iframes inside the owning row. */
 
 export const FRONTEND_FRAME_MARKERS = Object.freeze(['html>', '<head>', '<body'] as const);
@@ -73,7 +74,7 @@ export function normalizeFrontendFramesSettings(value: unknown): FrontendFrameSe
  * content contains `html>`, `<head>`, or `<body`.
  */
 export function isFrontendContent(text: unknown): boolean {
-    const value = String(text ?? '');
+    const value = toSafeString(text ?? '');
     return FRONTEND_FRAME_MARKERS.some(marker => value.includes(marker));
 }
 

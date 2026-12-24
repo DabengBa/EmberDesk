@@ -28,6 +28,7 @@ import type {
     Dependencies,
     Directories,
 } from './canonical-managed-media-write-service-state.ts';
+import { toSafeString } from '../object-utils.ts';
 
 // Repair details originate in unchecked JSON; preserve the existing property access.
 export type Repair = ReturnType<typeof listOpenCanonicalManagedMediaRepairs>[number];
@@ -122,7 +123,7 @@ export async function repairCanonicalManagedMediaProjection({
                 repairKey: repair.repairKey,
                 status: 'blocked',
                 operation: repair.operation,
-                blocker: String((error as { message?: unknown } | null)?.message ?? error ?? 'projection_repair_failed'),
+                blocker: toSafeString((error as { message?: unknown } | null)?.message ?? error, 'projection_repair_failed') || 'projection_repair_failed',
             });
         }
     }

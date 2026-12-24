@@ -286,7 +286,7 @@ function animate(
     }
     element.style.transition = 'none';
     // Commit the initial style before starting the transition.
-    void element.offsetWidth;
+    element.getBoundingClientRect();
     const timing = easing === 'linear' ? 'linear' : 'cubic-bezier(0.445, 0.05, 0.55, 0.95)';
     element.style.transition = `opacity ${milliseconds}ms ${timing}`;
     element.style.opacity = fadeIn ? '' : '0';

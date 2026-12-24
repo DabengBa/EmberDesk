@@ -104,9 +104,9 @@ export function expandMessageMedia(messageId: number, mediaIndex: number): HTMLV
     popup.dlg.style.height = 'unset';
     popup.dlg.addEventListener('click', (event: Event) => {
         const dismissTargets: Array<EventTarget | null> = [popup.dlg, popup.content, mediaContainer, mediaHolder];
-        if (dismissTargets.includes(event.target)) popup.completeCancelled();
+        if (dismissTargets.includes(event.target)) void popup.completeCancelled();
     });
-    popup.show();
+    void popup.show();
     return mediaElement;
 }
 

@@ -225,7 +225,7 @@ export const settingsCoverage: { reactOwned: Record<string, string[]>; legacyOwn
     legacyOwned: LEGACY_OWNED_SETTINGS_PATHS,
 };
 
-export function getValueAtPath(source: unknown, path: string, fallbackValue: any = undefined): any {
+export function getValueAtPath(source: unknown, path: string, fallbackValue?: any): any {
     if (!source || typeof source !== 'object') {
         return fallbackValue;
     }

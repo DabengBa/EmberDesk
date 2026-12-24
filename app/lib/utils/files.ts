@@ -26,7 +26,7 @@ export async function parseJsonFile<T = any>(file: Blob): Promise<T> {
         fileReader.readAsText(file);
         fileReader.onload = (event) => {
             try {
-                resolve(JSON.parse(String(event.target?.result)));
+                resolve(JSON.parse(typeof event.target?.result === 'string' ? event.target.result : ''));
             } catch (error) {
                 reject(error);
             }
@@ -52,7 +52,7 @@ export function getFileText(file: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.readAsText(file);
-        reader.onload = () => resolve(String(reader.result));
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
         reader.onerror = (error) => reject(error);
     });
 }
@@ -70,7 +70,7 @@ export function getBase64Async(file: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.readAsDataURL(file);
-        reader.onload = () => resolve(String(reader.result));
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
         reader.onerror = (error) => reject(error);
     });
 }

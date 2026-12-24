@@ -39,6 +39,7 @@ import { getCharaCardV2 } from './endpoints/character-card-v2.ts';
 import { backfillCharacterAvatarBlobs } from './canonical-avatar-blob-service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { UserDirectoryList } from './user-types.ts';
+import { toSafeString } from './object-utils.ts';
 
 type Directories = UserDirectoryList & { handle?: string };
 type Slice = ReturnType<typeof getCanonicalStorageSlice>;
@@ -191,7 +192,7 @@ async function initializeSlice(slice: Slice, handle: string, directories: Direct
             return await runners.postInit(context);
         } catch (error) {
             console.warn(`Canonical ${slice.key} postInit skipped:`, error);
-            return { error: String((error as { message?: unknown } | null)?.message ?? error ?? '') };
+            return { error: toSafeString((error as { message?: unknown } | null)?.message ?? error ?? '') };
         }
     };
 

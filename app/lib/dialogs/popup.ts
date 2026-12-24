@@ -27,7 +27,7 @@ export const POPUP_TYPE = {
     CROP: 5,
 } as const;
 
-export type PopupType = (typeof POPUP_TYPE)[keyof typeof POPUP_TYPE] | number;
+export type PopupType = (typeof POPUP_TYPE)[keyof typeof POPUP_TYPE] | (number & {});
 
 export const POPUP_RESULT = {
     AFFIRMATIVE: 1,
@@ -44,7 +44,7 @@ export const POPUP_RESULT = {
     CUSTOM9: 1009,
 } as const;
 
-export type PopupResult = (typeof POPUP_RESULT)[keyof typeof POPUP_RESULT] | number | null;
+export type PopupResult = (typeof POPUP_RESULT)[keyof typeof POPUP_RESULT] | (number & {}) | null;
 export type PopupValue = string | number | boolean | null | undefined;
 export type PopupContent = string | Element | null | undefined;
 

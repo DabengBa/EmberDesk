@@ -78,6 +78,7 @@ import { createCharacterLibraryPublicationState } from './library-publication-st
 import { createCharacterListShell } from './library-list-shell.ts';
 import { getCurrentUserHandle } from '../user.ts';
 import { createCharacterLibrarySearchPerf } from './library-search-perf.ts';
+import { toSafeString } from '../utils/string.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -310,7 +311,7 @@ function verifyCharactersSearchSortRule() {
 
 const characterQueries = createCharacterQueries({
     getHeaders: getRequestHeaders,
-    sanitizeName: (name: unknown) => DOMPurify.sanitize(String(name ?? '')),
+    sanitizeName: (name: unknown) => DOMPurify.sanitize(toSafeString(name ?? '')),
     fallbackChat: (name: string) => `${name} - ${humanizedDateTime()}`,
     parseList: parseCharacterLibraryFetchResponse,
 });

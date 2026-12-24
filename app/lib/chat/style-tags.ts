@@ -4,6 +4,7 @@ import { requireMessageShellContext } from './message-shell-context.ts';
 import { substituteParams as substituteWorkspaceParams } from '../macros/substitute.ts';
 import { getCharactersOwner } from '../../stores/characters-store.ts';
 import { accountStorage } from '../account-storage.ts';
+import { toSafeString } from '../utils/string.ts';
 
 const substituteParams = (...args: Parameters<typeof substituteWorkspaceParams>) => substituteWorkspaceParams(...args);
 const converter = { makeHtml: (...args: any[]) => requireMessageShellContext().state.converter.makeHtml(...args) };
@@ -24,7 +25,7 @@ export function getStyleContentsFromMarkdown(text: string): string {
 function parseStyleTagAttributes(raw: unknown): Map<string, string> {
     const attributes = new Map<string, string>();
     const attributeRegex = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-    for (const match of String(raw ?? '').matchAll(attributeRegex)) {
+    for (const match of toSafeString(raw ?? '').matchAll(attributeRegex)) {
         attributes.set(match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '');
     }
     return attributes;
@@ -78,7 +79,7 @@ export function encodeStyleTags(text: string): string {
 }
 
 export function normalizeStyleTagsForMarkdown(text: unknown): string {
-    const { source, fences } = protectFencedCode(String(text ?? ''));
+    const { source, fences } = protectFencedCode(toSafeString(text ?? ''));
     const spans: string[] = [];
     const withoutSpans = source.replace(/(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g, span => {
         spans.push(span);

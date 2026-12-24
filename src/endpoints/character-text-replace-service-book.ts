@@ -3,6 +3,7 @@ import { replaceInString } from './character-text-replace-service-matcher.ts';
 import { EMBEDDED_BOOK_FIELD_MAP, WORLD_BOOK_FIELD_MAP } from './character-text-replace-service-fields.ts';
 import type { convertWorldInfoToCharacterBook } from './character-card-v2.ts';
 import type { BookFieldDefinition, EmbeddedBook, JsonObject, Match, Matcher, WorldBook } from './character-text-replace-service-types.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type BookEntryContext = {
     entry: JsonObject;
@@ -15,7 +16,7 @@ type BookEntryContext = {
 };
 
 function getEntryTitle(entry: JsonObject) {
-    return String(entry?.comment ?? '')
+    return toSafeString(entry?.comment ?? '')
         || (Array.isArray(entry?.key) ? entry.key.join(', ') : '')
         || (Array.isArray(entry?.keys) ? entry.keys.join(', ') : '')
         || '(unnamed)';

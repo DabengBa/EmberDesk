@@ -1,6 +1,7 @@
 import type { WorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
 import { setSettingsValue } from './document-changes';
 import { changeMainApi } from './connection';
+import { toSafeString } from '../utils/string.ts';
 
 const TAB_ACTIVE_CHARACTER_STORAGE_KEY = 'emberdesk:tab-active-character';
 
@@ -15,14 +16,14 @@ function readTabActiveCharacter(): unknown {
 
 function writeTabActiveCharacter(value: unknown): void {
     try {
-        globalThis.sessionStorage?.setItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY, value ? String(value) : '');
+        globalThis.sessionStorage?.setItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY, value ? toSafeString(value) : '');
     } catch {
         // Ignore restricted sessionStorage access.
     }
 }
 
 interface SettingsWriteOwnerPort {
-    observeRevision(value: unknown): boolean;
+    observeRevision: (value: unknown) => boolean;
     getRevision(): number | null | undefined;
     hasConflict(): boolean;
     runWrite<T>(write: () => Promise<T>): Promise<T>;
@@ -51,7 +52,7 @@ interface SettingsResolutionPorts {
     setWorldInfoSettings(settings: unknown, data: unknown): unknown;
     applyPowerUserSettings(): unknown;
     refreshOpenAIPresetService(): unknown;
-    forceCharacterEditorTokenize(): unknown;
+    forceCharacterEditorTokenize: () => unknown;
     emit(event: string, value?: unknown): unknown;
     setGenerationParamsFromPreset(preset: { genamt?: unknown; max_length?: unknown }): void;
     chatCompletionModelChangedEvent: string;
@@ -103,16 +104,16 @@ export interface SettingsLifecyclePorts {
     document: Document;
     debounce<TArgs extends unknown[]>(fn: (...args: TArgs) => void, timeout: number): (...args: TArgs) => void;
     cancelDebounce?(fn: (...args: any[]) => void): void;
-    measureStartupStage?<T>(name: string, action: () => Promise<T>): Promise<T>;
+    measureStartupStage?: <T>(name: string, action: () => Promise<T>) => Promise<T>;
     saveEditTimeout: number;
     startup: SettingsStartupPorts;
     afterStartupSettings(): Promise<void>;
-    emitSettingsLoaded(settings: unknown): Promise<unknown> | unknown;
+    emitSettingsLoaded(settings: unknown): unknown;
 
-    setOnlineStatus(value: string): void;
-    validateDisabledSamplers(): void;
-    setupChatCompletionPromptManager(settings: unknown): void;
-    forceCharacterEditorTokenize(): void;
+    setOnlineStatus: (value: string) => void;
+    validateDisabledSamplers: () => void;
+    setupChatCompletionPromptManager: (settings: unknown) => void;
+    forceCharacterEditorTokenize: () => void;
     oaiSettings: unknown;
 
 }

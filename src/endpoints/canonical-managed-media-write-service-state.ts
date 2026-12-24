@@ -11,6 +11,7 @@ import {
     getCanonicalManagedMediaReference,
     recordCanonicalManagedMediaRepair,
 } from './canonical-managed-media-store.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export type Directories = import('../user-types.ts').UserDirectoryList;
 type Flags = ReturnType<ReturnType<typeof getCanonicalStorageSlice>['getFeatureFlags']>;
@@ -31,7 +32,7 @@ export type RenameProjection = { managedPath: string; oldPath: string; newPath: 
 
 
 export function normalizePath(value: unknown) {
-    return String(value ?? '').split(path.sep).join(path.posix.sep).replace(/^\/+/, '');
+    return toSafeString(value ?? '').split(path.sep).join(path.posix.sep).replace(/^\/+/, '');
 }
 
 export function getDefaultDependencies() {

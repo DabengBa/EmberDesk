@@ -54,7 +54,7 @@ type WorkspacePopupPanelSnapshots = { [K in WorkspacePopupPanelKind]: WorkspaceP
 type AnyWorkspacePopupPanelProps = WorkspacePopupPanelProps[WorkspacePopupPanelKind];
 
 export interface WorkspacePopupPanelPorts {
-    onError(kind: WorkspacePopupPanelKind, error: unknown): void;
+    onError: (kind: WorkspacePopupPanelKind, error: unknown) => void;
 }
 
 export const WORKSPACE_POPUP_PANELS_EVENT = 'emberdesk:workspace-popup-panels';

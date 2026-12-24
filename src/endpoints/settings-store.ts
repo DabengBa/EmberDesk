@@ -28,6 +28,7 @@ import {
 } from './settings-store-payload.ts';
 import { getSettingsSnapshot } from './settings-store-snapshots.ts';
 import type { DomainUpsertOptions, SettingsPayloadView, UpsertOptions, UserOptions } from './settings-store-payload.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export {
     classifySettingsDomains,
@@ -82,7 +83,7 @@ export function upsertCanonicalSettingsDocument(db: DatabaseSync, {
         ? structuredClone(payload) as SettingsPayloadView
         : parseRequiredJson(payloadJson, 'payloadJson');
     let resolvedPayloadJson = payloadJson != null
-        ? String(payloadJson)
+        ? toSafeString(payloadJson)
         : stableSettingsPayloadJson(resolvedPayload);
     let contentHash = hashSettingsPayload(resolvedPayloadJson);
     const expected = Number(expectedRevision);

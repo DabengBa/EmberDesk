@@ -17,6 +17,7 @@ type SnapshotOptions = {
 };
 
 import { calculateDataSize, toShallow } from './character-card-helpers.ts';
+import { toSafeString } from '../object-utils.ts';
 
 /**
  * @param {import('../user-types.ts').UserDirectoryList} directories
@@ -218,14 +219,14 @@ export async function buildCharacterFileSnapshotRow({
     // normalizer. Derive it from the file-backed create_date instead so two
     // snapshots of an unchanged file stay byte-identical.
     if (rawCard?.chat === undefined && rawCard?.data?.chat === undefined) {
-        fullPayload.chat = `${fullPayload.name} - ${fullPayload.create_date}`;
+        fullPayload.chat = `${String(fullPayload.name)} - ${String(fullPayload.create_date)}`;
     }
 
     // `data.character_book` filled from the linked World Info file is a
     // derived, volatile copy — storing it would freeze stale lorebook content
     // in card_json. Persist only the card-native embedded book; canonical
     // reads re-resolve the linked book at serve time.
-    const linkedWorld = String(fullPayload.data?.extensions?.world ?? fullPayload.world ?? '').trim();
+    const linkedWorld = toSafeString(fullPayload.data?.extensions?.world ?? fullPayload.world ?? '').trim();
     if (linkedWorld && fullPayload.data && typeof fullPayload.data === 'object') {
         const cardNativeBook = rawCard?.data?.character_book;
         if (cardNativeBook === undefined) {

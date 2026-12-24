@@ -12,7 +12,7 @@ const actions = [
     { key: 'delete', label: 'Delete current preset', icon: 'trash' },
 ] as const;
 
-export function RegexPresetControls({ controller, onError }: { controller?: RegexPresetController; onError(message: string): void }) {
+export function RegexPresetControls({ controller, onError }: { controller?: RegexPresetController; onError: (message: string) => void }) {
     const [, update] = useState(0);
     const [pending, setPending] = useState(false);
     useEffect(() => controller?.subscribe?.(() => update(value => value + 1)), [controller]);

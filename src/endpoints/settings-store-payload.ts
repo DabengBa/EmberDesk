@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { toSafeString } from '../object-utils.ts';
 
 // Views describe existing unchecked JSON access, not runtime validation.
 export type PowerUserView = {
@@ -21,7 +22,7 @@ export function parseRequiredJson(value: unknown, fieldName: string): SettingsPa
     try {
         return JSON.parse(value);
     } catch (error) {
-        throw new Error(`${fieldName} is not valid JSON: ${(error as { message?: unknown } | null | undefined)?.message ?? error}`);
+        throw new Error(`${fieldName} is not valid JSON: ${String((error as { message?: unknown } | null | undefined)?.message ?? error)}`);
     }
 }
 
@@ -49,7 +50,7 @@ export function getSettingsDocumentRow(db: DatabaseSync, userId: unknown) {
             WHERE user_id = ?
         `).get(String(userId));
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_documents')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_documents')) {
             return null;
         }
         throw error;

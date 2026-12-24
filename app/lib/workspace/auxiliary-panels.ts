@@ -28,7 +28,7 @@ export interface AuxiliaryPanelPorts {
     canOpen(kind: AuxiliaryPanelKind): boolean;
     captureFocus(): HTMLElement | null;
     restoreFocus(focus: HTMLElement | null | undefined): void;
-    onError(kind: AuxiliaryPanelKind, error: unknown): void;
+    onError: (kind: AuxiliaryPanelKind, error: unknown) => void;
 }
 
 type AuxiliaryPanelController = ReturnType<typeof createAuxiliaryPanelController<undefined, null, HTMLElement | null>>;

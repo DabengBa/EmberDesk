@@ -22,6 +22,7 @@ import type { CharacterLibraryPaginationState } from '@/lib/character-library-he
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 interface CharacterLibraryPanelEntity {
     type: string;
@@ -229,9 +230,9 @@ function EntityRow({
             resolveTags: () => entity.tags ?? [],
             resolveAvatarUrl: (avatar) => {
                 if (avatar === 'none') {
-                    return String(entity.item?.avatarUrl ?? '');
+                    return toSafeString(entity.item?.avatarUrl ?? '');
                 }
-                return String(entity.item?.avatarUrl ?? entity.item?.avatar ?? avatar);
+                return toSafeString(entity.item?.avatarUrl ?? entity.item?.avatar ?? avatar);
             },
         });
         if (model) {
@@ -253,7 +254,7 @@ function EntityRow({
         return (
             <CharacterLibraryFolderRow
                 id={entity.id}
-                name={String(item.name ?? '')}
+                name={toSafeString(item.name ?? '')}
                 count={Array.isArray(entity.entities) ? entity.entities.length : 0}
                 hiddenCount={entity.hidden ?? 0}
                 iconClass={entity.folderIconClass}

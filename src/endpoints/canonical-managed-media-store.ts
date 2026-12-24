@@ -6,6 +6,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { uuidv4 } from '../util.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type Row = Record<string, SQLOutputValue>;
 type MediaRecord = { compatibilityPath: string; contentHash: unknown; sizeBytes: unknown; mediaType?: unknown; managedRelativePath?: unknown; ownerType: unknown; ownerId?: unknown; role?: unknown; displayName?: unknown; metadata?: unknown; nowMs?: unknown };
@@ -15,14 +16,14 @@ type PersistResult = { status: string; reference: Reference | null };
 
 function parseJson(value: unknown): unknown {
     try {
-        return JSON.parse(String(value ?? '{}'));
+        return JSON.parse(toSafeString(value ?? '{}'));
     } catch {
         return {};
     }
 }
 
 function normalizePath(value: unknown) {
-    return String(value ?? '').split(path.sep).join(path.posix.sep);
+    return toSafeString(value ?? '').split(path.sep).join(path.posix.sep);
 }
 
 function normalizeReference(row: Row) {
@@ -177,12 +178,12 @@ export function upsertCanonicalManagedMediaReference(db: DatabaseSync, record: M
         compatibilityPath: normalizePath(record.compatibilityPath),
         contentHash: String(record.contentHash),
         sizeBytes: Number(record.sizeBytes),
-        mediaType: String(record.mediaType || 'application/octet-stream'),
+        mediaType: toSafeString(record.mediaType || 'application/octet-stream'),
         managedRelativePath: normalizePath(record.managedRelativePath ?? record.compatibilityPath),
         ownerType: String(record.ownerType),
-        ownerId: String(record.ownerId ?? record.compatibilityPath),
+        ownerId: toSafeString(record.ownerId ?? record.compatibilityPath),
         role: String(record.role ?? record.ownerType),
-        displayName: String(record.displayName ?? path.posix.basename(record.compatibilityPath)),
+        displayName: toSafeString(record.displayName ?? path.posix.basename(record.compatibilityPath)),
         metadata: record.metadata && typeof record.metadata === 'object' ? record.metadata : {},
         nowMs: Number(record.nowMs ?? Date.now()),
     };
@@ -272,7 +273,7 @@ export function listOpenCanonicalManagedMediaRepairs(db: DatabaseSync) {
             resolvedAtMs: row.resolved_at_ms == null ? null : Number(row.resolved_at_ms),
         }));
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table: managed_media_repairs')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table: managed_media_repairs')) {
             return [];
         }
         throw error;
@@ -303,8 +304,8 @@ export function recordCanonicalManagedMediaRepair(db: DatabaseSync, {
             resolved_at_ms = NULL
     `).run(
         String(repairKey),
-        blobId == null ? null : String(blobId),
-        mediaReferenceId == null ? null : String(mediaReferenceId),
+        blobId == null ? null : toSafeString(blobId),
+        mediaReferenceId == null ? null : toSafeString(mediaReferenceId),
         String(operation),
         String(reason),
         JSON.stringify(details ?? {}),

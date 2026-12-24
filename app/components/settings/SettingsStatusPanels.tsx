@@ -50,7 +50,7 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
                     <button
                         type="button"
                         {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
-                        onClick={() => void onRetrySettings()}
+                        onClick={() => { onRetrySettings(); }}
                         disabled={settingsFetching}
                     >
                         {t('Reload settings')}
@@ -65,7 +65,7 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
                     <button
                         type="button"
                         {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
-                        onClick={() => void onRetrySecrets()}
+                        onClick={() => { onRetrySecrets(); }}
                         disabled={secretsFetching}
                     >
                         {t('Retry secret status')}

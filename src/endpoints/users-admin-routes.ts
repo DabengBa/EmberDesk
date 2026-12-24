@@ -3,7 +3,7 @@ import { promises as fsPromises } from 'node:fs';
 
 import storage from 'node-persist';
 import express from 'express';
-import { deburr } from '../object-utils.ts';
+import { deburr, toSafeString } from '../object-utils.ts';
 import { ensureCanonicalSettingsForUser } from './settings-routes.ts';
 import { KEY_PREFIX, toKey, getAllUserHandles } from '../user-storage.ts';
 import { requireAdminMiddleware } from '../user-session.ts';
@@ -25,7 +25,7 @@ export const router = express.Router();
  * @returns {string} Slugified text
  */
 function slugify(text: unknown): string {
-    return deburr(String(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return deburr(toSafeString(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 router.post('/get', requireAdminMiddleware, async (_request, response) => {
@@ -36,7 +36,7 @@ router.post('/get', requireAdminMiddleware, async (_request, response) => {
         /** @type {Promise<import('../user-types.ts').UserViewModel>[]} */
         const viewModelPromises = users
             .map(user => new Promise<UserViewModel>(resolve => {
-                getUserAvatar(user.handle).then(avatar =>
+                void getUserAvatar(user.handle).then(avatar =>
                     resolve({
                         handle: user.handle,
                         name: user.name,

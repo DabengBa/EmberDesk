@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import { replaceInString } from './character-text-replace-service-matcher.ts';
 import { CHAT_FIELD_DEFS } from './character-text-replace-service-fields.ts';
 import type { CardPayload, ChatMessage, JsonObject, Match, Matcher } from './character-text-replace-service-types.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type ChatFieldContext = {
     message: ChatMessage;
@@ -43,7 +44,7 @@ function replaceChatField(context: ChatFieldContext) {
         path: fieldPath,
         index: index - 1,
         role,
-        name: String(message.name ?? ''),
+        name: toSafeString(message.name ?? ''),
         occurrences: result.occurrences,
         samples: result.samples,
     });
@@ -89,7 +90,7 @@ export function clonePayload<T>(value: T): T {
 }
 
 export function getBoundWorldName(cardPayload: CardPayload) {
-    return String(cardPayload?.data?.extensions?.world ?? cardPayload?.world ?? '').trim();
+    return toSafeString(cardPayload?.data?.extensions?.world ?? cardPayload?.world ?? '').trim();
 }
 
 export function getInternalName(avatarFilename: string) {

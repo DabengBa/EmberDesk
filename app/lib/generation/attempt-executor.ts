@@ -123,14 +123,14 @@ export async function assembleOpenAIRequest<Request, Step, Prompt, Completion>(i
     return { generateData: { prompt }, chatCompletion: chatCompletion ?? null };
 }
 export async function preparePipelineContinuation<Prompt>(ports: {
-    ownsRun(): boolean; prepare(): Promise<readonly [Prompt, ...unknown[]]>;
+    ownsRun: () => boolean; prepare(): Promise<readonly [Prompt, ...unknown[]]>;
 }): Promise<{ prompt: Prompt } | null> {
     if (!ports.ownsRun()) return null;
     const [prompt] = await ports.prepare();
     return ports.ownsRun() ? { prompt } : null;
 }
 export async function publishGenerationData<Data>(data: Data, dryRun: boolean, ports: {
-    ownsRun(): boolean; emit(data: Data, dryRun: boolean): Promise<unknown>;
+    ownsRun: () => boolean; emit(data: Data, dryRun: boolean): Promise<unknown>;
 }): Promise<boolean> {
     if (!ports.ownsRun()) return false;
     await ports.emit(data, dryRun);
@@ -202,7 +202,7 @@ export function prepareGenerationPreflight(input: { quietPrompt: string | null |
     return { quietPrompt };
 }
 export function prepareRegeneration<Snapshot>(input: { isRegenerate: boolean; dryRun: boolean; signal?: AbortSignal }, ports: {
-    remove(signal?: AbortSignal): Snapshot | null;
+    remove: (signal?: AbortSignal) => Snapshot | null;
 }): Snapshot | null {
     if (!input.isRegenerate || input.dryRun) return null;
     return ports.remove(input.signal);
@@ -212,7 +212,7 @@ export function removeRegenerateTail<Snapshot extends { insertIndex: number; own
     clearView(index: number): void;
     clearEditing(index: number): void;
     chat: unknown[];
-    markTainted(): void;
+    markTainted: () => void;
     save(): void;
     deleted(length: number): void;
     render(index: number): void;
@@ -277,10 +277,10 @@ function makeRunGenerationDispatch(runRequestScope: ReturnType<typeof createRequ
         type: string; depth: number; canPerformTools: boolean; pipeline: Pipeline; isOpenAI: boolean;
         command: Command; trace: Trace; jsonSchema: Schema; quietToLoud?: boolean; signal?: AbortSignal; cancelSignal?: AbortSignal;
     }, ports: {
-        ownsRun(): boolean; currentProcessor(): Processor | null | undefined; isOpenAI?(): boolean;
-        isRecoveryMessage(id: number | null): boolean; createRecoveryMessage(): Promise<number | { messageId: number; identity: object }>;
-        recoveryIdentityAt?(id: number): object | undefined; recoveryIndexOf?(identity: object): number;
-        getModel(): string | null; setModel(model: string | null): void;
+        ownsRun: () => boolean; currentProcessor(): Processor | null | undefined; isOpenAI?(): boolean;
+        isRecoveryMessage: (id: number | null) => boolean; createRecoveryMessage: () => Promise<number | { messageId: number; identity: object }>;
+        recoveryIdentityAt?: (id: number) => object | undefined; recoveryIndexOf?: (identity: object) => number;
+        getModel: () => string | null; setModel: (model: string | null) => void;
         continueGeneration(type: string, depth: number): Promise<unknown>;
         round(state: ReturnType<typeof createDispatchState<Processor, Pipeline>>, recovery: ReturnType<typeof createRecoveryState>): Omit<Parameters<typeof executeGenerationRound<Command, Attempt, unknown>>[1], 'recovery' | 'ownsRun' | 'isCancelled' | 'run'>;
         transport(state: ReturnType<typeof createDispatchState<Processor, Pipeline>>, recovery: ReturnType<typeof createRecoveryState>): Omit<GenerationTransportPorts<Trace, Schema, Fallback, unknown, unknown, Generator, string, Processor>, 'ownsRun' | 'setCanPerformTools' | 'ownsStream' | 'finishStream' | 'emptyFailure'>;

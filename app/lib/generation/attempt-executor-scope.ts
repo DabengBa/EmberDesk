@@ -4,8 +4,8 @@ export function createRequestScopeRunner() {
     type Scope = { previous: unknown; parent: Scope | null; ownsRun: () => boolean };
     let top: Scope | null = null;
     return async function runRequestScope<Model, Response, Result>(ports: {
-        getModel(): Model; setModel(model: Model): void; ownsRun?(): boolean;
-        execute(): Promise<Response>; success(response: Response): Promise<Result>; failure(error: unknown): Result | Promise<Result>;
+        getModel: () => Model; setModel: (model: Model) => void; ownsRun?: () => boolean;
+        execute: () => Promise<Response>; success: (response: Response) => Promise<Result>; failure: (error: unknown) => Result | Promise<Result>;
     }): Promise<Result> {
         const scope: Scope = { previous: ports.getModel(), parent: top, ownsRun: ports.ownsRun ?? (() => true) };
         top = scope;

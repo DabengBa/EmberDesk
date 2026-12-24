@@ -9,6 +9,7 @@ import { chatVersions, pendingDeleteSaves, clearChat, currentChatSaveKey, getCha
 import { saveChat } from './chat-ops-writes.ts';
 import { renameCharacterChat } from './chat-ops-rename.ts';
 import { updateRemoteChatName } from './chat-ops-lifecycle.ts';
+import { toSafeString } from '../utils/string.ts';
 
 /**
  * Deletes a character chat by its name.
@@ -163,7 +164,7 @@ export async function displayChats(
     avatarImg: HTMLImageElement | string | null | undefined,
     highlightNames?: string[],
 ): Promise<unknown> {
-    return shell().displayHistoryCompat(searchQuery, String(currentChat ?? ''), String(avatarImg ?? ''), Array.isArray(highlightNames) ? highlightNames : []);
+    return shell().displayHistoryCompat(searchQuery, String(currentChat ?? ''), toSafeString(avatarImg ?? ''), Array.isArray(highlightNames) ? highlightNames : []);
 }
 
 export async function saveMetadata(): Promise<boolean> {

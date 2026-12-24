@@ -1,4 +1,5 @@
 import { translate } from '../../lib/i18n/index.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 const TEXT_REPLACE_CARD_FIELDS = [
     { id: 'description', labelKey: 'Description' },
@@ -82,7 +83,7 @@ export interface TextReplaceResult {
 
 function textReplaceFieldLabel(label: unknown, field: string | undefined): string {
     const key = typeof label === 'string' && label in TEXT_REPLACE_FIELD_LABEL_KEYS ? label : field;
-    return key && key in TEXT_REPLACE_FIELD_LABEL_KEYS ? translate(TEXT_REPLACE_FIELD_LABEL_KEYS[key]) : String(label ?? field ?? '');
+    return key && key in TEXT_REPLACE_FIELD_LABEL_KEYS ? translate(TEXT_REPLACE_FIELD_LABEL_KEYS[key]) : toSafeString(label ?? field ?? '');
 }
 
 export function recoveredAreaStatus(status: string | undefined): TextReplaceArea | undefined {

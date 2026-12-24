@@ -8,6 +8,7 @@ import { openAIContext, oai_settings } from './openai-context.ts';
 import { promptManager } from './openai-prompt-manager.ts';
 import { populateChatCompletion, preparePromptsForChatCompletion } from './openai-prompts.ts';
 import { ChatCompletion } from './openai-completion.ts';
+import { toSafeString } from '../../utils/string.ts';
 
 export let openai_messages_count = 0;
 
@@ -50,7 +51,7 @@ export function normalizeMessageForTokenCount(message: any) {
         else if (value === null || value === undefined) countable[key] = '';
         else if (Array.isArray(value)) countable[key] = value.length ? JSON.stringify(value) : '';
         else if (typeof value === 'object') countable[key] = JSON.stringify(value);
-        else countable[key] = String(value);
+        else countable[key] = toSafeString(value);
     }
     return countable;
 }

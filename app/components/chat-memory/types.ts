@@ -30,12 +30,12 @@ interface ChatMemoryView {
 
 export interface ChatMemoryPanelBridge {
     getView(): ChatMemoryView | null;
-    subscribe(listener: () => void): () => void;
+    subscribe: (listener: () => void) => () => void;
     updateSettings(overrides: ChatMemoryOverrides): Promise<{ ok: boolean; error?: string }>;
     regenerate(turnKey: string): Promise<{ ok: boolean; error?: string }>;
     retry(turnKey: string): Promise<{ ok: boolean; error?: string }>;
     setPinned(turnKey: string, pinned: boolean): Promise<{ ok: boolean; error?: string }>;
     runImmediateConsolidation?: () => unknown;
-    close(): void;
+    close: () => void;
     onDraftDiscarded(): void;
 }

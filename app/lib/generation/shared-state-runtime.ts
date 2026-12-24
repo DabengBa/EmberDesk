@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 /** Synchronous generation state shared by the shell and the typed lifecycle. */
 export let generation_started = new Date();
 export let generatingAttemptModel: string | null = null;
@@ -55,11 +56,11 @@ export function createGenerationControls(ports: {
     return {
         showStopButton,
         hideStopButton,
-        activateSendButtons() {
+        activateSendButtons: () => {
             setSending(false);
             applyGenerationControlState({ stopVisible: false, state: 'completed' });
         },
-        deactivateSendButtons() {
+        deactivateSendButtons: () => {
             applyGenerationControlState({ stopVisible: true, state: 'streaming' });
         },
     };
@@ -156,7 +157,7 @@ export function createStopGeneration(ports: StopGenerationPorts): () => boolean 
 /** Synchronous stop classification is also needed before the lifecycle bundle loads. */
 export function isUserStoppedGenerationError(exception: unknown, aborted: boolean): boolean {
     if (aborted) return true;
-    const message = String((exception as { message?: unknown } | null | undefined)?.message ?? '').toLowerCase();
+    const message = toSafeString((exception as { message?: unknown } | null | undefined)?.message ?? '').toLowerCase();
     return message.includes('generation was aborted') || message.includes('clicked stop button');
 }
 

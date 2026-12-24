@@ -70,7 +70,7 @@ export function installOpenAIPresetService(factory: any) {
         changed: () => { saveSettingsDebounced(); },
         normalize: (value: any) => { migrateChatCompletionSettings(value); return value; },
         afterApply: () => {
-            eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, oai_settings.openai_model);
+            void eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, oai_settings.openai_model);
             reconnectOpenAi();
         },
         confirmSwitch: async () => {
@@ -201,7 +201,7 @@ export function loadOpenAISettings(data: any, settings: any) {
     // Provider form is React-owned; loading settings still needs the side
     // effects the retired #chat_completion_source change handler produced.
     if (oai_settings.openai_model !== previousModel) {
-        eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, oai_settings.openai_model);
+        void eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, oai_settings.openai_model);
     }
     forceCharacterEditorTokenize();
     reconnectOpenAi();

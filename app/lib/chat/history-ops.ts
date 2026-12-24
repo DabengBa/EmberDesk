@@ -2,6 +2,7 @@ const noop = () => {};
 import { IGNORE_SYMBOL } from '../constants.ts';
 import { createHistoryPanelController, type HistoryExportFormat, type projectHistoryChats } from '../history-panel-service';
 import type { RecoveryDraft } from '../chat-recovery-drafts';
+import { toSafeString } from '../utils/string.ts';
 
 export type ProjectedHistoryChatItem = ReturnType<typeof projectHistoryChats>[number];
 
@@ -306,7 +307,7 @@ export function createPastChatsPresenter(ports: PastChatsPresenterPorts) {
         }
         const avatarSource = typeof HTMLImageElement !== 'undefined' && avatarImg instanceof HTMLImageElement
             ? avatarImg.src
-            : String(avatarImg ?? '');
+            : toSafeString(avatarImg ?? '');
         bridge.setListState({ currentChat: String(currentChat ?? ''), avatarImg: avatarSource });
     }
 

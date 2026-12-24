@@ -19,7 +19,7 @@ export function createDialoguePresentationController(ports: DialoguePresentation
     const listeners = new Set<() => void>();
     return {
         getSnapshot: () => state,
-        subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
         open(content: unknown) {
             generation++;
             state = { content, revision: state.revision + 1 };
@@ -54,7 +54,7 @@ export function createLegacyDialogueRuntime(ports: {
     }): void;
     getAnimationDuration(): number;
     getAnimationEasing(): string;
-    translate(strings: TemplateStringsArray, ...values: unknown[]): string;
+    translate: (strings: TemplateStringsArray, ...values: unknown[]) => string;
     isNode(content: unknown): content is Node;
 }) {
     let popupType = '';
@@ -212,7 +212,7 @@ export function createBulkDeleteController() {
     }
     return {
         getSnapshot: () => state,
-        subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
         open(summary: string) { if (!state.active) update({ active: true, selected: null, busy: false, summary, ariaLabel: 'Delete' }); },
         select(selected: number, summary: string, ariaLabel: string) {
             if (state.active && !state.busy) update({ selected, summary, ariaLabel });
@@ -228,7 +228,7 @@ export function createBulkDeleteController() {
             }
         },
 
-        finish() { update({ active: false, selected: null, busy: false }); },
+        finish: () => { update({ active: false, selected: null, busy: false }); },
     };
 }
 
@@ -267,7 +267,7 @@ export function createDialogueController() {
     }
     return {
         getSnapshot: () => state,
-        subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
         callPopup,
         setInput(input: string) { update({ input }); },
         confirmDialoguePopup,

@@ -13,6 +13,7 @@ type ResolveOptions = { repairKey?: unknown; resolvedAtMs?: unknown };
 
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { uuidv4 } from '../util.ts';
+import { toSafeString } from '../object-utils.ts';
 
 const SECRET_MIGRATION_MARKER = 'secret_records_import';
 
@@ -21,7 +22,7 @@ function normalizeRecord(row: SecretRow) {
         id: String(row.id),
         key: String(row.secret_key),
         value: String(row.value),
-        label: String(row.label ?? ''),
+        label: toSafeString(row.label ?? ''),
         active: Boolean(row.active),
         createdAtMs: Number(row.created_at_ms),
         updatedAtMs: Number(row.updated_at_ms),
@@ -42,9 +43,9 @@ function getSecretRows(db: DatabaseSync, key: unknown = null) {
             ORDER BY created_at_ms ASC, id ASC
         `;
     try {
-        return key == null ? db.prepare(query).all() : db.prepare(query).all(String(key));
+        return key == null ? db.prepare(query).all() : db.prepare(query).all(toSafeString(key));
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_records')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_records')) {
             return [];
         }
         throw error;
@@ -95,7 +96,7 @@ export function getSecretMigrationMarker(db: DatabaseSync, markerKey: unknown = 
             importedAtMs: Number(row.imported_at_ms),
         };
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_migration_markers')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_migration_markers')) {
             return null;
         }
         throw error;
@@ -132,16 +133,16 @@ export function writeCanonicalSecret(db: DatabaseSync, {
             UPDATE secret_records
             SET active = 0, updated_at_ms = ?
             WHERE secret_key = ? AND active = 1
-        `).run(Number(nowMs), String(key));
+        `).run(Number(nowMs), toSafeString(key));
         txnDb.prepare(`
             INSERT INTO secret_records (
                 id, secret_key, value, label, active, created_at_ms, updated_at_ms
             ) VALUES (?, ?, ?, ?, 1, ?, ?)
         `).run(
             String(secretId),
-            String(key),
+            toSafeString(key),
             value,
-            String(label ?? 'Unlabeled'),
+            toSafeString(label ?? 'Unlabeled'),
             Number(nowMs),
             Number(nowMs),
         );
@@ -168,7 +169,7 @@ export function replaceCanonicalSecretRecords(db: DatabaseSync, {
                     String(record.id),
                     String(key),
                     String(record.value),
-                    String(record.label ?? key),
+                    toSafeString(record.label ?? key),
                     record.active ? 1 : 0,
                     Number(record.createdAtMs ?? nowMs),
                     Number(record.updatedAtMs ?? nowMs),
@@ -200,7 +201,7 @@ export function deleteCanonicalSecret(db: DatabaseSync, {
                 SELECT id, active
                 FROM secret_records
                 WHERE secret_key = ? AND id = ?
-            `).get(String(key), String(id));
+            `).get(String(key), toSafeString(id));
         if (!target) {
             return false;
         }
@@ -290,10 +291,10 @@ export function recordSecretProjectionRepair(db: DatabaseSync, {
             resolved_at_ms = NULL
     `).run(
         String(repairKey),
-        String(key ?? ''),
-        recordId == null ? null : String(recordId),
-        String(operation ?? 'unknown'),
-        String(errorClass ?? 'Error'),
+        toSafeString(key ?? ''),
+        recordId == null ? null : toSafeString(recordId),
+        toSafeString(operation ?? 'unknown'),
+        toSafeString(errorClass ?? 'Error'),
         Number(nowMs),
         Number(nowMs),
     );
@@ -333,7 +334,7 @@ export function listOpenSecretProjectionRepairs(db: DatabaseSync) {
             resolvedAtMs: row.resolved_at_ms == null ? null : Number(row.resolved_at_ms),
         }));
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_projection_repairs')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table: secret_projection_repairs')) {
             return [];
         }
         throw error;

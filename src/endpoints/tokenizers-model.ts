@@ -49,7 +49,7 @@ export async function getTiktokenChunks(tokenizer: import('tiktoken').Tiktoken, 
 
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
-        const chunkTextBytes = await tokenizer.decode(new Uint32Array([id]));
+        const chunkTextBytes = tokenizer.decode(new Uint32Array([id]));
         const chunkText = decoder.decode(chunkTextBytes);
         chunks.push(chunkText);
     }

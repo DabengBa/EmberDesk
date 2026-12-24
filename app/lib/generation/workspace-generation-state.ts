@@ -12,13 +12,13 @@ type View = { target: Target; kind?: string; text: string; pendingText: string; 
 type RunningView = View & { run: Run };
 type Event = { type: string; text: string; reset?: boolean; run: Run; invocations?: unknown[]; invocation: unknown; step?: Step };
 interface Ports {
-    request(route: string, body?: unknown, options?: { keepalive?: boolean }): Promise<Run | null | undefined>;
-    subscribe(id: string, listener: (event: Event) => void): () => void;
-    changed(): void;
-    finished(run: Run, discovery?: Discovery): Promise<unknown> | void;
-    executeStep?(step: Step): Promise<unknown>;
-    stepFailed?(error: unknown): void;
-    lockStep?(id: string, run: () => Promise<void>): Promise<void>;
+    request: (route: string, body?: unknown, options?: { keepalive?: boolean }) => Promise<Run | null | undefined>;
+    subscribe: (id: string, listener: (event: Event) => void) => () => void;
+    changed: () => void;
+    finished: (run: Run, discovery?: Discovery) => Promise<unknown> | void;
+    executeStep?: (step: Step) => Promise<unknown>;
+    stepFailed?: (error: unknown) => void;
+    lockStep?: (id: string, run: () => Promise<void>) => Promise<void>;
 }
 
 

@@ -84,7 +84,7 @@ export function failureResult(reason: string, message: string, avatarName?: stri
     };
 }
 
-export function getProjectionWriteOptions(canonicalResult: CanonicalWriteResult, extraOptions: ProjectionOptions | undefined = undefined): ProjectionOptions {
+export function getProjectionWriteOptions(canonicalResult: CanonicalWriteResult, extraOptions?: ProjectionOptions): ProjectionOptions {
     return {
         ...extraOptions,
         ...(canonicalResult.authorityCommitted ? { skipCanonicalAuditInvalidation: true } : {}),

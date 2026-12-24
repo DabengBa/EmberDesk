@@ -18,7 +18,7 @@ export function CharacterAuthoringTextReplaceDialog({
 }: {
     commands?: AuthoringCommands;
     payload?: Record<string, unknown>;
-    onClose: (applied: false | AppliedAreas, keepOpen?: boolean, worldName?: string | null) => Promise<unknown> | unknown;
+    onClose: (applied: false | AppliedAreas, keepOpen?: boolean, worldName?: string | null) => unknown;
 }) {
     useTranslated('');
     const [query, setQuery] = useState('');

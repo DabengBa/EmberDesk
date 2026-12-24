@@ -61,24 +61,24 @@ export function pushNamePrefixes(message: PromptMessage, names: PromptNames, opt
     const content = () => message.content as string;
     if (message.role === 'system' && message.name === 'example_assistant') {
         if (names.charName && !content().startsWith(`${names.charName}: `)) {
-            message.content = `${names.charName}: ${message.content}`;
+            message.content = `${names.charName}: ${content()}`;
         }
     }
     if (message.role === 'system' && message.name === 'example_user') {
         if (names.userName && !content().startsWith(`${names.userName}: `)) {
-            message.content = `${names.userName}: ${message.content}`;
+            message.content = `${names.userName}: ${content()}`;
         }
     }
     if (message.name && message.role !== 'system' && !content().startsWith(`${message.name}: `)) {
-        message.content = `${message.name}: ${message.content}`;
+        message.content = `${message.name}: ${content()}`;
     }
     if (message.role === 'tool' && !options.tools) message.role = 'user';
     if (options.single) {
         if (message.role === 'assistant' && names.charName && !content().startsWith(`${names.charName}: `)) {
-            message.content = `${names.charName}: ${message.content}`;
+            message.content = `${names.charName}: ${content()}`;
         }
         if (message.role === 'user' && names.userName && !content().startsWith(`${names.userName}: `)) {
-            message.content = `${names.userName}: ${message.content}`;
+            message.content = `${names.userName}: ${content()}`;
         }
         message.role = 'user';
     }

@@ -559,8 +559,8 @@ let optionsMenuContainer: HTMLElement | null = null;
 
 
 export function WorkspaceOptionsMenu({ onCommand, getRuntime }: {
-    onCommand(id: string): void;
-    getRuntime(): OptionsMenuRuntime | undefined;
+    onCommand: (id: string) => void;
+    getRuntime: () => OptionsMenuRuntime | undefined;
 }) {
     const state = useSyncExternalStore(subscribeOptionsMenuAvailability, getOptionsMenuAvailability);
     return <OptionsMenu {...state} onCommand={onCommand} getRuntime={getRuntime} closeRef={optionsMenuCloseRef} />;

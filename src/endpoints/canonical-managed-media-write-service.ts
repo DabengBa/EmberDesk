@@ -31,6 +31,7 @@ import type {
     Reference,
     RenameProjection,
 } from './canonical-managed-media-write-service-state.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export {
     collectCanonicalManagedMediaGarbage,
@@ -117,7 +118,7 @@ export async function writeCanonicalManagedMedia({
         withCanonicalTransaction(state.db, (db: DatabaseSync) => saveProjectionRepair(db, {
             repairKey, reference: getCanonicalManagedMediaReference(db, target.normalized),
             operation: 'project', compatibilityPath: target.normalized,
-            reason: String((error as { message?: unknown } | null)?.message ?? error ?? 'projection_failed'), nowMs,
+            reason: toSafeString((error as { message?: unknown } | null)?.message ?? error, 'projection_failed') || 'projection_failed', nowMs,
         }));
         return {
             ok: false,
@@ -196,7 +197,7 @@ export async function deleteCanonicalManagedMediaReference({
     } catch (error) {
         withCanonicalTransaction(state.db, (db: DatabaseSync) => saveProjectionRepair(db, {
             repairKey, reference, operation: 'delete', compatibilityPath: target.normalized,
-            reason: String((error as { message?: unknown } | null)?.message ?? error ?? 'projection_delete_failed'), nowMs,
+            reason: toSafeString((error as { message?: unknown } | null)?.message ?? error, 'projection_delete_failed') || 'projection_delete_failed', nowMs,
         }));
         return { ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey, reference, blobTombstoned };
     }
@@ -280,7 +281,7 @@ export async function renameCanonicalManagedMediaReference({
         withCanonicalTransaction(state.db, (db: DatabaseSync) => saveProjectionRepair(db, {
             repairKey, reference: renamed, operation: 'rename', compatibilityPath: newTarget.normalized,
             previousCompatibilityPath: oldTarget.normalized,
-            reason: String((error as { message?: unknown } | null)?.message ?? error ?? 'projection_rename_failed'), nowMs,
+            reason: toSafeString((error as { message?: unknown } | null)?.message ?? error, 'projection_rename_failed') || 'projection_rename_failed', nowMs,
         }));
         return { ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey, reference: renamed };
     }

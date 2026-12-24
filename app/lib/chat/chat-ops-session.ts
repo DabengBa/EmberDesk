@@ -179,8 +179,8 @@ export function getCurrentChatGenerationTarget(): { avatar_url: string; file_nam
 
 export async function getChat({
     strictReload = false,
-    reconciledChatVersion = undefined,
-    signal = undefined,
+    reconciledChatVersion,
+    signal,
 }: {
     strictReload?: boolean;
     reconciledChatVersion?: number | null;

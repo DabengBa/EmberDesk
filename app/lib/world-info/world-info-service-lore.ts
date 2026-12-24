@@ -36,12 +36,12 @@ export async function getCharacterLore(deps: any) {
     let entries: any[] = [];
     for (const worldName of worldsToSearch) {
         if (selected_world_info.includes(worldName)) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} is already activated in global world info! Skipping...`);
+            console.debug(`[WI] Character ${String(name)}'s world ${String(worldName)} is already activated in global world info! Skipping...`);
             continue;
         }
 
         if (chat_metadata[METADATA_KEY] === worldName) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} is already activated in chat lore! Skipping...`);
+            console.debug(`[WI] Character ${String(name)}'s world ${String(worldName)} is already activated in chat lore! Skipping...`);
             continue;
         }
 
@@ -50,7 +50,7 @@ export async function getCharacterLore(deps: any) {
         entries = entries.concat(newEntries);
 
         if (!newEntries.length) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} could not be found or is empty`);
+            console.debug(`[WI] Character ${String(name)}'s world ${String(worldName)} could not be found or is empty`);
         }
     }
 

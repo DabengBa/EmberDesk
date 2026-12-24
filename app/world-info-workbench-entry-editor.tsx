@@ -30,7 +30,7 @@ export function EntryEditor({
     onDirtyChange: (dirty: boolean) => void;
     onKeywordPendingChange: (pending: boolean) => void;
     isSaveBlocked: () => boolean;
-    runCommand: (command: () => Promise<unknown> | unknown) => void;
+    runCommand: (command: () => unknown) => void;
     canCreateEntry?: boolean;
     emptyMessage?: string;
 }) {

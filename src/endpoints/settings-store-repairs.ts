@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { UserOptions } from './settings-store-payload.ts';
 
 import { parseRequiredJson } from './settings-store-payload.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export function recordSettingsProjectionRepair(db: DatabaseSync, {
     repairKey,
@@ -30,7 +31,7 @@ export function recordSettingsProjectionRepair(db: DatabaseSync, {
     `).run(
         String(repairKey),
         String(userId),
-        String(reason ?? ''),
+        toSafeString(reason ?? ''),
         JSON.stringify(details ?? {}),
         Number(nowMs),
         Number(nowMs),
@@ -73,7 +74,7 @@ export function listOpenSettingsProjectionRepairs(db: DatabaseSync) {
             ORDER BY created_at_ms ASC, repair_key ASC
         `).all();
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_projection_repairs')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_projection_repairs')) {
             return [];
         }
         throw error;

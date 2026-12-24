@@ -11,7 +11,7 @@ export interface MomentLike {
     isBefore(other: MomentLike): boolean;
     isAfter(other: MomentLike): boolean;
     diff(other: MomentLike, unit?: DiffUnit, float?: boolean): number;
-    format(pattern?: string): string;
+    format: (pattern?: string) => string;
     utc(): MomentLike;
     utcOffset(offset: number): MomentLike;
     locale(loc?: string): MomentLike;

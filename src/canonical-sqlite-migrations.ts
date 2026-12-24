@@ -2,6 +2,7 @@ import { withCanonicalTransaction } from './canonical-sqlite.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { CANONICAL_SQLITE_MIGRATIONS_PHASE_ONE, type Migration } from './canonical-sqlite-migrations-catalog.ts';
 import { CANONICAL_SQLITE_MIGRATIONS_LATER } from './canonical-sqlite-migrations-later.ts';
+import { toSafeString } from './object-utils.ts';
 
 type AppliedMigration = Pick<Migration, 'version' | 'name'>;
 type MigrationOptions = { migrations?: Migration[]; strict?: boolean; nowMs?: number };
@@ -227,7 +228,7 @@ export function runCanonicalMigrations(db: DatabaseSync, options: MigrationOptio
                 appliedVersions,
                 failedVersion: migration.version,
                 failedName: migration.name,
-                errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             }));
             if (strict) {
                 throw new CanonicalMigrationBlockedError(status.blockedReason, status);

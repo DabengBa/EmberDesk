@@ -130,7 +130,7 @@ function hasHeaderInWriteHeadArgs(args: unknown[], headerName: string): boolean 
 export function responseTimeMiddleware(): RequestHandler {
     return (_req, res, next) => {
         const start = process.hrtime.bigint();
-        const originalWriteHead = res.writeHead;
+        const originalWriteHead = res.writeHead.bind(res) as typeof res.writeHead;
         let recorded = false;
         res.writeHead = function (...args: Parameters<typeof res.writeHead>) {
             if (!recorded) {
@@ -140,7 +140,7 @@ export function responseTimeMiddleware(): RequestHandler {
                     res.setHeader('X-Response-Time', `${elapsedMs.toFixed(3)}ms`);
                 }
             }
-            return originalWriteHead.apply(res, args);
+            return originalWriteHead(...args);
         } as typeof res.writeHead;
         next();
     };

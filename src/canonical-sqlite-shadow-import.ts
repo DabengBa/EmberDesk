@@ -16,6 +16,7 @@ import {
     summarizeImportResult,
 } from './canonical-sqlite-shadow-import-records.ts';
 import type { AuditResult, ImportEntry, ImportOptions } from './canonical-sqlite-shadow-import-records.ts';
+import { toSafeString } from './object-utils.ts';
 
 export { auditCanonicalShadowImport } from './canonical-sqlite-shadow-import-audit.ts';
 
@@ -72,7 +73,7 @@ export function getPersistedCanonicalAuditStatus(db: DatabaseSync, { scope = 'ch
             WHERE audit_scope = ?
         `).get(scope);
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: canonical_audit_state')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: canonical_audit_state')) {
             return normalizePersistedAuditState(null);
         }
         throw error;
@@ -271,7 +272,7 @@ export async function runCanonicalShadowImport({
                 avatar_filename: avatarFilename,
                 character_id: storedRow?.id ?? null,
                 status: 'error',
-                errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             });
         }
     }

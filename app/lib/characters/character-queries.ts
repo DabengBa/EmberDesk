@@ -1,9 +1,10 @@
+import { toSafeString } from '../utils/string.ts';
 /** Fetch character records without coalescing independent reads across a local write. */
 export interface CharacterQueriesOptions {
     getHeaders: () => HeadersInit;
     sanitizeName: (name: unknown) => string;
     fallbackChat: (name: string) => string;
-    parseList: (response: Response) => Promise<Array<Record<string, unknown>> | unknown>;
+    parseList: (response: Response) => Promise<unknown>;
     request?: typeof fetch;
 }
 
@@ -17,7 +18,7 @@ export function createCharacterQueries({ getHeaders, sanitizeName, fallbackChat,
         return !Array.isArray(records) ? [] : records.map(record => {
             const character = structuredClone(record) as Record<string, unknown>;
             character.name = sanitizeName(character.name);
-            character.chat = String(character.chat || fallbackChat(String(character.name)));
+            character.chat = toSafeString(character.chat || fallbackChat(String(character.name)));
             return character;
         });
     }

@@ -167,7 +167,7 @@ export function createConditionalHistoryDelete(ports: {
     runExclusive?<T>(key: string, operation: () => Promise<T>): Promise<T>;
     atomic?: { ready?(): Promise<void>; select(key: string, candidate: StoredDelete): Promise<StoredDelete>; confirm(key: string, operationId: string): Promise<void> };
     readVersion(identity: RecoveryDraft['identity']): Promise<string>;
-    send(request: { avatar_url: string; chatfile: string; version: string; operationId: string }, context: { replay: boolean; versionLocked: boolean; account: string }): Promise<{ ok: boolean; status: number }>;
+    send: (request: { avatar_url: string; chatfile: string; version: string; operationId: string }, context: { replay: boolean; versionLocked: boolean; account: string }) => Promise<{ ok: boolean; status: number }>;
 }) {
     const running = new Map<string, Promise<string>>();
     const keyFor = (account: string, identity: RecoveryDraft['identity']) => `delete-v1:${encodeURIComponent(account)}:${encodeURIComponent(identity.avatar)}:${encodeURIComponent(identity.chat)}`;

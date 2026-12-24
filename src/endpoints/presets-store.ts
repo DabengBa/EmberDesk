@@ -1,6 +1,7 @@
 import { stableSettingsPayloadJson, hashSettingsPayload } from './settings-store.ts';
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import { toSafeString } from '../object-utils.ts';
 
 type PresetOptions = { apiId?: unknown; name?: unknown };
 type WriteOptions = PresetOptions & { payload?: unknown; source?: unknown; nowMs?: unknown };
@@ -15,7 +16,7 @@ type UpsertResult =
 export const PRESETS_OPENAI_API_ID = 'openai';
 
 function normalizePresetName(name: unknown) {
-    return String(name ?? '').trim();
+    return toSafeString(name ?? '').trim();
 }
 
 function mapPresetRow(row: Record<string, SQLOutputValue>): Preset {
@@ -172,7 +173,7 @@ export function getPresetMigrationMarker(db: DatabaseSync, markerKey: unknown) {
             importedAtMs: Number(row.imported_at_ms),
         };
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: preset_migration_markers')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: preset_migration_markers')) {
             return null;
         }
         throw error;

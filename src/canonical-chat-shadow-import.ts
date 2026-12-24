@@ -24,6 +24,7 @@ import {
     parseJsonlProjection, toSourcePath,
 } from './canonical-chat-shadow-import-projection.ts';
 import type { ChatDirectories, ChatItem, ChatProjection } from './canonical-chat-shadow-import-projection.ts';
+import { toSafeString } from './object-utils.ts';
 
 export const CANONICAL_CHAT_AUDIT_SCOPE = 'chats';
 
@@ -94,7 +95,7 @@ export async function runCanonicalChatShadowImport({
             entries.push({
                 source_path: item.sourcePath,
                 status: 'error',
-                errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             });
         }
     }
@@ -218,7 +219,7 @@ export function reconcileCanonicalChatSources({
         } catch (error) {
             result.errors.push({
                 sourcePath: item.sourcePath,
-                message: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                message: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             });
         }
     }
@@ -306,7 +307,7 @@ export async function auditCanonicalChatShadowImport({
                 projection: item,
                 status: 'error',
                 driftTypes: ['parse_failure'],
-                details: { errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''), ...suppressDetails },
+                details: { errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''), ...suppressDetails },
                 auditedAtMs,
             }));
         }

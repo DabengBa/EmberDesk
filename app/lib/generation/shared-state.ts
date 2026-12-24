@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 /** Synchronous generation state shared by the shell and the typed lifecycle. */
 export * from './shared-state-runtime.ts';
 export * from './shared-state-commands.ts';
@@ -24,8 +25,8 @@ export async function runQuietGeneration(input: QuietGenerationInput, ports: {
     restoreLength(): void;
     removeLengthHook(hook: () => void): void;
     generate(options: Record<string, unknown>): Promise<string>;
-    trim(value: string): string;
-    removeReasoning(value: string): string;
+    trim: (value: string) => string;
+    removeReasoning: (value: string) => string;
     isStopped(error: unknown): boolean;
 }): Promise<string> {
     const quietToLoud = input.quietToLoud ?? false;
@@ -58,7 +59,7 @@ export async function runQuietGeneration(input: QuietGenerationInput, ports: {
     } catch (error) {
         ports.remember({
             ...snapshot, phase: ports.isStopped(error) ? 'stopped' : 'error',
-            error: ports.isStopped(error) ? '' : String((error as { message?: unknown } | null)?.message ?? error ?? ''),
+            error: ports.isStopped(error) ? '' : toSafeString((error as { message?: unknown } | null)?.message ?? error ?? ''),
         });
         throw error;
     } finally {
@@ -73,21 +74,21 @@ export async function runQuietGeneration(input: QuietGenerationInput, ports: {
 export async function runGenerationEntry<Options extends GenerationEntryOptions, Envelope, Snapshot, Result>(
     type: string, inputOptions: Options, dryRun: boolean,
     ports: {
-        greetingPending(): boolean;
+        greetingPending: () => boolean;
         captureComposer(options: Options): Options;
         envelope(type: string, options: Options, dryRun: boolean, regenerate: boolean): Envelope;
-        enter(): { signal: AbortSignal; release(): void } | null;
+        enter: () => { signal: AbortSignal; release(): void } | null;
         setPending(value: boolean): void;
         clearRestore(): void;
         identity(): GenerationEntryIdentity;
         bootstrap(): Promise<void>;
-        execute(envelope: Envelope): Promise<Result>;
+        execute: (envelope: Envelope) => Promise<Result>;
         takeRestore(): Snapshot | null;
         isStopped(error: unknown): boolean;
         restore(snapshot: Snapshot): Promise<boolean>;
-        reportRestore(restored: boolean): void;
-        endPipeline(): void;
-        unblock(type: string): void;
+        reportRestore: (restored: boolean) => void;
+        endPipeline: () => void;
+        unblock: (type: string) => void;
     },
 ): Promise<Result | undefined> {
     if (ports.greetingPending()) return;
@@ -134,7 +135,7 @@ export function prepareGenerationEnvelope(type: unknown, options: {
     composerSubmission?: unknown; depth?: unknown; regenerate?: unknown; preview?: unknown;
     quietToLoud?: unknown; backgroundGeneration?: unknown;
 } = {}, dryRun = false): { captureComposer: boolean; regenerate: boolean; foreground: boolean } {
-    const quiet = String(type ?? '') === 'quiet';
+    const quiet = toSafeString(type ?? '') === 'quiet';
     return {
         captureComposer: !options.composerSubmission && type !== 'quiet' && !options.depth && !options.regenerate && (!dryRun || Boolean(options.preview)),
         regenerate: options.regenerate === true && type === 'normal' && !options.depth && !dryRun && !options.preview,
@@ -192,7 +193,7 @@ type GenerationFallbackSettings = { fallback_provider_model?: unknown } | null |
  * @returns {string} Configured fallback model name, or '' when fallback is off
  */
 export function getFallbackOpenAIModel(settings: GenerationFallbackSettings) {
-    return String(settings?.fallback_provider_model ?? '').trim();
+    return toSafeString(settings?.fallback_provider_model ?? '').trim();
 }
 
 export function hasFallbackProviderSettings(settings: GenerationFallbackSettings) {
@@ -202,7 +203,7 @@ export function hasFallbackProviderSettings(settings: GenerationFallbackSettings
 export function isRecoverableGenerationFailure(failure: unknown) {
     const detail = failure as { code?: unknown; message?: unknown; error?: { message?: unknown }; emptyReply?: boolean; name?: string } | null | undefined;
     if (detail?.code === 'REPLY_PIPELINE_TOOLS_UNSUPPORTED') return false;
-    const message = String(
+    const message = toSafeString(
         detail?.message
         ?? detail?.error?.message
         ?? failure

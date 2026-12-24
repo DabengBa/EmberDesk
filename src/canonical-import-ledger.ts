@@ -4,6 +4,7 @@ type LedgerKey = { sliceKey: unknown; sourcePath: unknown };
 type LedgerEntry = LedgerKey & { contentHash: unknown; origin: unknown; nowMs?: number };
 
 import crypto from 'node:crypto';
+import { toSafeString } from './object-utils.ts';
 
 /**
  * Canonical import ledger (migration v10 `import_ledger`).
@@ -33,7 +34,7 @@ export function hashImportLedgerContents(contents: string | Buffer) {
 }
 
 function normalizeSourcePath(sourcePath: unknown) {
-    const normalized = String(sourcePath ?? '').split(pathSepPattern).join('/');
+    const normalized = toSafeString(sourcePath ?? '').split(pathSepPattern).join('/');
     if (!normalized) {
         throw new Error('import ledger source path is required');
     }
@@ -67,16 +68,16 @@ export function recordImportLedgerEntry(db: DatabaseSync, {
     if (!db) {
         throw new Error('import ledger requires a canonical database handle');
     }
-    const normalizedSlice = String(sliceKey ?? '');
+    const normalizedSlice = toSafeString(sliceKey ?? '');
     if (!normalizedSlice) {
         throw new Error('import ledger slice key is required');
     }
-    const normalizedOrigin = String(origin ?? '');
+    const normalizedOrigin = toSafeString(origin ?? '');
     if (!['import', 'projection', 'export'].includes(normalizedOrigin)) {
         throw new Error(`import ledger origin is invalid: ${normalizedOrigin}`);
     }
     const normalizedPath = normalizeSourcePath(sourcePath);
-    const normalizedHash = String(contentHash ?? '');
+    const normalizedHash = toSafeString(contentHash ?? '');
     if (!normalizedHash) {
         throw new Error('import ledger content hash is required');
     }
@@ -96,7 +97,7 @@ export function getImportLedgerEntry(db: DatabaseSync, { sliceKey, sourcePath }:
         SELECT slice_key, source_path, content_hash, origin, imported_at_ms
         FROM import_ledger
         WHERE slice_key = ? AND source_path = ?
-    `).get(String(sliceKey ?? ''), normalizeSourcePath(sourcePath));
+    `).get(toSafeString(sliceKey ?? ''), normalizeSourcePath(sourcePath));
     return row ? normalizeRow(row) : null;
 }
 
@@ -109,7 +110,7 @@ export function classifyImportCandidate(db: DatabaseSync, { sliceKey, sourcePath
     if (!entry) {
         return 'candidate';
     }
-    return entry.contentHash === String(contentHash ?? '') ? 'known' : 'candidate';
+    return entry.contentHash === toSafeString(contentHash ?? '') ? 'known' : 'candidate';
 }
 
 export function listImportLedgerEntries(db: DatabaseSync, { sliceKey = null }: { sliceKey?: unknown } = {}) {
@@ -124,7 +125,7 @@ export function listImportLedgerEntries(db: DatabaseSync, { sliceKey = null }: {
             FROM import_ledger
             WHERE slice_key = ?
             ORDER BY source_path ASC
-        `).all(String(sliceKey));
+        `).all(toSafeString(sliceKey));
     return rows.map(normalizeRow);
 }
 
@@ -153,5 +154,5 @@ export function resolveAuditDriftReason(blocking: boolean, entries: { status: st
 
 export function removeImportLedgerEntry(db: DatabaseSync, { sliceKey, sourcePath }: LedgerKey) {
     db.prepare('DELETE FROM import_ledger WHERE slice_key = ? AND source_path = ?')
-        .run(String(sliceKey ?? ''), normalizeSourcePath(sourcePath));
+        .run(toSafeString(sliceKey ?? ''), normalizeSourcePath(sourcePath));
 }

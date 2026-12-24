@@ -64,6 +64,7 @@ import { measureStartupStage } from '../workspace-perf-hooks.ts';
 import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.ts';
 import { generationCaller } from '../generation/runtime.ts';
+import { toSafeString } from '../utils/string.ts';
 
 const macroVariables = {
     local: {
@@ -233,7 +234,7 @@ export function setActiveCharacter(entityOrKey?: unknown): void {
  */
 export function setOnlineStatus(value: string): void {
     publishOnlineStatus(value, () => { void mountReactMainChatMessageListPanel(); }, status => {
-        void eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
+        eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
     });
 }
 
@@ -365,9 +366,9 @@ const settingsLifecycle = installWorkspaceSettingsLifecycle({
         changeMainAPI,
         getTagKeyForEntity,
         readTabActiveCharacter: () => settingsLifecycle.readTabActiveCharacter(),
-        setActiveCharacter: value => { writeActiveCharacter(String(value ?? '')); },
+        setActiveCharacter: value => { writeActiveCharacter(toSafeString(value ?? '')); },
         setWorldInfoSettings,
-        setSelectedButton: value => { writeSelectedButton(String(value ?? '')); },
+        setSelectedButton: value => { writeSelectedButton(toSafeString(value ?? '')); },
         initMacros,
         assignFeatureSettings: value => Object.assign(feature_settings, value),
     },

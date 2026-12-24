@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 type AnyRecord = Record<string, any>;
 
 const CHARACTER_EXTENSION_FIELD_MAP = Object.freeze({
@@ -36,7 +37,7 @@ function cloneArray<T>(value: unknown): T[] {
 }
 
 function normalizeString(value: unknown): string {
-    return typeof value === 'string' ? value : value == null ? '' : String(value);
+    return typeof value === 'string' ? value : value == null ? '' : toSafeString(value);
 }
 
 function normalizeTagList(value: unknown): string[] {

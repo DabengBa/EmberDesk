@@ -72,9 +72,11 @@ export function coordinateWorkspaceWrite(kind: string, targetOf: (request: Reque
 
 function interceptCoordinatedResponses(response: Response, { sendError, streamError, stream = false }: { sendError: string; streamError?: string; stream?: boolean }) {
     const originalSend = response.send;
-    const originalEnd = response.end;
-    const originalWrite = response.write;
-    const originalWriteHead = response.writeHead;
+    const savedStreamMethods = stream ? (['end', 'write', 'writeHead'] as const).map(key => ({
+        key,
+        hasOwn: Object.hasOwn(response, key),
+        value: Reflect.get(response, key) as unknown,
+    })) : [];
     const buffered: { current?: BufferedResponse } = {};
     const handlerError: { current?: unknown } = {};
     const preventStreaming = () => { throw new Error(streamError); };
@@ -90,10 +92,12 @@ function interceptCoordinatedResponses(response: Response, { sendError, streamEr
     }
     const restore = () => {
         response.send = originalSend;
-        if (stream) {
-            response.end = originalEnd;
-            response.write = originalWrite;
-            response.writeHead = originalWriteHead;
+        for (const { key, hasOwn, value } of savedStreamMethods) {
+            if (hasOwn) {
+                Reflect.set(response, key, value);
+            } else {
+                Reflect.deleteProperty(response, key);
+            }
         }
     };
     return { buffered, handlerError, preventStreaming, restore };

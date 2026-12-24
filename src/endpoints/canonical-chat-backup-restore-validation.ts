@@ -5,6 +5,7 @@ import type { CanonicalChatProjectionPathInput } from './canonical-chat-projecti
 import { createCanonicalChatSessionRecord } from './canonical-chat-store.ts';
 import { parseCanonicalChatJsonl } from './canonical-chat-write-service.ts';
 import { resolveCanonicalChatProjectionPath } from './canonical-chat-projection-path.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export type Directories = CanonicalChatProjectionPathInput['directories'];
 export type ChatRecord = ReturnType<typeof createCanonicalChatSessionRecord>;
@@ -64,8 +65,10 @@ export function validateBackupShape(backup: BackupView, attachmentManifestVersio
     if (!Number.isInteger(backup.projectionState.openRepairCount)
         || !Array.isArray(repairKeys)
         || !Array.isArray(recordedRepairKeys)
+        || !repairKeys.every((key): key is string => typeof key === 'string')
+        || !recordedRepairKeys.every((key): key is string => typeof key === 'string')
         || backup.projectionState.openRepairCount !== recordedRepairKeys.length
-        || JSON.stringify([...repairKeys].sort()) !== JSON.stringify([...recordedRepairKeys].sort())) {
+        || JSON.stringify([...repairKeys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) !== JSON.stringify([...recordedRepairKeys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))) {
         return { ok: false, reasonCode: 'incomplete_projection_state' };
     }
     return { ok: true };
@@ -87,14 +90,14 @@ export function validateAttachmentManifest(db: DatabaseSync, attachmentManifest:
                 AND media.compatibility_path = ?
                 AND media.deleted_at_ms IS NULL
             LIMIT 1
-        `).get(String(entry.blobId), String(entry.compatibilityPath));
+        `).get(toSafeString(entry.blobId), toSafeString(entry.compatibilityPath));
         if (!active) {
             return {
                 ok: false,
                 reasonCode: 'missing_attachment_reference',
                 details: {
-                    blobId: String(entry.blobId),
-                    compatibilityPath: String(entry.compatibilityPath),
+                    blobId: toSafeString(entry.blobId),
+                    compatibilityPath: toSafeString(entry.compatibilityPath),
                 },
             };
         }

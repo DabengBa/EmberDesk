@@ -15,9 +15,9 @@ export interface CharacterLibraryPanelProps {
     toolbarBridge: CharacterLibraryPanelBridge & CharacterLibraryToolbarBridge;
     externalImport?: {
         open: boolean;
-        importLink(input: string): Promise<'character' | 'lorebook' | 'skipped' | 'failed'>;
-        close(): void;
-        openFilePicker(): void;
+        importLink: (input: string) => Promise<'character' | 'lorebook' | 'skipped' | 'failed'>;
+        close: () => void;
+        openFilePicker: () => void;
     } | null;
 }
 

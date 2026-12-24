@@ -60,7 +60,7 @@ export class GenerationStreamSession implements OwnedGenerationStreamState {
         this.type = type;
         this.force_name2 = forceName2;
         this.ownsRun = ownsRun;
-        this.generator = this.nullStreamingGeneration;
+        this.generator = () => this.nullStreamingGeneration();
         // Initialize reasoning in its own handler
         this.reasoningHandler = new (shell().state.ReasoningHandler)(timeStarted);
         /** @type {PromptReasoning} */

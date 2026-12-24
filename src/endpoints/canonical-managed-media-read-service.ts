@@ -13,6 +13,7 @@ import {
     getCanonicalManagedMediaReference,
     listCanonicalManagedMediaReferences,
 } from './canonical-managed-media-store.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type Reference = Pick<NonNullable<ReturnType<typeof getCanonicalManagedMediaReference>>, 'lifecycleState' | 'managedRelativePath'>
     & Partial<Pick<NonNullable<ReturnType<typeof getCanonicalManagedMediaReference>>, 'deletedAtMs' | 'mediaType' | 'contentHash'>>;
@@ -129,7 +130,7 @@ export function getCanonicalManagedMediaReadState({
 }
 
 function normalizeCompatibilityPath(value: unknown) {
-    return String(value ?? '').split(path.sep).join(path.posix.sep);
+    return toSafeString(value ?? '').split(path.sep).join(path.posix.sep);
 }
 
 function listOwnerReferences(db: DatabaseSync, ownerType: string, prefix: string) {

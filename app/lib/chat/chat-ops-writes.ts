@@ -161,7 +161,7 @@ export async function saveChat(optionsOrChatName: SaveChatOptions | string = {},
     } else {
         options = optionsOrChatName;
     }
-    const { chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = options;
+    const { chatName, withMetadata, mesId, force = false, chatData, inheritMetadata = true } = options;
     return await saveChatImpl({ chatName, withMetadata, mesId, force, chatData, inheritMetadata });
 }
 

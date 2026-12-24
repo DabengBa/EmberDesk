@@ -30,7 +30,7 @@ export function hasCharacterLibraryPayloadChanged(currentCharacters: unknown, ne
 }
 
 export function projectCharacterLibraryQueryAgainstDeletedAvatars<T extends { avatar?: string }>(
-    queryCharacters: T[] | unknown,
+    queryCharacters: unknown,
     pendingDeletedAvatars: unknown[] = [],
 ): { characters: T[]; pendingDeletedAvatars: string[] } {
     const pendingAvatarSet = new Set(

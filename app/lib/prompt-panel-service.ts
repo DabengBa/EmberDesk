@@ -9,8 +9,8 @@ interface PromptRecountSnapshot {
 export interface PromptRecountPorts {
     snapshot(): PromptRecountSnapshot;
     identity(): unknown;
-    count(message: { role: string; content: string }): Promise<number>;
-    changed(): void;
+    count: (message: { role: string; content: string }) => Promise<number>;
+    changed: () => void;
 }
 
 /** Debounced token bookkeeping, independent of the shell and React. */
@@ -79,10 +79,10 @@ export interface PromptPanelPorts {
     triggerTag(name: string): string;
     toolNames(): string[];
     modelNames(): string[];
-    count(message: { role: string; content: string }): Promise<number>;
+    count: (message: { role: string; content: string }) => Promise<number>;
     lastRunCounts(): Record<string, number>;
     bindEvents(changed: () => void, presetChanged: () => void): void;
-    openInspector(): void;
+    openInspector: () => void;
 }
 
 /** Prompt state and commands over the existing live settings authority. */

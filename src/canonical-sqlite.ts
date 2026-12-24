@@ -4,6 +4,7 @@ import process from 'node:process';
 import { DatabaseSync as DefaultDatabaseSync } from 'node:sqlite';
 
 import { isPathUnderParent } from './util.ts';
+import { toSafeString } from './object-utils.ts';
 
 type SqliteDatabase = DefaultDatabaseSync;
 
@@ -46,7 +47,7 @@ function normalizeStatePath(value: string) {
 
 
 function normalizeErrorMessage(error: unknown) {
-    return String((error as { message?: unknown } | null | undefined)?.message ?? error ?? '');
+    return toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? '');
 }
 
 function normalizeFeatureFlags(featureFlags: FeatureFlags = {}) {
@@ -307,9 +308,7 @@ export function createCanonicalSqliteManager(options: {
     }
 
     return {
-        getStatus(options: OpenOptions) {
-            return buildStatus(options);
-        },
+        getStatus: (options: OpenOptions) => buildStatus(options),
         open,
         close,
         withTransaction: withCanonicalTransaction,

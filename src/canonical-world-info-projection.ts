@@ -77,7 +77,7 @@ export function commitWorldBookWithProjectionIntent(db: DatabaseSync, {
     nowMs = Date.now(),
     sourceMtimeMs = null,
     sourceSizeBytes = null,
-    expectedPayload = undefined,
+    expectedPayload,
 }: { directories: Directories; name: string; payload: unknown; mode: string; nowMs?: number; sourceMtimeMs?: number | null; sourceSizeBytes?: number | null; expectedPayload?: unknown }) {
     return withCanonicalTransaction(db, (txn: DatabaseSync) => {
         if (expectedPayload !== undefined && JSON.stringify(getCanonicalWorldInfoBook(txn, name)) !== JSON.stringify(expectedPayload)) {

@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { uuidv4 } from '../util.ts';
 import { getCanonicalSettingsDocument, hashSettingsPayload, parseRequiredJson, stableSettingsPayloadJson } from './settings-store-payload.ts';
 import type { SnapshotOptions, UserOptions } from './settings-store-payload.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export function createSettingsSnapshot(db: DatabaseSync, {
     userId,
@@ -20,7 +21,7 @@ export function createSettingsSnapshot(db: DatabaseSync, {
     if (resolvedPayloadJson == null || resolvedSourceRevision == null) {
         const document = getCanonicalSettingsDocument(db, { userId });
         if (!document) {
-            throw new Error(`No canonical settings document for user: ${userId}`);
+            throw new Error(`No canonical settings document for user: ${String(userId)}`);
         }
         resolvedPayloadJson = document.payloadJson;
         resolvedSourceRevision = document.revision;
@@ -51,7 +52,7 @@ export function createSettingsSnapshot(db: DatabaseSync, {
         Number(resolvedSourceRevision),
         String(resolvedPayloadJson),
         contentHash,
-        String(name ?? ''),
+        toSafeString(name ?? ''),
         Number(nowMs),
     );
 
@@ -61,7 +62,7 @@ export function createSettingsSnapshot(db: DatabaseSync, {
         sourceRevision: Number(resolvedSourceRevision),
         payloadJson: String(resolvedPayloadJson),
         contentHash,
-        name: String(name ?? ''),
+        name: toSafeString(name ?? ''),
         createdAtMs: Number(nowMs),
     };
 }
@@ -76,7 +77,7 @@ export function listSettingsSnapshots(db: DatabaseSync, { userId }: UserOptions 
             ORDER BY created_at_ms DESC, id ASC
         `).all(String(userId));
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_snapshots')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_snapshots')) {
             return [];
         }
         throw error;
@@ -103,7 +104,7 @@ export function getSettingsSnapshot(db: DatabaseSync, { userId, id }: UserOption
             WHERE user_id = ? AND id = ?
         `).get(String(userId), String(id));
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_snapshots')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_snapshots')) {
             return null;
         }
         throw error;

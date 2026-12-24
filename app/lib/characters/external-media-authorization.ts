@@ -213,8 +213,8 @@ export async function setCharacterExternalMediaAuthorization({
     allowed: boolean;
     getCurrentCharacterId: () => string | null | undefined;
     getCurrentCharacterCanonicalId?: (id: string) => string | null | undefined;
-    save: (payload: { characterId: string; canonicalId: string | null; allowed: boolean }) => Promise<unknown> | unknown;
-    refresh: () => Promise<unknown> | unknown;
+    save: (payload: { characterId: string; canonicalId: string | null; allowed: boolean }) => unknown;
+    refresh: () => unknown;
 }): Promise<boolean> {
     if (!settings || typeof settings !== 'object' || !characterId || characterId !== getCurrentCharacterId() || typeof allowed !== 'boolean') {
         return false;

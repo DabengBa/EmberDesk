@@ -16,6 +16,7 @@ import {
     buildAuditEntry,
 } from './canonical-sqlite-shadow-import-records.ts';
 import type { AuditOptions, MigrationStatus, AuditEntry } from './canonical-sqlite-shadow-import-records.ts';
+import { toSafeString } from './object-utils.ts';
 
 function migrationBlockedResult(handle: string, migrationStatus: MigrationStatus, reason: 'migration_blocked' | 'migration_not_applied') {
     return {
@@ -168,7 +169,7 @@ export async function auditCanonicalShadowImport({
                 status: 'error',
                 driftTypes: ['audit_error'],
                 details: {
-                    errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                    errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
                     ...suppressDetails,
                 },
                 auditedAtMs,

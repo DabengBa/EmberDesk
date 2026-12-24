@@ -59,7 +59,7 @@ export function cachingAtDepthForOpenRouterClaude(messages: PromptMessage[], cac
  * @param {object[]} messages Array of messages
  * @param {string} [ttl] TTL value (optional)
  */
-export function cachingSystemPromptForOpenRouter(messages: PromptMessage[], ttl: string | undefined = undefined) {
+export function cachingSystemPromptForOpenRouter(messages: PromptMessage[], ttl?: string) {
     if (!Array.isArray(messages) || messages.length === 0) {
         return;
     }

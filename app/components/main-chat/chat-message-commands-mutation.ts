@@ -6,6 +6,7 @@ import type {
     MessageCommandEvent,
     MessageUiState,
 } from './chat-message-commands-core.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 export interface MessageMutationDeps extends MessageCommandCoreDeps {
     isBlocked: () => boolean;
@@ -29,7 +30,7 @@ export function createMessageMutationCommands(
         clone.send_date = Date.now();
         clone.extra = { ...clone.extra, id: deps.createId() };
         const ui = deps.getUiState(id);
-        clone.mes = String(ui?.editing ? ui.editText ?? '' : clone.mes ?? '').trim();
+        clone.mes = toSafeString(ui?.editing ? ui.editText ?? '' : clone.mes ?? '').trim();
         deps.getChat().splice(id + 1, 0, clone);
         remapUi(index => index > id ? index + 1 : index);
         deps.refresh();

@@ -5,7 +5,7 @@ export interface StreamingControlInput {
     isFinished?: boolean;
     hasError?: boolean;
     isRecovering?: boolean;
-    recoveryStage?: 'primary' | 'fallback' | string;
+    recoveryStage?: 'primary' | 'fallback' | (string & {});
     activeMessageId?: number | null;
     recoveryStatusLabel?: string | null;
     failureNoticeVisible?: boolean;

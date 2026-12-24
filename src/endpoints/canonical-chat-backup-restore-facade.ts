@@ -19,6 +19,7 @@ import { ensureRestoreJournalTable, writeRestoreStatus } from './canonical-chat-
 import { insertStagedChatRecord, projectRestoredSessions, restoreProjectionRepairs } from './canonical-chat-backup-restore-projection.ts';
 import type { BackupView, Directories, ErrorView } from './canonical-chat-backup-restore-validation.ts';
 import type { CanonicalChatSessionRowSnapshot } from './canonical-chat-backup-restore-types.ts';
+import { toSafeString } from '../object-utils.ts';
 
 export function getCanonicalChatRestoreVersion(db: DatabaseSync) {
     const rows = db.prepare('SELECT owner_type, owner_id, source_path, concurrency_token FROM chat_sessions ORDER BY owner_type, owner_id, source_path').all();
@@ -236,7 +237,7 @@ export async function restoreCanonicalChatBackup({
                 commitState,
                 reasonCode: 'invalid_backup_session',
                 details: {
-                    message: String((error as ErrorView)?.message ?? error ?? ''),
+                    message: toSafeString((error as ErrorView)?.message ?? error ?? ''),
                 },
                 nowMs,
                 finishedAtMs: nowMs,
@@ -363,7 +364,7 @@ export async function restoreCanonicalChatBackup({
         let journalWritten = true;
         try {
             if (!claimed) throw error;
-            recordFailure('restore_failed', { message: String((error as ErrorView)?.message ?? error ?? '') });
+            recordFailure('restore_failed', { message: toSafeString((error as ErrorView)?.message ?? error ?? '') });
         } catch {
             journalWritten = false;
         }
