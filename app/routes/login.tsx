@@ -1,5 +1,5 @@
+import { Stack } from '@astryxdesign/core';
 import { createFileRoute } from '@tanstack/react-router';
-import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { formatLockoutMessage } from '@/lib/login-helpers';
 import { useCsrfTokenQuery, useLoginMutation, useRecoveryStep1Mutation, useRecoveryStep2Mutation } from './-login-page-requests';
@@ -69,7 +69,7 @@ function LoginPage() {
     }
 
     return (
-        <main {...stylex.props(loginStyles.page)}>
+        <Stack as="main" xstyle={loginStyles.page}>
             <LoginForm
                 form={loginForm}
                 passwordVisible={passwordVisible}
@@ -131,6 +131,6 @@ function LoginPage() {
                 }}
                 onCancel={showLogin}
             />
-        </main>
+        </Stack>
     );
 }

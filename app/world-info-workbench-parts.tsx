@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.styles';
@@ -13,11 +13,11 @@ import { buttonClass, iconClass, splitKeywordInput, keywordChips, MAX_KEYWORD_CH
 
 export function SectionHeader({ icon, title }: { icon: string; title: string }) {
     return (
-        <header {...stylex.props(s.editorSectionHeader)}>
+        <Stack as="header" xstyle={s.editorSectionHeader}>
             <i className={iconClass(icon, s.sectionIcon)} aria-hidden="true" />
             <Heading level={4} {...stylex.props(s.editorSectionTitle)}>{title}</Heading>
             <span {...stylex.props(s.sectionRule)} aria-hidden="true" />
-        </header>
+        </Stack>
     );
 }
 

@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
-import { Heading, Theme } from '@astryxdesign/core';
+import { Collapsible, Heading, List, ListItem, Stack, Theme } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 
@@ -102,23 +102,25 @@ function Dialog({ request, finish }: { request: LocalDialogRequest; finish: (res
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }}>
         <form onSubmit={event => { event.preventDefault(); const action = request.actions[0]; if (action) choose(action); }}>
-            <Heading level={2} id={titleId} style={{ margin: '0 0 12px' }}>{request.title}</Heading>
+            <Stack gap={3}>
+            <Heading level={2} id={titleId}>{request.title}</Heading>
             {request.message && <p style={{ whiteSpace: 'pre-wrap' }}>{request.message}</p>}
             {request.list && <>
-                <ul style={{ whiteSpace: 'pre-wrap' }}>{request.list.items.slice(0, 10).map((item, index) => <li key={index}>{item}</li>)}</ul>
-                {request.list.items.length > 10 && <details><summary>{request.list.moreLabel}</summary><ul style={{ whiteSpace: 'pre-wrap' }}>{request.list.items.slice(10).map((item, index) => <li key={index}>{item}</li>)}</ul></details>}
+                <List density="compact" listStyle="disc">{request.list.items.slice(0, 10).map((item, index) => <ListItem key={index} label={item} />)}</List>
+                {request.list.items.length > 10 && <Collapsible defaultIsOpen={false} trigger={request.list.moreLabel}><List density="compact" listStyle="disc">{request.list.items.slice(10).map((item, index) => <ListItem key={index} label={item} />)}</List></Collapsible>}
             </>}
-            {(request.fields ?? []).map(field => <div key={field.name} style={{ marginBlock: '12px' }}>
-                {field.type === 'radio' ? <fieldset style={{ minWidth: 0 }}><legend>{field.label}</legend>{field.options?.map(option => <label key={option.value} style={{ display: 'block' }}><input data-local-focus={field.name} type="radio" name={field.name} value={option.value} checked={values[field.name] === option.value} onChange={() => update(field.name, option.value)} /> {option.label}</label>)}</fieldset>
-                    : <label style={{ display: 'grid', gap: '4px' }}><span>{field.label}</span>
+            {(request.fields ?? []).map(field => <Stack key={field.name} paddingBlock={1}>
+                {field.type === 'radio' ? <fieldset style={{ minWidth: 0 }}><legend>{field.label}</legend>{field.options?.map(option => <Stack as="label" key={option.value} direction="horizontal" align="center" gap={1.5}><input data-local-focus={field.name} type="radio" name={field.name} value={option.value} checked={values[field.name] === option.value} onChange={() => update(field.name, option.value)} /> {option.label}</Stack>)}</fieldset>
+                    : <Stack as="label" gap={1}><span>{field.label}</span>
                         {field.type === 'select' ? <select data-local-focus={field.name} value={String(values[field.name])} onChange={event => update(field.name, event.target.value)}>{field.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
                             : field.type === 'checkbox' ? <input data-local-focus={field.name} type="checkbox" checked={Boolean(values[field.name])} onChange={event => update(field.name, event.target.checked)} />
                                 : <input data-local-focus={field.name} type="text" value={String(values[field.name])} onChange={event => update(field.name, event.target.value)} style={{ minWidth: 0, maxWidth: '100%' }} />}
-                    </label>}
-            </div>)}
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
+                    </Stack>}
+            </Stack>)}
+            <Stack direction="horizontal" wrap="wrap" justify="end" gap={2} paddingBlockStart={1}>
                 {request.actions.map(action => <ContractButton key={action.id} data-local-focus={action.id} label={action.label} variant={action.variant} disabled={!valid(action)} onClick={event => { if (valid(action)) protectPointerDismissal(event); choose(action); }} />)}
-            </div>
+            </Stack>
+            </Stack>
         </form>
     </dialog>;
 }

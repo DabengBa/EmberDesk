@@ -76,7 +76,7 @@ import * as stylex from '@stylexjs/stylex';
 import { characterOverlayStyles } from './styles/character-contract.styles';
 import { workspaceShellStyles } from './styles/workspace-panels.styles.js';
 import { SlidingHighlight } from './components/controls/SlidingHighlight';
-import { Button, Theme, ToggleButton } from '@astryxdesign/core';
+import { Button, Stack, Theme, ToggleButton } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
 
@@ -320,8 +320,9 @@ export function ReactWorkspaceShellChrome({
 
 
     return (
-        <header
-            {...stylex.props(workspaceShellStyles.chrome)}
+        <Stack
+            as="header"
+            xstyle={workspaceShellStyles.chrome}
             data-react-workspace-shell-chrome="true"
             data-react-workspace-shell-chrome-status={status}
             data-react-workspace-shell-chrome-context={state.activeContext ?? 'none'}
@@ -330,7 +331,7 @@ export function ReactWorkspaceShellChrome({
             <section {...stylex.props(workspaceShellStyles.context)} aria-label={translate('Current workspace context')}>
                 <div {...stylex.props(workspaceShellStyles.title)}>{contextTitle}</div>
             </section>
-            <nav {...stylex.props(workspaceShellStyles.nav)} aria-label={translate('Workspace navigation')}>
+            <Stack as="nav" xstyle={workspaceShellStyles.nav} aria-label={translate('Workspace navigation')}>
                 <SlidingHighlight selected='button[aria-pressed="true"]' preferred={dockSnapshot.activePanelKind ? `button[data-workspace-shell-panel-entry="${dockSnapshot.activePanelKind}"][aria-pressed="true"]` : undefined} />
                 {workspaceShellNavigationEntries.map(sourceEntry => {
                     const entry = { ...sourceEntry, label: translate(sourceEntry.label) };
@@ -429,8 +430,8 @@ export function ReactWorkspaceShellChrome({
                     <i className="fa-solid fa-keyboard" aria-hidden="true" />
                     <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{translate('Shortcuts')}</span>
                 </button>
-            </nav>
-        </header>
+            </Stack>
+        </Stack>
     );
 }
 

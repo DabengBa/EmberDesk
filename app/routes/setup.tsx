@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { createFileRoute } from '@tanstack/react-router';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
@@ -35,7 +36,7 @@ function SetupPage() {
     }, [setupModeData]);
 
     return (
-        <main {...stylex.props(loginStyles.page)}>
+        <Stack as="main" xstyle={loginStyles.page}>
             {setupModeQuery.isPending ? (
                 <section {...stylex.props(loginStyles.card)} aria-busy="true">
                     <p {...stylex.props(loginStyles.fieldLabel)}>{translate('Reading the installation status...')}</p>
@@ -95,6 +96,6 @@ function SetupPage() {
                 }}
             />
             )}
-        </main>
+        </Stack>
     );
 }

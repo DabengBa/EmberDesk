@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
@@ -256,7 +257,7 @@ export function WorldInfoWorkbenchPanel({
         status,
         recoveryActions,
         children: (
-            <fieldset disabled={operationBusy} style={{ display: 'contents' }}>
+            <fieldset disabled={operationBusy} {...stylex.props(s.contents)}>
             <div
                 {...stylex.props(s.root)}
                 onClickCapture={event => {
@@ -298,7 +299,7 @@ export function WorldInfoWorkbenchPanel({
                     </div>
                 </div>
 
-                <header {...stylex.props(s.bookHeader)} data-world-info-react-header="editor-book">
+                <Stack as="header" xstyle={s.bookHeader} data-world-info-react-header="editor-book">
                     <div {...stylex.props(s.bookRow)}>
                         <i className={iconClass('fa-book-open', s.bookIcon)} aria-hidden="true" />
                         <worldInfoForm.Field name="selectedWorldIndex">
@@ -384,7 +385,7 @@ export function WorldInfoWorkbenchPanel({
                             canDelete={Boolean(bridgeState.deleteMenuPresent)}
                         />
                     </div>
-                </header>
+                </Stack>
 
                 <div {...stylex.props(s.body)} data-world-info-react-layout="split">
                     <div

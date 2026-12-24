@@ -1,4 +1,4 @@
-import { Link } from '@astryxdesign/core';
+import { Link, Stack } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -89,10 +89,11 @@ function PaginationNavItem({
     onNavigate: (page: number) => void;
 }) {
     return (
-        <li
+        <Stack
+            as="li"
             className={className}
             data-num={disabled ? undefined : page}
-            title={disabled ? undefined : title}
+            aria-label={disabled ? undefined : title}
         >
             <Link
                 href={`#page-${page}`}
@@ -116,7 +117,7 @@ function PaginationNavItem({
             >
                 {glyph}
             </Link>
-        </li>
+        </Stack>
     );
 }
 
@@ -151,7 +152,7 @@ function CharacterLibraryPagination({
             <div className="paginationjs-nav J-paginationjs-nav">{pagination.label}</div>
             {totalPages > 1 && (
                 <div className="paginationjs-pages">
-                    <ul>
+                    <Stack as="ul" direction="horizontal">
                         <PaginationNavItem
                             className={`paginationjs-first${isFirstPage ? ' disabled' : ' J-paginationjs-first'}`}
                             disabled={isFirstPage}
@@ -184,7 +185,7 @@ function CharacterLibraryPagination({
                             glyph={'\u00BB'}
                             onNavigate={goToPage}
                         />
-                    </ul>
+                    </Stack>
                 </div>
             )}
             <div className="paginationjs-size-changer">

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button, Heading, Link } from '@astryxdesign/core';
+import { Button, Heading, Link, Stack } from '@astryxdesign/core';
 import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -31,7 +31,7 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
     onToggleDiagnostics: () => void;
 }) {
     return (
-        <header {...stylex.props(settingsStyles.pageHeader)}>
+        <Stack as="header" xstyle={settingsStyles.pageHeader}>
             <div {...stylex.props(settingsStyles.pageHeaderRow)}>
                 <div>
                     <Heading level={1} {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</Heading>
@@ -56,13 +56,13 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
                     />
                 </div>
             </div>
-        </header>
+        </Stack>
     );
 }
 
 export function SettingsSectionNav({ scrollPaneRef }: { scrollPaneRef: RefObject<HTMLDivElement | null> }) {
     return (
-        <nav aria-label={t('Settings sections')} {...stylex.props(settingsStyles.sectionNav)}>
+        <Stack as="nav" aria-label={t('Settings sections')} xstyle={settingsStyles.sectionNav}>
             {settingsSections.map(([id, label]) => (
                 <Link key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
                     const pane = scrollPaneRef.current;
@@ -74,7 +74,7 @@ export function SettingsSectionNav({ scrollPaneRef }: { scrollPaneRef: RefObject
                     pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                 }}>{t(label)}</Link>
             ))}
-        </nav>
+        </Stack>
     );
 }
 

@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import {
     HotkeysProvider,
@@ -59,7 +59,7 @@ function ShortcutItemRow({
     const formatted = binding ? formatForDisplay(binding) : translate('Unassigned');
 
     return (
-        <li {...stylex.props(s.row)}>
+        <Stack as="li" xstyle={s.row}>
             <div {...stylex.props(s.rowInfo)}>
                 <span {...stylex.props(s.rowName)}>{translate(name)}</span>
                 {description && <span {...stylex.props(s.rowDesc)}>{translate(description)}</span>}
@@ -89,7 +89,7 @@ function ShortcutItemRow({
                     />
                 )}
             </div>
-        </li>
+        </Stack>
     );
 }
 
@@ -135,7 +135,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                 if (event.target === event.currentTarget) onClose();
             }}
         >
-            <header {...stylex.props(s.header)}>
+            <Stack as="header" xstyle={s.header}>
                 <div>
                     <Heading level={2} id={titleId} {...stylex.props(s.title)}>{translate('Keyboard shortcuts')}</Heading>
                     <p {...stylex.props(s.subtitle)}>
@@ -143,13 +143,13 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                     </p>
                 </div>
                 <ContractButton variant="ghost" label="Close" onClick={onClose} />
-            </header>
+            </Stack>
 
             <div {...stylex.props(s.body)}>
                 {groups.map(([groupName, groupItems]) => (
                     <section key={groupName} {...stylex.props(s.group)}>
                         <Heading level={3} {...stylex.props(s.groupTitle)}>{translate(groupName)}</Heading>
-                        <ul {...stylex.props(s.list)}>
+                        <Stack as="ul" xstyle={s.list}>
                             {groupItems.map(item => (
                                 <ShortcutItemRow
                                     key={item.appHotkey.id}
@@ -160,7 +160,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                                     isCustom={item.isCustom}
                                 />
                             ))}
-                        </ul>
+                        </Stack>
                     </section>
                 ))}
             </div>

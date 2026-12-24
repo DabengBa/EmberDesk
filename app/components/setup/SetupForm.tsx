@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { setupMessages } from '@/lib/setup-helpers';
@@ -57,16 +57,16 @@ export function SetupForm({
 
     return (
         <section {...stylex.props(loginStyles.card)} id="setupCard" aria-labelledby="setup-title">
-            <header {...stylex.props(loginStyles.header)}>
+            <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="setup-title" {...stylex.props(loginStyles.headerTitle)}>{isSetPasswordMode ? translate('Set password') : translate('Initial setup')}</Heading>
-            </header>
+            </Stack>
 
             <form id="setupForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>
                 <div {...stylex.props(loginStyles.fieldGroup)}>
                     <form.Field name="handle">
                         {(field: any) => (
-                            <div id="handleField" {...stylex.props(loginStyles.field)} style={{ display: isSetPasswordMode ? 'none' : undefined }}>
+                            <div id="handleField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
                                 <label htmlFor="handle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
                                 <input
                                     {...stylex.props(loginStyles.input)}
@@ -93,7 +93,7 @@ export function SetupForm({
 
                     <form.Field name="displayName">
                         {(field: any) => (
-                            <div id="nameField" {...stylex.props(loginStyles.field)} style={{ display: isSetPasswordMode ? 'none' : undefined }}>
+                            <div id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
                                 <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <span {...stylex.props(loginStyles.labelNote)}>{translate('(optional)')}</span></label>
                                 <input
                                     {...stylex.props(loginStyles.input)}

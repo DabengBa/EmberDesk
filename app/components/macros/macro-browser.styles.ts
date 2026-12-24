@@ -250,4 +250,5 @@ export const macroBrowserStyles = stylex.create({
     detailAliasListCode: { fontFamily: 'var(--monoFontFamily)', backgroundColor: 'var(--form-control-bg)', padding: '0.2em 0.5em', borderRadius: '3px' },
     detailAliasCodeHidden: { textDecorationLine: 'line-through', textDecorationStyle: 'dashed' },
     detailHiddenBadge: { fontSize: '0.75em', opacity: 0.7, fontStyle: 'italic' },
+    contents: { display: 'contents' },
 });

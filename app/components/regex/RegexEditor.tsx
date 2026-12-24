@@ -1,4 +1,4 @@
-import { Divider, Heading, Link } from '@astryxdesign/core';
+import { Collapsible, Divider, Heading, Link } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -132,10 +132,9 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 <div>
                     <textarea id="regex_replace_string" className="regex_replace_string text_pole wide100p textarea_compact" aria-label="Replace With" data-i18n="[aria-label]Replace With" placeholder={translate('Leave blank to delete matched text')} rows={3} value={draft.replaceString} onChange={event => change({ replaceString: event.target.value })}></textarea>
                 </div>
-                <details>
-                    <summary><small>{translate('Replacement syntax')}</small></summary>
+                <Collapsible defaultIsOpen={false} trigger={<small>{translate('Replacement syntax')}</small>}>
                     <small>{translate('Use {{match}} for the entire match, $1, $2, etc. for numbered capture groups, or $<name> for named capture groups.')}</small>
-                </details>
+                </Collapsible>
             </div>
             <div className="flex1">
                 <label htmlFor="regex_trim_strings" className="title_restorable">

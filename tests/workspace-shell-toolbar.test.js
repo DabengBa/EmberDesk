@@ -16,7 +16,7 @@ describe('workspace shell toolbar', () => {
         expect(navButtonStyles).toContain('\':focus-visible\': \'#c88a3b\'');
         expect(navButtonStyles).toContain('\':focus-visible\': \'0 0 0 2px rgb(200 138 59 / 16%)\'');
         expect(toolbarStyles).toContain('[shellChromeNarrow]');
-        expect(workspaceSource).toContain('<nav {...stylex.props(workspaceShellStyles.nav)} aria-label={translate(\'Workspace navigation\')}>');
+        expect(workspaceSource).toContain('<Stack as="nav" xstyle={workspaceShellStyles.nav} aria-label={translate(\'Workspace navigation\')}>');
         expect(workspaceSource).toContain('aria-label={panelActionLabel}');
         expect(workspaceSource).toMatch(/<ToggleButton\b[^>]*isPressed=\{isNavActive\}/);
         expect(workspaceSource).toContain('<span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>');

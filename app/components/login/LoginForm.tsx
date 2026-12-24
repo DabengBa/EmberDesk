@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
@@ -44,11 +44,11 @@ export function LoginForm({
             : translate('Sign in');
 
     return (
-        <section {...stylex.props(loginStyles.card)} id="loginCard" style={{ display: loginVisible ? 'block' : 'none' }} aria-labelledby="login-title">
-            <header {...stylex.props(loginStyles.header)}>
+        <section {...stylex.props(loginStyles.card, !loginVisible && loginStyles.hidden)} id="loginCard" aria-labelledby="login-title">
+            <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="login-title" {...stylex.props(loginStyles.headerTitle)}>EmberDesk</Heading>
-            </header>
+            </Stack>
 
             <form id="loginForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>
                 <div {...stylex.props(loginStyles.fieldStack)}>
