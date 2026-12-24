@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 type AnyRecord = Record<string, any>;
 
 function createToolbarDomCommands(ports: AnyRecord) {
@@ -6,7 +7,7 @@ function createToolbarDomCommands(ports: AnyRecord) {
 
     function applySearch(searchQuery: unknown) {
         ports.updateToolbarStateOwner({ searchQuery });
-        const normalizedQuery = String(searchQuery ?? '');
+        const normalizedQuery = toSafeString(searchQuery ?? '');
         const input = doc.getElementById('emberdesk-react-character-search') as HTMLInputElement | null;
         if (input && input instanceof globalObject.HTMLInputElement && input.value !== normalizedQuery) {
             input.value = normalizedQuery;

@@ -57,7 +57,7 @@ export interface RuntimeSettingsPersistencePorts {
     applyResolution: (changes: Array<{ path: string[]; value: any }>) => unknown;
     onConflict: (notify: boolean) => unknown;
     onError: () => unknown;
-    emitUpdated: () => Promise<unknown> | unknown;
+    emitUpdated: () => unknown;
 }
 
 interface PersistenceState {

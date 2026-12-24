@@ -9,7 +9,7 @@ export interface WireLogDetailToolbarProps {
     replyText: string | null;
     isDeleting: boolean;
     onDelete?: (id: string) => void;
-    onCopy(kind: 'record' | 'messages' | 'reply'): void;
+    onCopy: (kind: 'record' | 'messages' | 'reply') => void;
 }
 
 /** Toolbar with record-level copy, download and delete actions. */

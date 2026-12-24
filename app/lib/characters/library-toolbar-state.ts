@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 type AnyRecord = Record<string, any>;
 
 interface SortDefinition {
@@ -43,12 +44,12 @@ export function createCharacterLibraryToolbarState(ports: AnyRecord) {
 
     function updateOwner({ searchQuery, sortValue }: { searchQuery?: unknown; sortValue?: unknown } = {}) {
         if (searchQuery !== undefined) {
-            characterLibraryToolbarState.searchQuery = String(searchQuery ?? '');
+            characterLibraryToolbarState.searchQuery = toSafeString(searchQuery ?? '');
             characterLibraryToolbarState.hasSearchQuery = true;
         }
 
         if (sortValue !== undefined) {
-            characterLibraryToolbarState.sortValue = String(sortValue ?? '0:::');
+            characterLibraryToolbarState.sortValue = toSafeString(sortValue ?? '0:::');
             characterLibraryToolbarState.hasSortValue = true;
         }
     }
@@ -98,13 +99,13 @@ export function createCharacterLibraryToolbarState(ports: AnyRecord) {
     return {
         state: characterLibraryToolbarState,
         updateOwner,
-        getSearchQuery() {
+        getSearchQuery: () => {
             if (!characterLibraryToolbarState.hasSearchQuery) {
                 updateOwner({ searchQuery: ports.entitiesFilter.getFilterData(ports.filterTypes.SEARCH) });
             }
             return characterLibraryToolbarState.searchQuery;
         },
-        getSortValue() {
+        getSortValue: () => {
             if (!characterLibraryToolbarState.hasSortValue) {
                 updateOwner({ sortValue: getSelectedSortValue() });
             }
@@ -152,7 +153,7 @@ function createNavigationBridgeCommands(ports: AnyRecord) {
         openCharacterFilePicker: openFilePicker,
         openExternalCharacterImport: openExternalDialog,
         applySearchQuery(searchQuery: unknown) {
-            const normalizedQuery = String(searchQuery ?? '');
+            const normalizedQuery = toSafeString(searchQuery ?? '');
             const searchState = globalObject.__emberDeskCharacterLibrarySearchState;
             if (searchState?.query === normalizedQuery && !searchState.force) {
                 return;
@@ -257,7 +258,7 @@ function createListBridgeCommands(ports: AnyRecord) {
             void syncToolbarState();
         },
         setTagFilter(tagId: string | number, nextState: unknown) {
-            setTagFilterStateFn(String(tagId), String(nextState ?? ''), entitiesFilterBridge);
+            setTagFilterStateFn(String(tagId), toSafeString(nextState ?? ''), entitiesFilterBridge);
             void syncToolbarState();
         },
         clearTagFilter(tagId: string | number) {

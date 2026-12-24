@@ -27,7 +27,7 @@ export function DialoguePopupInput({ controller }: { controller: ReturnType<type
  * The shell retains stable hosts; React buttons call the dialogue commands
  * and keep their IDs and result attributes for native consumers.
  */
-export function DialoguePopupControls({ commands }: { commands?: { confirmDialoguePopup(): void; cancelDialoguePopup(): void } } = {}) {
+export function DialoguePopupControls({ commands }: { commands?: { confirmDialoguePopup: () => void; cancelDialoguePopup: () => void } } = {}) {
     return (
         <>
             <ContractButton
@@ -47,12 +47,12 @@ export function DialoguePopupControls({ commands }: { commands?: { confirmDialog
 export interface DialogueDelMesRuntime {
     controller: ReturnType<typeof createBulkDeleteController>;
 
-    deletingLabel(): string;
-    deleteFrom(index: number): Promise<boolean>;
-    requestComposerFocus(): void;
+    deletingLabel: () => string;
+    deleteFrom: (index: number) => Promise<boolean>;
+    requestComposerFocus: () => void;
 }
 
-export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, requestComposerFocus, children }: DialogueDelMesRuntime & { children(active: boolean): ReactNode }) {
+export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, requestComposerFocus, children }: DialogueDelMesRuntime & { children: (active: boolean) => ReactNode }) {
     const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
     const wasActive = useRef(false);
     useLayoutEffect(() => {

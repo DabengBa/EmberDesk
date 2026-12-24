@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 export interface CharacterLibrarySearchPerfPorts {
     documentObject: Document;
     performanceObject: { now: () => number };
@@ -21,7 +22,7 @@ export function createCharacterLibrarySearchPerf(ports: CharacterLibrarySearchPe
 
         const searchInput = ports.documentObject.getElementById('emberdesk-react-character-search') as HTMLInputElement | null;
         const searchStatus = ports.documentObject.querySelector('[data-character-library-command="search-status"]') as HTMLElement | null;
-        const normalizedQuery = String(query ?? '');
+        const normalizedQuery = toSafeString(query ?? '');
         const startedAt = ports.performanceObject.now();
         const pageLoadedPromise = new Promise<number | null>(resolve => {
             let settled = false;

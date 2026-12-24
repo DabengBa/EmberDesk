@@ -17,7 +17,7 @@ interface WorkspaceSessionState {
         characterIndex: string | null;
         chatId: string | null;
     }): void;
-    setOnlineStatus(onlineStatus: string): void;
+    setOnlineStatus: (onlineStatus: string) => void;
     setRouteHydrated(hydrated: boolean): void;
     reset(): void;
 }

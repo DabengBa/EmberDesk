@@ -30,7 +30,7 @@ async function callTokenizerAsync(type: number, str: string): Promise<number> {
 /**
  * Gets the token count for a string using the current model tokenizer.
  */
-export async function getTokenCountAsync(str: string, padding: number | undefined = undefined): Promise<number> {
+export async function getTokenCountAsync(str: string, padding?: number): Promise<number> {
     if (typeof str !== 'string' || !str?.length) {
         return 0;
     }
@@ -76,7 +76,7 @@ export async function getTokenCountAsync(str: string, padding: number | undefine
  * Gets the token count for a string using the current model tokenizer.
  * @deprecated Use getTokenCountAsync instead.
  */
-export async function getTokenCount(str: string, padding: number | undefined = undefined): Promise<number> {
+export async function getTokenCount(str: string, padding?: number): Promise<number> {
     if (typeof str !== 'string' || !str?.length) {
         return 0;
     }

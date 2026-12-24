@@ -54,5 +54,5 @@ export async function createBackupArchive(handle: string, response: Response) {
     archive.pipe(response);
 
     archive.glob('**/*', { cwd: staging, follow: false, stat: true, dot: true });
-    archive.finalize();
+    void archive.finalize();
 }

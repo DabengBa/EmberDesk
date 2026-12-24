@@ -1,3 +1,4 @@
+import { toSafeString } from './object-utils.ts';
 type CharacterBook = { name?: unknown; description?: unknown; scan_depth?: unknown; token_budget?: unknown; recursive_scanning?: unknown; entries?: Array<{ uid?: unknown; key?: unknown; content?: unknown; comment?: unknown; order?: unknown; position?: unknown; disable?: unknown; selective?: unknown }> };
 type Payload = {
     avatar?: unknown; name?: unknown; fav?: unknown; chat_size?: unknown; date_last_chat?: unknown; data_size?: unknown; tags?: unknown; shallow?: unknown;
@@ -49,7 +50,7 @@ function normalizeCharacterListPayload(payload: unknown) {
 
     return payload
         .map((item: Payload) => toComparableCharacterSummary(item))
-        .sort((left, right) => String(left.avatar).localeCompare(String(right.avatar)));
+        .sort((left, right) => toSafeString(left.avatar).localeCompare(toSafeString(right.avatar)));
 }
 
 function normalizeDeleteRefreshPayload(payload: Payload | null, { includeMetrics = false } = {}) {

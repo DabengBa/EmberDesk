@@ -7,6 +7,7 @@ import { formatBytes } from '../util.ts';
 import { createTextMatcher, getPreviewMessage } from './chat-route-service.ts';
 import type { ChatInfo } from './chats.ts';
 import type { UserDirectoryList } from '../user-types.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type ChatDirectories = Pick<UserDirectoryList, 'chats' | 'characters'>;
 type Dependencies = {
@@ -50,7 +51,7 @@ function parseCanonicalPayload(payloadJson: unknown, fieldName: string): Payload
         return payload as PayloadView;
     } catch (error) {
         const caught = error as { message?: unknown } | null | undefined;
-        throw new Error(`Canonical chat ${fieldName} is invalid: ${String(caught?.message ?? caught ?? '')}`);
+        throw new Error(`Canonical chat ${fieldName} is invalid: ${toSafeString(caught?.message ?? caught ?? '')}`);
     }
 }
 
@@ -150,7 +151,7 @@ function buildSearchPayload(summary: Summary) {
 
 function buildRecentPayload(summary: Summary, {
     metadata = false,
-    avatar = undefined,
+    avatar,
 }: { metadata?: boolean; avatar?: string } = {}): RecentChat {
     const lastPayload = summary.lastPayloadJson
         ? parseCanonicalPayload(summary.lastPayloadJson, 'message payload')

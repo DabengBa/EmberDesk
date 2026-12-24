@@ -30,6 +30,7 @@ import {
     getCanonicalSettingsDocument,
     upsertCanonicalSettingsDocument,
 } from './settings-store.ts';
+import { toSafeString } from '../object-utils.ts';
 
 const SETTINGS_FEATURE_KEY = 'feature_settings';
 const WIRE_LOG_SETTINGS_KEY = 'wire_log';
@@ -211,13 +212,13 @@ async function writeWireLogSettings(request: Request, patch: object) {
  * @returns {boolean} Whether the failure was a rejected id or date
  */
 function isInvalidInputError(error: unknown) {
-    return /invalid/.test(String((error as { message?: unknown } | null | undefined)?.message ?? ''));
+    return /invalid/.test(toSafeString((error as { message?: unknown } | null | undefined)?.message ?? ''));
 }
 
 function sendBadRequest(response: Response, error: unknown) {
     return response.status(400).json({
         error: true,
-        message: String((error as { message?: unknown } | null | undefined)?.message ?? 'invalid request'),
+        message: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? 'invalid request'),
     });
 }
 

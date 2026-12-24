@@ -42,7 +42,7 @@ export interface PopulateFileAttachmentOptions {
 export async function populateFileAttachment(
     message: Record<string, any> | null | undefined,
     inputId = 'file_form_input',
-    { isCurrent = () => true, reset = true, stageFile = undefined }: PopulateFileAttachmentOptions = {},
+    { isCurrent = () => true, reset = true, stageFile }: PopulateFileAttachmentOptions = {},
 ): Promise<void> {
     const characterName = name2 ?? '';
     const fileInput = document.getElementById(inputId) as HTMLInputElement | null;
@@ -314,5 +314,5 @@ export async function openFilePopup(attachment: FileAttachment): Promise<void> {
     addCopyToCodeBlocks(modalTemplate);
 
     const uiPorts = getChatMessageUiPorts();
-    uiPorts.callGenericPopup(modalTemplate, uiPorts.POPUP_TYPE.TEXT, '', { wide: true, large: true });
+    void uiPorts.callGenericPopup(modalTemplate, uiPorts.POPUP_TYPE.TEXT, '', { wide: true, large: true });
 }

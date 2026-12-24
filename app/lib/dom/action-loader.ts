@@ -29,7 +29,7 @@ export type ActionLoaderToastModeValue = (typeof ActionLoaderToastMode)[keyof ty
 
 export interface ActionLoaderOptions {
     blocking?: boolean;
-    toastMode?: ActionLoaderToastModeValue | string;
+    toastMode?: ActionLoaderToastModeValue | (string & {});
     slug?: string | null;
     message?: string;
     title?: string;
@@ -310,7 +310,7 @@ async function hideOverlay({ immediate = false } = {}): Promise<void> {
         const hasTransitions = shouldAnimateOverlayHide({ transitionDuration, immediate });
         if (hasTransitions) {
             const events = ['transitionend', 'webkitTransitionEnd', 'oTransitionEnd', 'MSTransitionEnd'];
-            new Promise<void>(done => {
+            void new Promise<void>(done => {
                 const finish = () => {
                     clearTimeout(timeout);
                     for (const event of events) loaderElement.removeEventListener(event, finish);

@@ -110,7 +110,7 @@ export function createWireLogRecorder({
         pending.push(task);
         // Do not let the pending list grow without bound in a long session.
         if (pending.length > 64) {
-            pending.splice(0, pending.length - 64);
+            void pending.splice(0, pending.length - 64);
         }
     }
 

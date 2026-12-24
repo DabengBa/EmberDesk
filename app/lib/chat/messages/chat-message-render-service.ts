@@ -13,6 +13,7 @@ import {
 } from './chat-message-render-descriptor.ts';
 import { chatMediaPresentationClasses } from '../media-presentation.ts';
 import { humanFileSize } from '../../utils/index.ts';
+import { toSafeString } from '../../utils/string.ts';
 
 export const RENDER_SERVICE_OWNER = 'render-service';
 
@@ -307,7 +308,7 @@ function buildMediaAttachmentHtml(
                 `<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption ${p.caption}"></div>`,
                 `<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete ${p.swipeButton}"></div>`,
                 '</div>',
-                `<img class="mes_img ${p.img}" src="${url}" title="${title}" />`,
+                `<img class="mes_img ${String(p.img)}" src="${url}" title="${title}" />`,
                 '</div>',
             ].join('');
     }
@@ -356,7 +357,7 @@ function buildFileHtml(files: Array<Record<string, any>>): string {
  * @returns {string}
  */
 function escapeHtml(value: unknown): string {
-    return String(value ?? '')
+    return toSafeString(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')

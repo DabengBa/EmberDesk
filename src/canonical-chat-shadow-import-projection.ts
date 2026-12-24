@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { toSafeString } from './object-utils.ts';
 
 export type ChatDirectories = { root: string; chats: string; groupChats: string; storage?: string };
 export type ChatItem = { ownerType: 'character' | 'group'; ownerId: string; sourcePath: string; filePath: string };
@@ -143,7 +144,7 @@ export function getManagedMediaByCompatibilityPath(db: DatabaseSync) {
             WHERE deleted_at_ms IS NULL
         `).all().map(row => [row.compatibility_path, row.blob_id]));
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
             return new Map();
         }
         throw error;

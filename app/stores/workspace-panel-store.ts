@@ -270,7 +270,7 @@ export function recordWorkspacePanelMount(kind: string, state: unknown = null, b
     });
 }
 
-export function recordWorkspacePanelUpdate(kind: string, state: unknown = null, bridge: unknown = undefined): void {
+export function recordWorkspacePanelUpdate(kind: string, state: unknown = null, bridge?: unknown): void {
     assertWorkspacePanelKind(kind);
     const previousSnapshot = getWorkspacePanelSnapshot(kind);
     setWorkspacePanelSnapshot(kind, {

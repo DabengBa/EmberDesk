@@ -19,7 +19,7 @@ type WorkspaceUiContextPorts = {
     getMediaDisplay(...args: any[]): unknown;
     getMediaIndex(...args: any[]): unknown;
     saveSettingsDebounced(...args: any[]): unknown;
-    setOnlineStatus(...args: any[]): unknown;
+    setOnlineStatus: (...args: any[]) => unknown;
     substituteParams(...args: any[]): unknown;
     withGeneratingModel(...args: any[]): unknown;
     getCharacters(): unknown;

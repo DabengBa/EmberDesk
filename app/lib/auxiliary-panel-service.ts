@@ -5,11 +5,11 @@ export interface AuxiliaryPanelPorts<Module, Host, Focus> {
     isConnected(host: Host): boolean;
     mount(module: Module, host: Host, close: () => void): void;
     unmount(module: Module, host: Host): void;
-    remove(host: Host): void;
+    remove: (host: Host) => void;
     captureFocus?(): Focus;
     restoreFocus?(focus: Focus | undefined): void;
     canOpen?(): boolean;
-    onError(error: unknown): void;
+    onError: (error: unknown) => void;
     /** Skip automatic focus restoration when the caller owns its timing. */
     deferFocusRestore?: boolean;
 }

@@ -267,7 +267,7 @@ function getCharacterAuthoringReactCommands() {
     });
 }
 
-const publishReactCharacterAuthoringSnapshot = createWorldInfoMountScheduler(async (stateOverrides: AnyRecord | undefined = undefined) => {
+const publishReactCharacterAuthoringSnapshot = createWorldInfoMountScheduler(async (stateOverrides?: AnyRecord) => {
     const features = getWorkspaceReactFeatures();
     if (!features?.reactPanels?.characterAuthoring) {
         // Sole-owner surface: never re-enable legacy form as product fallback.

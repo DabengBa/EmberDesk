@@ -9,6 +9,7 @@ import { persistCanonicalAuditStatusInTransaction } from './canonical-sqlite-sha
 import { withCanonicalTransaction } from './canonical-sqlite.ts';
 import { WORLD_PROJECTION_INTENT_PREFIX, resolveWorldProjectionPath } from './canonical-world-info-projection.ts';
 import { getCanonicalWorldInfoBook, listCanonicalWorldInfoBookRows } from './endpoints/world-info-store.ts';
+import { toSafeString } from './object-utils.ts';
 
 const WORLD_INFO_AUDIT_SCOPE = 'world_info';
 type Directories = { root: string; worlds: string; storage: string };
@@ -214,7 +215,7 @@ function auditWorldInfoInTransaction({
                 status: 'error',
                 driftTypes: ['audit_error'],
                 details: {
-                    errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                    errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
                 },
                 auditedAtMs,
             }));

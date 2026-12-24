@@ -15,7 +15,7 @@ export interface StreamMessagePorts {
     checkDom(messageId: number): Promise<void>;
     updateVisibility(): void;
     clean(text: string, isFinal: boolean, stoppingStrings: string[]): string;
-    count(text: string, token: string): number;
+    count: (text: string, token: string) => number;
     isOdd(count: number): boolean;
     startUI(): void;
     stopUI(): void;
@@ -44,7 +44,7 @@ export interface StreamMessageSession {
     isFinalizing: boolean;
     isStopped: boolean;
     abortController: AbortController;
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     reasoningHandler: { process(messageId: number, changed: boolean, prompt: unknown): Promise<unknown>; finish(messageId: number): Promise<unknown> };
     promptReasoning: unknown;
     onProgressStreaming(messageId: number, text: string, isFinal: boolean): Promise<void>;

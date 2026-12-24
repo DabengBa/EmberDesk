@@ -13,18 +13,18 @@ export interface CompletedStreamProcessor<ToolCalls> {
 }
 
 export interface StreamAttemptPorts<ToolCalls, Invocation, Step, Meta, Result> {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     clean(text: string): string;
     assertAllowed(count: number): void;
     lastMessage(): { mes?: string; extra?: { reasoning?: unknown } } | undefined;
     hasToolCalls(calls: ToolCalls): boolean;
     deleteLast(): Promise<unknown>;
-    setModel(messageId: number, model: string): void;
+    setModel: (messageId: number, model: string) => void;
     finalizeIntermediary(messageId: number, text: string): Promise<unknown>;
     invokeTools(calls: ToolCalls, options: { reasoningText: string; assistantMessage: { role: 'assistant'; content: string | null; reasoning?: string; signature?: string } }): Promise<{ invocations: Invocation[]; stealthCalls: unknown[]; errors?: unknown[] }>;
     showErrors(errors: unknown[]): void;
-    endPipeline(): void;
-    unblock(type: string): void;
+    endPipeline: () => void;
+    unblock: (type: string) => void;
     clearProcessor(): void;
     prepareRound(invocations: Invocation[]): { action: string; text: string; step: Step; meta: Meta } | null | undefined;
     saveInvocations(invocations: Invocation[]): Promise<unknown>;

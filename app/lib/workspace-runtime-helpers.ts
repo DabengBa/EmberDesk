@@ -1,3 +1,4 @@
+import { toSafeString } from './utils/string.ts';
 export interface ExtractJsonOptions {
     mainApi?: string | null;
     chatCompletionSource?: string | null;
@@ -77,7 +78,7 @@ export function extractMessageFromData(
             .filter(Boolean)
             .join('');
     }
-    return typeof result === 'string' ? result : String(result ?? '');
+    return typeof result === 'string' ? result : toSafeString(result ?? '');
 }
 
 /**

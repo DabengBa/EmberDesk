@@ -108,7 +108,7 @@ export type WorkspacePanelProps = {
         content: ComponentProps<typeof DialoguePopupContent>;
         commands: NonNullable<ComponentProps<typeof DialoguePopupControls>>['commands'];
     };
-    exportCharacter(format: string): void;
+    exportCharacter: (format: string) => void;
 };
 
 async function prepareWorkspaceBootstrap() {

@@ -18,6 +18,7 @@ import {
     replaceCanonicalSecretRecords,
 } from './endpoints/canonical-secrets-store.ts';
 import { uuidv4 } from './util.ts';
+import { toSafeString } from './object-utils.ts';
 
 export const CANONICAL_SECRETS_AUDIT_SCOPE = 'secrets';
 const CANONICAL_SECRETS_FILE = 'secrets.json';
@@ -280,7 +281,7 @@ export function auditCanonicalSecretsShadowImport({
     try {
         db.prepare('SELECT 1 FROM secret_records LIMIT 1').get();
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: secret_records')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: secret_records')) {
             return {
                 ok: false,
                 handle,

@@ -39,12 +39,12 @@ export interface ChatHistoryCommandsDeps {
     renderTemplateFragment: (name: string) => Promise<DocumentFragment | Node>;
     doNewChat: (options: { deleteCurrentChat: boolean }) => Promise<unknown>;
     createNewChatPath: () => Promise<string | null | undefined>;
-    continueLastReply: () => Promise<unknown> | unknown;
+    continueLastReply: () => unknown;
     canRegenerateLastReply: () => boolean;
     openMessageDelete: () => void;
     regenerateLastReply: () => Promise<unknown>;
-    closeCurrentChat: () => Promise<unknown> | unknown;
-    newAssistantChat: () => Promise<unknown> | unknown;
+    closeCurrentChat: () => unknown;
+    newAssistantChat: () => unknown;
     openChatMemoryPanel: () => void;
     openWireLogPanel: () => void;
     backToMainChat: () => Promise<unknown>;
@@ -311,7 +311,7 @@ export function createChatHistoryCommands({
     }
 
     return {
-        runHistoryRowCommand(command: string, ...args: any[]): Promise<unknown> {
+        runHistoryRowCommand: (command: string, ...args: any[]): Promise<unknown> => {
             if (!Object.hasOwn(historyRowCommands, command)) throw new Error(`History command unavailable: ${command}`);
             return historyRowCommands[command](...args);
         },

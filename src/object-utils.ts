@@ -256,8 +256,20 @@ export function defaultsDeep(
     return target;
 }
 
+export function toSafeString(value: unknown, fallback = ''): string {
+    if (value == null) return fallback;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' || typeof value === 'symbol') {
+        return String(value);
+    }
+    if (value instanceof Error) return value.message || fallback || value.name;
+    if (value instanceof Date || value instanceof RegExp || value instanceof URL) return value.toString();
+    if (Array.isArray(value)) return value.map(item => toSafeString(item)).join(',');
+    return fallback;
+}
+
 export function deburr(value: unknown): string {
-    const str = String(value ?? '');
+    const str = toSafeString(value);
     if (!str) {
         return '';
     }

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getCanonicalMigrationStatus } from './canonical-sqlite-migrations.ts';
 import { persistCanonicalAuditStatus } from './canonical-sqlite-shadow-import.ts';
+import { toSafeString } from './object-utils.ts';
 
 type MigrationStatus = ReturnType<typeof getCanonicalMigrationStatus>;
 
@@ -27,7 +28,7 @@ export function auditProjectionlessSlice(db: DatabaseSync, handle: string, audit
     try {
         db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes(`no such table: ${table}`)) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes(`no such table: ${table}`)) {
             return {
                 ok: false,
                 handle,

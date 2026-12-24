@@ -56,7 +56,7 @@ export function checkQuotaError(data: any, { quiet = false }: Record<string, any
     }
 
     if (data.quota_error) {
-        if (!quiet) renderTemplateAsync('quotaError').then((html) => Popup.show.text('Quota Error', html));
+        if (!quiet) void renderTemplateAsync('quotaError').then((html) => Popup.show.text('Quota Error', html));
 
         // this does not throw correctly (equiv to Error("[object Object]"))
         // if trying to fix "[object Object]" displayed to users, start here

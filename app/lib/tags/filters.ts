@@ -256,7 +256,7 @@ export function loadFilterStatesForContext(filterHelper: any, storagePrefix: str
     filterHelper.setFilterData(FILTER_TYPES.TAG, tagFilterData, true);
 }
 
-function toggleTagThreeState(element: Element, { stateOverride = undefined }: { stateOverride?: any } = {}): string {
+function toggleTagThreeState(element: Element, { stateOverride }: { stateOverride?: any } = {}): string {
     const filterStates = FILTER_STATES as Record<string, { key: string; class: string }>;
     const states = Object.keys(filterStates);
 

@@ -7,7 +7,7 @@ import { resolveTagListElements, printTagList } from './render.ts';
 
 export function filterByTagState(
     entities: any[],
-    { globalDisplayFilters = false, subForEntity = undefined, filterHidden = true }: {
+    { globalDisplayFilters = false, subForEntity, filterHidden = true }: {
         globalDisplayFilters?: boolean;
         subForEntity?: any;
         filterHidden?: boolean;

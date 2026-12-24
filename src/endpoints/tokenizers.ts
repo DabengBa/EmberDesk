@@ -38,7 +38,7 @@ router.post('/deepseek/decode', createWebTokenizerDecodingHandler(deepseekTokeni
 
 router.post('/openai/encode', async function (req, res) {
     try {
-        const queryModel = String(req.query.model || '');
+        const queryModel = typeof req.query.model === 'string' ? req.query.model : '';
 
         if (queryModel.includes('llama3') || queryModel.includes('llama-3')) {
             const handler = createWebTokenizerEncodingHandler(llama3_tokenizer);
@@ -111,7 +111,7 @@ router.post('/openai/encode', async function (req, res) {
 
 router.post('/openai/decode', async function (req, res) {
     try {
-        const queryModel = String(req.query.model || '');
+        const queryModel = typeof req.query.model === 'string' ? req.query.model : '';
 
         if (queryModel.includes('llama3') || queryModel.includes('llama-3')) {
             const handler = createWebTokenizerDecodingHandler(llama3_tokenizer);
@@ -187,7 +187,7 @@ router.post('/openai/count', async function (req, res) {
         if (!req.body) return res.sendStatus(400);
 
         let num_tokens = 0;
-        const queryModel = String(req.query.model || '');
+        const queryModel = typeof req.query.model === 'string' ? req.query.model : '';
         const model = getTokenizerModel(queryModel);
 
         if (model === 'claude') {

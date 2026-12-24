@@ -79,7 +79,7 @@ export function createMessageDeletionCommands(
         deps.refresh();
         await deps.save();
         await deps.emit('MESSAGE_DELETED', id);
-        if (deps.getChatId() === chatId) await refreshBulk();
+        if (deps.getChatId() === chatId) refreshBulk();
         return true;
     }
 

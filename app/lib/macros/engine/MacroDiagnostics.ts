@@ -80,7 +80,7 @@ export function logMacroInternalError({ message, call, macroName, error }: any) 
  *
  * @param {{ message: string, macroName?: string, error?: any }} options
  */
-export function logMacroRegisterWarning({ message, macroName, error = undefined }: any) {
+export function logMacroRegisterWarning({ message, macroName, error }: any) {
     const payload = buildMacroPayload({ macroName, error });
     console.warn('[Macro] Warning:', message, payload);
 }
@@ -91,7 +91,7 @@ export function logMacroRegisterWarning({ message, macroName, error = undefined 
  *
  * @param {{ message: string, macroName?: string, error?: any }} options
  */
-export function logMacroRegisterError({ message, macroName, error = undefined }: any) {
+export function logMacroRegisterError({ message, macroName, error }: any) {
     const payload = buildMacroPayload({ macroName, error });
     console.error('[Macro] Registration Error:', message, payload);
 }

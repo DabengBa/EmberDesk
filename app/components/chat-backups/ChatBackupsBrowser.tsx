@@ -40,7 +40,7 @@ function sortBackups(backups: ChatBackupInfo[]): ChatBackupInfo[] {
     return [...backups].sort((a, b) => new Date(b.last_mes).getTime() - new Date(a.last_mes).getTime());
 }
 
-function BackupDialog({ title, onClose, children, returnFocus, destructive = false }: { title: string; onClose(): void; children: ReactNode; returnFocus: RefObject<HTMLElement | null>; destructive?: boolean }) {
+function BackupDialog({ title, onClose, children, returnFocus, destructive = false }: { title: string; onClose: () => void; children: ReactNode; returnFocus: RefObject<HTMLElement | null>; destructive?: boolean }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     useEffect(() => {

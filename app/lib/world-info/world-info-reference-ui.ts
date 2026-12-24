@@ -14,7 +14,7 @@ export function createWorldInfoReferenceUi({ characters, accountStorage, callGen
         persistEmbeddedWorldLink, updateWorldInfoList, getWorldInfoShell,
         selectWorldInfoEditorName,
     };
-    function setWorldInfoButtonClass(chid: any, forceValue = undefined) {
+    function setWorldInfoButtonClass(chid: any, forceValue?: any) {
         if (forceValue !== undefined) {
             document.querySelectorAll('#set_character_world, #world_button').forEach(button => button.classList.toggle('world_set', forceValue));
             return;

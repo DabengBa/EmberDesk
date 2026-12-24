@@ -42,9 +42,9 @@ function getDisplayErrorMessage(error: unknown) {
 
 export function useLoginForm(args: {
     loginMutation: { mutateAsync(value: z.infer<typeof loginSchema>): Promise<Record<string, unknown>> };
-    setLoginError(value: string): void;
-    setLoginInvalidField(value: string | null): void;
-    setLockoutSeconds(value: number | null): void;
+    setLoginError: (value: string) => void;
+    setLoginInvalidField: (value: string | null) => void;
+    setLockoutSeconds: (value: number | null) => void;
 }) {
     const { loginMutation, setLoginError, setLoginInvalidField, setLockoutSeconds } = args;
     return useForm({
@@ -77,10 +77,10 @@ export function useRecoveryForm(args: {
     recoveryStep: 1 | 2;
     recoveryStep1Mutation: { mutateAsync(value: { handle: string }): Promise<unknown> };
     recoveryStep2Mutation: { mutateAsync(value: z.infer<typeof recoveryStep2Schema>): Promise<unknown> };
-    setRecoveryError(value: string): void;
-    setRecoveryInvalidField(value: string | null): void;
-    setRecoveryStep(value: 1 | 2): void;
-    showLogin(): void;
+    setRecoveryError: (value: string) => void;
+    setRecoveryInvalidField: (value: string | null) => void;
+    setRecoveryStep: (value: 1 | 2) => void;
+    showLogin: () => void;
 }) {
     const { recoveryStep, recoveryStep1Mutation, recoveryStep2Mutation, setRecoveryError, setRecoveryInvalidField, setRecoveryStep, showLogin } = args;
     const activeRecoverySchema = recoveryStep === 1 ? recoveryStep1Schema : recoveryStep2Schema;

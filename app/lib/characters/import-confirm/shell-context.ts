@@ -4,7 +4,7 @@ export interface ImportConfirmPorts {
     callGenericPopup?: (...args: any[]) => Promise<any>;
     POPUP_RESULT?: Record<string, any>;
     POPUP_TYPE?: Record<string, any>;
-    importEmbeddedWorldInfo?: (force: boolean, character: any, book: any) => Promise<unknown> | unknown;
+    importEmbeddedWorldInfo?: (force: boolean, character: any, book: any) => unknown;
     allowScopedScripts?: (character: any) => void;
     [key: string]: any;
 }

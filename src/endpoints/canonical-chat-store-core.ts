@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { CanonicalChatLocator } from './canonical-chat-read-service.ts';
 
 import crypto from 'node:crypto';
+import { toSafeString } from '../object-utils.ts';
 
 // SQLite rows and opaque payload views describe existing data, not validation.
 export type ChatSessionRow = { id: string; owner_type: string; owner_id: string; source_key: string; source_path: string; source_jsonl: string; header_payload_json: string; concurrency_token: string | null; created_at_ms: number };
@@ -59,7 +60,7 @@ export function getManagedMediaByCompatibilityPath(db: DatabaseSync): Map<string
             WHERE deleted_at_ms IS NULL
         `).all().map(row => [row.compatibility_path as string, row.blob_id as string]));
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
             return new Map();
         }
         throw error;
@@ -300,7 +301,7 @@ export function listOpenCanonicalChatProjectionRepairs(db: DatabaseSync) {
             };
         });
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: chat_projection_repairs')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: chat_projection_repairs')) {
             return [];
         }
         throw error;

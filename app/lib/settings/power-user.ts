@@ -234,7 +234,7 @@ export interface RenderStoryStringOptions {
  */
 export function renderStoryString(
     params: Record<string, any>,
-    { customStoryString = null, customContextSettings = null, promptMap = undefined }: RenderStoryStringOptions = {},
+    { customStoryString = null, customContextSettings = null, promptMap }: RenderStoryStringOptions = {},
 ): string {
     try {
         const contextSettings = structuredClone({ ...DEFAULT_CONTEXT, ...customContextSettings });
@@ -367,7 +367,7 @@ export function flushEphemeralStoppingStrings(): void {
 /**
  * Gets the custom stopping strings from the power user settings.
  */
-export function getCustomStoppingStrings(limit: number | undefined = undefined): string[] {
+export function getCustomStoppingStrings(limit?: number): string[] {
     // Only ephemeral (command-injected) stopping strings remain; the
     // persistent custom stopping strings setting was retired.
     const strings = [...EPHEMERAL_STOPPING_STRINGS];

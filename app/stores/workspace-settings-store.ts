@@ -9,7 +9,7 @@ export interface WorkspaceSettingsState {
     setSettings(value: unknown): void;
     setSettingsReady(value: boolean): void;
     setMainApi(value: string): void;
-    setOnlineStatus(value: string): void;
+    setOnlineStatus: (value: string) => void;
     setAbortStatusCheck(value: AbortController): void;
     reset(): void;
 }

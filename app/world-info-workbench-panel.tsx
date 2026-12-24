@@ -62,7 +62,7 @@ export function WorldInfoWorkbenchPanel({
         validators: { onChange: worldInfoPanelFormSchema },
     });
     const worldInfoCommandMutation = useMutation({
-        mutationFn: async (command: () => Promise<unknown> | unknown) => {
+        mutationFn: async (command: () => unknown) => {
             await command();
         },
         retry: false,
@@ -240,7 +240,7 @@ export function WorldInfoWorkbenchPanel({
         );
     };
 
-    const runBulkCommand = (command: (uids: string[]) => Promise<unknown> | unknown) => {
+    const runBulkCommand = (command: (uids: string[]) => unknown) => {
         const uids = [...selectedUids];
         if (uids.length === 0) {
             return;

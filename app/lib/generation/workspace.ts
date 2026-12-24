@@ -1,4 +1,5 @@
 import { createWorkspaceGeneration } from './workspace-generation-state.ts';
+import { toSafeString } from '../utils/string.ts';
 
 export { createWorkspaceGeneration } from './workspace-generation-state.ts';
 
@@ -121,7 +122,7 @@ export function getWorkspaceGenerationTargetSnapshot(ports: {
 }) {
     if (!ports.characterSelected && (ports.characterName === ports.neutralName || (ports.preview && ports.hasDraft()))) {
         return { temporary: true, history: ports.history.map(({ is_user, is_system, mes, extra }) => ({
-            is_user: is_user === true, is_system, mes: String(mes ?? ''), extra: { api: extra?.api, type: extra?.type, files: extra?.files, media: extra?.media, tool_invocations: extra?.tool_invocations },
+            is_user: is_user === true, is_system, mes: toSafeString(mes ?? ''), extra: { api: extra?.api, type: extra?.type, files: extra?.files, media: extra?.media, tool_invocations: extra?.tool_invocations },
         })) };
     }
     return ports.current();

@@ -54,7 +54,7 @@ export async function showWorldInfoCascadeDialog(worldInfos: WorldCascadeItem[])
                 btn.classList.add('popup-button-danger');
                 btn.addEventListener('click', () => {
                     document.querySelectorAll<HTMLInputElement>('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
-                    p.complete(POPUP_RESULT.AFFIRMATIVE);
+                    void p.complete(POPUP_RESULT.AFFIRMATIVE);
                 });
             }
         },
@@ -98,7 +98,7 @@ export async function showDeleteConfirmWithCascade(title: string, content: strin
                     const chatCb = document.getElementById('del_char_checkbox');
                     if (chatCb instanceof HTMLInputElement) chatCb.checked = true;
                     document.querySelectorAll<HTMLInputElement>('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
-                    p.complete(POPUP_RESULT.AFFIRMATIVE);
+                    void p.complete(POPUP_RESULT.AFFIRMATIVE);
                 });
             }
         },

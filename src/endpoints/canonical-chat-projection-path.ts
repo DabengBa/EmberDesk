@@ -40,7 +40,7 @@ export function resolveCanonicalChatProjectionPath({
 
     const filePath = path.resolve(directories.root, String(sourcePath));
     if (path.extname(filePath).toLowerCase() !== '.jsonl') {
-        throw new Error(`Canonical chat projection must be a JSONL file: ${sourcePath}`);
+        throw new Error(`Canonical chat projection must be a JSONL file: ${String(sourcePath)}`);
     }
 
     if (ownerType === 'character') {
@@ -50,7 +50,7 @@ export function resolveCanonicalChatProjectionPath({
         const ownerRoot = path.resolve(directories.chats, String(ownerId));
         if (!isPathUnderParent(directories.chats, ownerRoot)
             || path.dirname(filePath) !== ownerRoot) {
-            throw new Error(`Canonical character chat projection path is invalid: ${sourcePath}`);
+            throw new Error(`Canonical character chat projection path is invalid: ${String(sourcePath)}`);
         }
         assertNoSymlinkComponents(directories.chats, filePath);
         return filePath;
@@ -60,7 +60,7 @@ export function resolveCanonicalChatProjectionPath({
         const groupChatsDir = path.resolve(directories.root, 'group chats');
         if (path.dirname(filePath) !== groupChatsDir
             || path.parse(filePath).name !== String(ownerId)) {
-            throw new Error(`Canonical group chat projection path is invalid: ${sourcePath}`);
+            throw new Error(`Canonical group chat projection path is invalid: ${String(sourcePath)}`);
         }
         assertNoSymlinkComponents(groupChatsDir, filePath);
         return filePath;

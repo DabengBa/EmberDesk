@@ -52,7 +52,7 @@ export function scanWorldInfo(snapshot: ServerPromptSnapshot, newest: string[], 
     const seen = new Set<string>();
     const forced = new Map(runtime.forceWorldInfo?.map(entry => [`${entry.world}.${entry.uid}`, entry]));
     for (const entry of [...flattened('chat'), ...flattened('other')]) {
-        const id = `${entry.world}.${entry.uid}`;
+        const id = `${String(entry.world)}.${String(entry.uid)}`;
         if (entry.disable || seen.has(id)) continue;
         const filter = record(entry.characterFilter);
         const names = array(filter.names);

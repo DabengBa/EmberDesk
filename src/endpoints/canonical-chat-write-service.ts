@@ -21,6 +21,7 @@ import {
     resolveCanonicalChatProjectionRepair,
     syncCanonicalCharacterChatStats,
 } from './canonical-chat-store.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type OperationIdentity = NonNullable<Parameters<typeof createCanonicalChatSession>[2]>['operation'];
 type ProjectionFailure = { repairKey: string; error: unknown; locator: CanonicalChatLocator; operation: string };
@@ -74,7 +75,7 @@ function listStringLeaves(value: unknown, fieldPath: (string | number)[] = []): 
 }
 
 function isManagedAttachmentCandidate(value: unknown) {
-    return /^(files|assets|user\/files|user\/images|User Avatars)\//.test(String(value ?? ''));
+    return /^(files|assets|user\/files|user\/images|User Avatars)\//.test(toSafeString(value ?? ''));
 }
 
 function findFirstUnregisteredAttachmentPath(db: DatabaseSync, payload: unknown[]) {
@@ -89,7 +90,7 @@ function findFirstUnregisteredAttachmentPath(db: DatabaseSync, payload: unknown[
             managedPaths.add(String(row.compatibility_path));
         }
     } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
+        if (toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: media_references')) {
             return null;
         }
         throw error;
@@ -229,7 +230,7 @@ export function stageCanonicalChatPayloadWrite({
 }
 
 export function parseCanonicalChatJsonl(jsonl: unknown) {
-    const lines = String(jsonl ?? '').split('\n').filter(line => line.length > 0);
+    const lines = toSafeString(jsonl ?? '').split('\n').filter(line => line.length > 0);
     if (lines.length === 0) {
         throw new Error('Chat JSONL must include a header.');
     }
@@ -241,7 +242,7 @@ export function parseCanonicalChatJsonl(jsonl: unknown) {
             }
             return payload;
         } catch (error) {
-            throw new Error(`Chat JSONL line ${index + 1} is invalid: ${String((error as { message?: unknown } | null | undefined)?.message ?? error ?? '')}`);
+            throw new Error(`Chat JSONL line ${index + 1} is invalid: ${toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? '')}`);
         }
     });
 }

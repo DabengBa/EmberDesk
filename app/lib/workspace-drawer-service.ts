@@ -56,11 +56,11 @@ export function useInlineDrawer() {
     };
     return {
         open, content,
-        onClick(event: MouseEvent<HTMLElement>) {
+        onClick: (event: MouseEvent<HTMLElement>) => {
             if (event.target instanceof Element && event.target.classList.contains('text_pole')) return;
             toggle(event.currentTarget);
         },
-        onKeyDown(event: KeyboardEvent<HTMLElement>) {
+        onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
             if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
             event.preventDefault();
             toggle(event.currentTarget);

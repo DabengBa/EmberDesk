@@ -97,7 +97,7 @@ export function createChatPublicationAccessors(ports: ChatPublicationAccessorsPo
     const {
         getName1 = () => undefined,
         reloadChat,
-        cancelDebouncedMetadataSave = () => {},
+        cancelDebouncedMetadataSave,
         refreshChat,
         clearTimeout,
         ...reloadPorts

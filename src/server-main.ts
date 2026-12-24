@@ -274,7 +274,7 @@ function createCleanupHandler(resources: Awaited<ReturnType<typeof collectCleanu
         isExiting = true;
         characterLibraryChangeObserver.dispose();
         if (typeof resources.cleanupPlugins === 'function') {
-            await resources.cleanupPlugins();
+            resources.cleanupPlugins();
         }
         resources.diskCache.dispose();
         setWindowTitle(resources.consoleTitle);
@@ -293,7 +293,7 @@ async function main() {
     process.on('SIGTERM', exitProcess);
     process.on('uncaughtException', (err) => {
         console.error('Uncaught exception:', err);
-        exitProcess();
+        void exitProcess();
     });
     await initRemainingServices();
     app.use(errorHandlerMiddleware);

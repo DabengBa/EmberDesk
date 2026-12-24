@@ -154,7 +154,7 @@ export class AutoCompleteOption {
                     for (const aliasName of aliasList) {
                         const alias = document.createElement('span'); {
                             alias.classList.add('monospace');
-                            alias.textContent = `/${aliasName}`;
+                            alias.textContent = `/${String(aliasName)}`;
                             aliases.append(alias);
                         }
                     }

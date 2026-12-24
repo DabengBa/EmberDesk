@@ -1,4 +1,5 @@
 import { characterControlDefaultDisplay, characterControlDisplay, renderCreatorNotesFragment, state, timestampToMoment, updateFavButtonState, getThumbnailUrl } from './character-lifecycle-context.ts';
+import { toSafeString } from '../utils/string.ts';
 
 export function setCharacterSelectionVisibility(selector: string, visible: boolean) {
     if (typeof document === 'undefined' || !document) return;
@@ -60,7 +61,7 @@ export function syncCharacterForm(character: Record<string, any>) {
 
     const setMirrorValue = (id: string, value: unknown) => {
         const field = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
-        if (field) field.value = value == null ? '' : String(value);
+        if (field) field.value = value == null ? '' : toSafeString(value);
     };
 
     const popupHeading = document.getElementById('character_popup-button-h3');

@@ -12,6 +12,7 @@ import { calculateCanonicalCharacterChatStats } from './endpoints/canonical-chat
 import { getCanonicalSliceProjectionMode } from './storage-feature-flags.ts';
 import { normalizeCanonicalCharacterPayload } from './endpoints/character-store.ts';
 import { uuidv4 } from './util.ts';
+import { toSafeString } from './object-utils.ts';
 
 export type Directories = { root: string; characters: string; chats: string; storage?: string };
 export type Payload = { name?: unknown; date_added?: unknown; world?: unknown; data?: { extensions?: { world?: unknown } } };
@@ -34,7 +35,7 @@ export function listCharacterAvatarFiles(directories: Directories) {
 }
 
 function normalizeWorldName(snapshotRow: { fullPayload: Payload }) {
-    return String(snapshotRow?.fullPayload?.data?.extensions?.world ?? snapshotRow?.fullPayload?.world ?? '').trim();
+    return toSafeString(snapshotRow?.fullPayload?.data?.extensions?.world ?? snapshotRow?.fullPayload?.world ?? '').trim();
 }
 
 export function buildCanonicalCharacterRecord(snapshotRow: SnapshotRow, existingId: string | null = null) {

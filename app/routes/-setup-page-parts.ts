@@ -129,9 +129,9 @@ export type SetupFormSchema = typeof freshSchema | typeof setPasswordSchema;
 export function useSetupForm(args: {
     activeSchema: SetupFormSchema;
     setupMutation: { mutateAsync(value: SetupFormValues): Promise<{ handle?: unknown } | null> };
-    setSetupError(value: string): void;
-    setSetupInvalidField(value: string | null): void;
-    setSetupComplete(value: boolean): void;
+    setSetupError: (value: string) => void;
+    setSetupInvalidField: (value: string | null) => void;
+    setSetupComplete: (value: boolean) => void;
 }) {
     const { activeSchema, setupMutation, setSetupError, setSetupInvalidField, setSetupComplete } = args;
     return useForm({

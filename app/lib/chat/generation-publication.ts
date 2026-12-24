@@ -5,10 +5,10 @@ export interface PublishQuietToLoudOptions<TMessage = Record<string, any>> {
     transform: (reply: string) => string | Promise<string>;
     createMessage: (text: string) => TMessage;
     markTainted: () => void;
-    emitSent: (index: number) => unknown | Promise<unknown>;
+    emitSent: (index: number) => unknown;
     render: (message: TMessage) => void;
-    emitRendered: (index: number) => unknown | Promise<unknown>;
-    save: (isCurrent: () => boolean) => unknown | Promise<unknown>;
+    emitRendered: (index: number) => unknown;
+    save: (isCurrent: () => boolean) => unknown;
 }
 
 /**

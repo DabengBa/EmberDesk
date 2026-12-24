@@ -18,6 +18,7 @@ import {
 } from './endpoints/world-info-store.ts';
 
 import { getWorldNameFromFilename, listWorldInfoJsonFiles, readWorldInfoProjection, stableJson } from './canonical-world-info-shadow-import-audit.ts';
+import { toSafeString } from './object-utils.ts';
 export { auditCanonicalWorldInfoShadowImport } from './canonical-world-info-shadow-import-audit.ts';
 
 export const WORLD_INFO_AUDIT_SCOPE = 'world_info';
@@ -171,7 +172,7 @@ export async function runCanonicalWorldInfoShadowImport({
             entries.push({
                 world_name: worldName,
                 status: 'error',
-                errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             });
         }
     }

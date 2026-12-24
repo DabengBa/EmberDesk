@@ -8,7 +8,7 @@ export function createSettingsWriteOwner() {
     };
     return {
         getRevision: () => revision,
-        observeRevision(value: unknown): boolean {
+        observeRevision: (value: unknown): boolean => {
             if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || (revision !== null && value < revision)) return false;
             revision = value;
             return true;

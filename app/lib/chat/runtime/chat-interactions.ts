@@ -192,7 +192,7 @@ function registerFileDropZone(mergeAttachmentFiles: MergeAttachmentFilesFn): voi
 function registerCreatorStylesButton(): void {
     document.getElementById('creators_note_styles_button')?.addEventListener('click', function (e: MouseEvent) {
         e.stopPropagation();
-        openGlobalStylesPreferenceDialog();
+        void openGlobalStylesPreferenceDialog();
     });
 }
 

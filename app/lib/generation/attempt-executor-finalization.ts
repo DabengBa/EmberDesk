@@ -27,7 +27,7 @@ export interface PipelineFinalInput {
 }
 
 export interface PipelineFinalPorts {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     chat: Array<{ extra?: { tool_invocations?: Array<{ name?: string; pipeline?: { tool?: string } }>; reply_pipeline_run?: string | null; reply_pipeline_step?: string | null; [key: string]: unknown } }>;
     clean(text: string): string;
     formatTags(invocations: Array<{ name?: string }>, text: string): string;
@@ -35,9 +35,9 @@ export interface PipelineFinalPorts {
     removeCardView(index: number): void;
     emitDeleted(length: number): Promise<unknown>;
     saveReply(reply: GenerationResponseReply): Promise<{ getMessage: string }>;
-    endPipeline(): void;
+    endPipeline: () => void;
     saveChat(ownsRun: () => boolean): Promise<unknown>;
-    unblock(type: string): void;
+    unblock: (type: string) => void;
     clearProcessor(): void;
     refresh(): void;
 }
@@ -92,10 +92,10 @@ export async function finalizePipelineReply(input: PipelineFinalInput, ports: Pi
 }
 
 export interface GenerationResponsePorts {
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     continuePipeline(): Promise<unknown>;
     continueAfterTools(): Promise<unknown>;
-    unblock(type: string): void;
+    unblock: (type: string) => void;
     showApiError(response: unknown): void;
     extractJson(data: unknown, returnInvalid: boolean): unknown;
     extractMessage(data: unknown): string;
@@ -119,7 +119,7 @@ export interface GenerationResponsePorts {
     preparePipeline(invocations: unknown[]): { action: string; text: string; step: unknown; meta: unknown } | null | undefined;
     saveTools(invocations: unknown[], ownsRun: () => boolean): Promise<unknown>;
     finalizePipeline(input: { type: string; text: string; step: unknown; meta: unknown; reasoning: string; reasoningSignature: string | null; title: string | undefined; imageUrls: string[] | null }): Promise<unknown>;
-    endPipeline(): void;
+    endPipeline: () => void;
     saveChat(ownsRun: () => boolean): Promise<unknown>;
     clearProcessor(): void;
 }
@@ -229,7 +229,7 @@ export interface GenerationStreamState {
     isFinished: boolean;
     suppressErrorRecovery: boolean;
     abortController: AbortController;
-    ownsRun(): boolean;
+    ownsRun: () => boolean;
     createdAt: Date;
     timeToFirstToken: number | null;
     toolCalls: unknown[];

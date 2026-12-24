@@ -46,7 +46,7 @@ export function getPngName(file: string, directories: import('../user-types.ts')
  * @param {import('./character-write-service.ts').CreateCharacterOptions['file']} [options.file]
  * @returns {Promise<import('./character-import-service.ts').CharacterImportResult>}
  */
-export async function persistImportedCharacter({ request, fileName, characterData, sourceImage = undefined, file = undefined }: { request: Request; fileName: string; characterData: string; sourceImage?: string | Buffer | ArrayBuffer | ArrayBufferView; file?: import('./character-write-service.ts').CreateCharacterOptions['file'] }) {
+export async function persistImportedCharacter({ request, fileName, characterData, sourceImage, file }: { request: Request; fileName: string; characterData: string; sourceImage?: string | Buffer | ArrayBuffer | ArrayBufferView; file?: import('./character-write-service.ts').CreateCharacterOptions['file'] }) {
     const normalizedSourceImage = Buffer.isBuffer(sourceImage)
         ? sourceImage
         : ArrayBuffer.isView(sourceImage)

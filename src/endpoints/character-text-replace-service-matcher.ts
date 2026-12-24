@@ -1,4 +1,5 @@
 import type { Matcher } from './character-text-replace-service-types.ts';
+import { toSafeString } from '../object-utils.ts';
 
 const MAX_SAMPLE_COUNT = 3;
 const SAMPLE_CONTEXT_RADIUS = 40;
@@ -36,7 +37,7 @@ export function buildTextMatcher(query: string, replacement: string, options: { 
     try {
         pattern = new RegExp(source, `gu${caseSensitive ? '' : 'i'}`);
     } catch (error) {
-        return { ok: false, reason: `invalid_regex: ${String((error as { message?: unknown } | null)?.message ?? error ?? '')}` };
+        return { ok: false, reason: `invalid_regex: ${toSafeString((error as { message?: unknown } | null)?.message ?? error ?? '')}` };
     }
 
     const replacer = regex ? String(replacement ?? '') : String(replacement ?? '').replaceAll('$', '$$$$');
@@ -62,7 +63,7 @@ function buildSampleContext(text: string, matchIndex: number, matchLength: numbe
  * @param {number} [maxSamples]
  */
 export function replaceInString(value: unknown, matcher: Matcher, maxSamples = MAX_SAMPLE_COUNT) {
-    const text = String(value ?? '');
+    const text = toSafeString(value ?? '');
     const matches = [...text.matchAll(matcher.pattern)];
     if (!matches.length) {
         return { value: text, occurrences: 0, samples: [] };

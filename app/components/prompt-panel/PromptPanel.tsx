@@ -56,7 +56,7 @@ export interface PromptPanelState {
 }
 
 export interface PromptPanelBridge {
-    subscribe(listener: () => void): () => void;
+    subscribe: (listener: () => void) => () => void;
     getState(): PromptPanelState;
     setPromptEnabled(identifier: string, enabled: boolean): void;
     movePrompt(identifier: string, targetIndex: number): void;

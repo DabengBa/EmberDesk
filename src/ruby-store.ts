@@ -7,6 +7,7 @@ import { getCanonicalChatSession } from './endpoints/canonical-chat-store.ts';
 import { getCanonicalWorldInfoBook, upsertCanonicalWorldInfoBookInTransaction } from './endpoints/world-info-store.ts';
 import type { ServerPromptSnapshot } from './server-prompt/snapshot.ts';
 import { rubyTurns } from './ruby-engine.ts';
+import { toSafeString } from './object-utils.ts';
 
 type View = Record<string, unknown>;
 const obj = (v: unknown): View => v && typeof v === 'object' && !Array.isArray(v) ? v as View : {};
@@ -51,7 +52,7 @@ export function readRuby(db: DatabaseSync, locator: CanonicalChatLocator) {
     const currentEntries = entries(bookData(db, book));
     return { control: parse(state.control_json), book, results: latest(versions(db, id)).map(row => {
         const entry = obj(currentEntries[String(row.uid)]);
-        return { key: row.result_key, uid: row.uid, name: String(entry.comment ?? row.output_key), turn: row.turn, content: String(entry.content ?? '') };
+        return { key: row.result_key, uid: row.uid, name: toSafeString(entry.comment ?? row.output_key), turn: row.turn, content: toSafeString(entry.content ?? '') };
     }) };
 }
 
@@ -78,7 +79,7 @@ function restore(all: View, row: Version, prior?: Version) {
 export function rubyTarget(db: DatabaseSync, locator: CanonicalChatLocator, outputKey: string): string {
     const state = readRuby(db, locator);
     const chat = readCanonicalChatPayload(db, locator);
-    const name = state?.book || String(obj(obj(chat?.[0]).chat_metadata).world_info ?? '');
+    const name = state?.book || toSafeString(obj(obj(chat?.[0]).chat_metadata).world_info ?? '');
     const rows = entries(bookData(db, name));
     const id = sessionId(db, locator);
     const owned = id ? latest(versions(db, id)).filter(row => row.output_key === outputKey).map(row => row.uid) : [];
@@ -95,7 +96,7 @@ export function publishRuby(db: DatabaseSync, locator: CanonicalChatLocator, inp
     if (!name) {
         name = `Ruby-${crypto.randomUUID()}`;
         const header = obj(chat[0]);
-        const original = String(obj(header.chat_metadata).world_info ?? '');
+        const original = toSafeString(obj(header.chat_metadata).world_info ?? '');
         book = structuredClone(bookData(db, original));
     } else book = structuredClone(bookData(db, name));
     const all = entries(book);
@@ -130,7 +131,7 @@ export function rubyBooksForChat(db: DatabaseSync, locator: CanonicalChatLocator
     for (const row of current) {
         restore(all, row, valid.find(item => item.result_key === row.result_key));
     }
-    const original = String(obj(obj(chat[0]).chat_metadata).world_info ?? '');
+    const original = toSafeString(obj(obj(chat[0]).chat_metadata).world_info ?? '');
     return [...books.filter(item => item.name !== state.book && !(item.scope === 'chat' && item.name === original)),
         { name: state.book, scope: 'chat', entries: Object.values(all).map(obj) }];
 }
@@ -141,7 +142,7 @@ export function reconcileRubyChat(db: DatabaseSync, locator: CanonicalChatLocato
     if (!id) return;
     const state = readRuby(db, locator);
     if (!state && !previous) {
-        const parent = String(obj(obj(chat[0]).chat_metadata).main_chat ?? '');
+        const parent = toSafeString(obj(obj(chat[0]).chat_metadata).main_chat ?? '');
         if (parent) {
             const source = { ...locator, sourcePath: path.join(path.dirname(locator.sourcePath), parent.endsWith('.jsonl') ? parent : `${parent}.jsonl`) };
             const sourceId = sessionId(db, source);

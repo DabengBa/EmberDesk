@@ -4,6 +4,7 @@ import {
     parseWorkspaceRoutePath,
     type WorkspaceRouteTarget,
 } from '../stores/workspace-session-store';
+import { toSafeString } from './utils/string.ts';
 
 export interface WorkspaceRouteCharactersOwner {
     getCharacters: () => readonly unknown[];
@@ -91,7 +92,7 @@ export function syncWorkspaceSessionFromRuntime({ replace = false, forceNavigate
     const characterAvatar = typeof avatar === 'string' && avatar.length > 0 ? avatar : null;
     const characterIndex = characterAvatar && index !== undefined ? String(index) : null;
     const currentChatId = characterAvatar ? chatStateOwner.getCurrentChatId(characters, index) : undefined;
-    const chatId = currentChatId ? String(currentChatId) : null;
+    const chatId = currentChatId ? toSafeString(currentChatId) : null;
     store.getState().setSelection({ characterAvatar, characterIndex, chatId });
 
     if (forceNavigate || store.getState().routeHydrated) {
@@ -126,8 +127,8 @@ export async function applyWorkspaceRouteTargetFromRuntime(target: WorkspaceRout
             await chatOperationsOwner.selectCharacterById(chid, { switchMenu: false });
             charactersOwner.setActiveCharacter(chid);
         }
-        if (target.chatId && String(chatStateOwner.getCurrentChatId(characters, charactersOwner.getCharacterId()) ?? '') !== target.chatId) {
-            const normalizeChatId = (value: unknown) => String(value ?? '').replace(/\.jsonl$/i, '');
+        if (target.chatId && toSafeString(chatStateOwner.getCurrentChatId(characters, charactersOwner.getCharacterId()) ?? '') !== target.chatId) {
+            const normalizeChatId = (value: unknown) => toSafeString(value ?? '').replace(/\.jsonl$/i, '');
             const pastChats = characters[chid]?.chat === target.chatId
                 ? [{ file_name: target.chatId }]
                 : await chatOperationsOwner.getPastCharacterChats(chid);

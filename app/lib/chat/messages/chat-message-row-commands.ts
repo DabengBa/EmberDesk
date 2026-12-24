@@ -26,7 +26,7 @@ export function createChatMessageRowCommands({ commands, getChat, isCurrentChat 
         const index = resolve(uid);
         return index < 0 ? false : commands.deleteMessage(index, true);
     };
-    rows.moveMessage = (uid: string, direction: 'up' | 'down' | string) => {
+    rows.moveMessage = (uid: string, direction: 'up' | 'down' | (string & {})) => {
         const index = resolve(uid);
         if (index < 0 || !['up', 'down'].includes(direction)) return false;
         return commands.moveMessage(index, index + (direction === 'up' ? -1 : 1));

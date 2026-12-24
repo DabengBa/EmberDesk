@@ -3,6 +3,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { uuidv4 } from '../util.ts';
+import { toSafeString } from '../object-utils.ts';
 
 // Views describe the existing unchecked JSON access, not runtime validation.
 type EntryView = { uid?: unknown; key?: unknown; keysecondary?: unknown; content?: unknown; comment?: unknown; order?: unknown; enabled?: unknown; selective?: unknown; constant?: unknown; position?: unknown; role?: unknown; probability?: unknown; depth?: unknown; extensions?: unknown };
@@ -16,15 +17,15 @@ function cloneJson(payload: unknown): unknown {
 
 function parseRequiredJson(value: unknown, fieldName: string): unknown {
     try {
-        return JSON.parse(String(value ?? '{}'));
+        return JSON.parse(toSafeString(value ?? '{}'));
     } catch (error) {
         const caught = error as { message?: unknown } | null | undefined;
-        throw new Error(`Canonical World Info row has invalid ${fieldName}: ${String(caught?.message ?? caught ?? '')}`);
+        throw new Error(`Canonical World Info row has invalid ${fieldName}: ${toSafeString(caught?.message ?? caught ?? '')}`);
     }
 }
 
 function getRouteVisibleName(name: string, payload: BookView) {
-    return String(payload?.name || name);
+    return toSafeString(payload?.name || name);
 }
 
 function getExtensions(payload: EntryView | BookView) {
@@ -33,7 +34,7 @@ function getExtensions(payload: EntryView | BookView) {
 }
 
 export function normalizeCanonicalWorldInfoName(name: unknown) {
-    return sanitize(String(name ?? '').trim()).trim();
+    return sanitize(toSafeString(name ?? '').trim()).trim();
 }
 
 function getExistingWorldBookRow(db: DatabaseSync, name: string) {
@@ -53,8 +54,8 @@ function normalizeEntryRecord({ worldBookId, entryKey, entry, nowMs }: EntryOpti
         uid: Number.isInteger(payload.uid) ? payload.uid as number : null,
         key_json: JSON.stringify(Array.isArray(payload.key) ? payload.key : []),
         keysecondary_json: JSON.stringify(Array.isArray(payload.keysecondary) ? payload.keysecondary : []),
-        content: String(payload.content ?? ''),
-        comment: String(payload.comment ?? ''),
+        content: toSafeString(payload.content ?? ''),
+        comment: toSafeString(payload.comment ?? ''),
         order_value: Number.isFinite(Number(payload.order)) ? Number(payload.order) : 0,
         enabled: payload.enabled === false ? 0 : 1,
         selective: payload.selective === true ? 1 : 0,
@@ -229,7 +230,7 @@ export function listCanonicalWorldInfoBooks(db: DatabaseSync) {
         const metadata = parseRequiredJson(row.metadata_json, 'metadata_json') as { routeName?: unknown; extensions?: unknown };
         return {
             file_id: String(row.name),
-            name: String(metadata.routeName || payload.name || row.name),
+            name: toSafeString(metadata.routeName || payload.name || row.name),
             extensions: metadata.extensions && typeof metadata.extensions === 'object' && !Array.isArray(metadata.extensions)
                 ? metadata.extensions
                 : {},
@@ -313,7 +314,7 @@ export function recordWorldInfoProjectionRepair(db: DatabaseSync, {
         repairKey,
         row?.id ?? null,
         normalizedWorldName,
-        String(reason ?? ''),
+        toSafeString(reason ?? ''),
         JSON.stringify(details),
         Number(nowMs),
         Number(nowMs),
@@ -358,7 +359,7 @@ export function listOpenWorldInfoProjectionRepairs(db: DatabaseSync) {
         `).all();
     } catch (error) {
         const caught = error as { message?: unknown } | null | undefined;
-        if (String(caught?.message ?? '').includes('no such table: world_info_projection_repairs')) {
+        if (toSafeString(caught?.message ?? '').includes('no such table: world_info_projection_repairs')) {
             return [];
         }
         throw error;

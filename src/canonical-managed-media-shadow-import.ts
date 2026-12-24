@@ -22,6 +22,7 @@ import {
 } from './endpoints/canonical-managed-media-store.ts';
 import { isVirtualAvatarReference } from './canonical-avatar-blobs.ts';
 import { isPathUnderParent } from './util.ts';
+import { toSafeString } from './object-utils.ts';
 
 export const MANAGED_MEDIA_AUDIT_SCOPE = 'managed_media';
 
@@ -241,7 +242,7 @@ export async function runCanonicalManagedMediaShadowImport({
             entries.push({
                 compatibility_path: item.compatibilityPath,
                 status: 'error',
-                errorMessage: String((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
+                errorMessage: toSafeString((error as { message?: unknown } | null | undefined)?.message ?? error ?? ''),
             });
         }
     }

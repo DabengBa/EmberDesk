@@ -174,7 +174,7 @@ export function pipelineStepTool(step: any) {
  *        and drops out of the serialized body exactly like the live path.
  * @returns {object} The mutated request body
  */
-export function applyStepRequestOverrides(data: any, step: any, { reasoningEffort = undefined }: Record<string, any> = {}) {
+export function applyStepRequestOverrides(data: any, step: any, { reasoningEffort }: Record<string, any> = {}) {
     if (!data || typeof data !== 'object' || !step) {
         return data;
     }

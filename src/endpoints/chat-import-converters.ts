@@ -1,4 +1,5 @@
 import { tryParse } from '../util.ts';
+import { toSafeString } from '../object-utils.ts';
 
 type OobaChatImport = { data_visible: [unknown?, unknown?][] };
 type AgnaiChatImport = { messages: { userId?: unknown; msg?: unknown }[] };
@@ -161,8 +162,8 @@ export function importKoboldLiteChat(_userName: string, _characterName: string, 
     }
 
     // Create the header
-    const userName = String(data.savedsettings?.chatname ?? _userName);
-    const characterName = String(data.savedsettings?.chatopponent ?? _characterName).split('||$||')[0];
+    const userName = toSafeString(data.savedsettings?.chatname ?? _userName);
+    const characterName = toSafeString(data.savedsettings?.chatopponent ?? _characterName).split('||$||')[0];
     const header = {
         chat_metadata: {},
         user_name: 'unused',

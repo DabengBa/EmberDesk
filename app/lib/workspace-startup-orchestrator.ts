@@ -264,10 +264,10 @@ export async function loadWorkspaceNativeStartupTasks() {
         requestComposerFocus,
         initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,
         runOptionsMenuCommand,
-        createCharacterExport({ createOrEditCharacter, getRequestHeaders }: {
+        createCharacterExport: ({ createOrEditCharacter, getRequestHeaders }: {
             createOrEditCharacter: () => Promise<unknown>;
             getRequestHeaders: () => HeadersInit;
-        }) {
+        }) => {
             const popup = getCharacterExportPopup();
             const command = createCharacterExportCommand({
                 toastr, t, fetch, getRequestHeaders, createOrEditCharacter, exportCharacter,
@@ -298,7 +298,7 @@ export async function loadWorkspaceNativeStartupTasks() {
                 saveSettingsDebounced: requestSettingsSave,
                 saveSettings: (loopCounter?: number, options?: unknown) => getInstalledWorkspaceSettingsLifecycle().saveSettings(loopCounter, options),
                 setOnlineStatus: (value: unknown) => publishOnlineStatus(value, refreshChat, status => {
-                    void eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
+                    eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
                 }),
                 substituteParams, withGeneratingModel,
                 getCharacters: () => characters,
@@ -352,7 +352,7 @@ export async function loadWorkspaceNativeStartupTasks() {
             initOpenAI();
         },
         initLateNativeFeatures: () => {
-            initCustomSelectedSamplers();
+            void initCustomSelectedSamplers();
             initAccessibility();
             initFrontendFrameController();
         },

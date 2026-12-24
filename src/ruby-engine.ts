@@ -1,4 +1,5 @@
 import type { ServerPromptSnapshot } from './server-prompt/snapshot.ts';
+import { toSafeString } from './object-utils.ts';
 
 type RubyMessageItem = {
     id: string;
@@ -41,7 +42,7 @@ type ParsedRuby = { activePresetId: string; presets: RubyPreset[]; jailbreak: Ru
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
-const text = (value: unknown): string => String(value ?? '');
+const text = (value: unknown): string => toSafeString(value ?? '');
 const int = (value: unknown, fallback: number): number => {
     const n = Number(value);
     return Number.isFinite(n) ? Math.trunc(n) : fallback;

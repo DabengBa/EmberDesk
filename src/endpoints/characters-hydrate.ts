@@ -1,4 +1,4 @@
-import { setPath } from '../object-utils.ts';
+import { setPath, toSafeString } from '../object-utils.ts';
 
 import { ensureCanonicalSliceBackend } from '../canonical-backend.ts';
 import { getCanonicalStorageStatus, openCanonicalDatabase } from '../canonical-sqlite.ts';
@@ -29,7 +29,7 @@ import type { UserDirectoryList } from '../user-types.ts';
  */
 async function hydrateCanonicalCharacterBooks(payloads: object | object[], { db, directories, handle }: { db: import('node:sqlite').DatabaseSync; directories: UserDirectoryList; handle: string | null }) {
     const list = (Array.isArray(payloads) ? payloads : [payloads]) as { world?: unknown; data?: { extensions?: { world?: unknown } } }[];
-    const linked = list.filter(payload => String(payload?.data?.extensions?.world ?? payload?.world ?? '').trim());
+    const linked = list.filter(payload => toSafeString(payload?.data?.extensions?.world ?? payload?.world ?? '').trim());
     if (!linked.length) {
         return;
     }
@@ -42,7 +42,7 @@ async function hydrateCanonicalCharacterBooks(payloads: object | object[], { db,
     }
 
     for (const payload of linked) {
-        const worldName = String(payload?.data?.extensions?.world ?? payload?.world ?? '').trim();
+        const worldName = toSafeString(payload?.data?.extensions?.world ?? payload?.world ?? '').trim();
         let book;
         try {
             book = getCanonicalWorldInfoBook(db, worldName) as { originalData?: unknown; entries?: Parameters<typeof convertWorldInfoToCharacterBook>[1] } | null;

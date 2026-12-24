@@ -1,4 +1,5 @@
 import { round } from './interaction-performance-report-payload.ts';
+import { toSafeString } from './object-utils.ts';
 
 type Sample = { timing?: Record<string, unknown> };
 type CharacterIndex = { mode?: unknown; supported?: unknown; open?: unknown; indexedPathObserved?: unknown; schemaVersion?: unknown; resetCount?: unknown; disabledReason?: unknown };
@@ -186,13 +187,13 @@ export function renderDerivedCacheObservabilityMarkdown(summary: ReturnType<type
     for (const variantName of variantNames) {
         for (const status of summary[variantName] ?? []) {
             const details = [
-                `mode=${status.mode ?? 'unknown'}`,
+                `mode=${toSafeString(status.mode ?? 'unknown')}`,
                 `supported=${status.supported}`,
                 `open=${status.open}`,
                 `indexedPathObserved=${status.indexedPathObserved}`,
                 `schema=${status.schemaVersion ?? 'n/a'}`,
                 `resets=${status.resetCount ?? 0}`,
-                `fallback=${status.fallbackReason ?? 'none'}`,
+                `fallback=${toSafeString(status.fallbackReason ?? 'none')}`,
             ].join(', ');
             lines.push(`- ${variantName} / ${status.scenario ?? 'unknown'}: ${details}`);
         }

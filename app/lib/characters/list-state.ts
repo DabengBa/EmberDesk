@@ -102,7 +102,7 @@ export function removeCharactersFromState<T extends { avatar?: string }>(charact
     return removed;
 }
 
-export function shouldRefreshCharacterAfterEdit(characters: Array<{ avatar?: string }>, avatar: FormDataEntryValue | null | unknown): boolean {
+export function shouldRefreshCharacterAfterEdit(characters: Array<{ avatar?: string }>, avatar: unknown): boolean {
     return typeof avatar === 'string'
         && avatar.length > 0
         && characters.some(character => character?.avatar === avatar);

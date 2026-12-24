@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { hashSettingsPayload, stableSettingsPayloadJson } from './settings-store-payload.ts';
 import type { UserOptions } from './settings-store-payload.ts';
+import { toSafeString } from '../object-utils.ts';
 
 const SETTINGS_DOMAIN_KEYS = Object.freeze({
     provider_oai: Object.freeze(['oai_settings', 'amount_gen', 'max_context', 'main_api'] as const),
@@ -53,7 +54,7 @@ export function classifySettingsDomains(payload: unknown): Record<SettingsDomain
 }
 
 function isMissingSettingsDomainsTableError(error: unknown): boolean {
-    return String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_domains');
+    return toSafeString((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_domains');
 }
 
 export function syncSettingsDomainsInTransaction(

@@ -29,7 +29,7 @@ export function stripPipelineMarkup(content: string, invocations: readonly Pipel
         const reversed: string[] = [];
         let end = content.length;
         for (const match of [...content.matchAll(pattern)].reverse()) {
-            const { 0: block, 1: escaped, 2: escapedText, 3: raw, 4: rawText, index = 0 } = match;
+            const { 0: block, 1: escaped, 2: escapedText, 3: raw, 4: rawText, index } = match;
             const final = blocks.get(escaped ?? raw)?.pop();
             reversed.push(content.slice(index + block.length, end), final === undefined ? block : final ? (escapedText ?? rawText ?? '') : '');
             end = index;

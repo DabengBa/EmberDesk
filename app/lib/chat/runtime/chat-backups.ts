@@ -7,7 +7,7 @@ import { characters, this_chid, name2 } from '../../characters/workspace-charact
 import { name1 } from '../../generation/prompt-injections.ts';
 
 export type ImportCharacterChatFn = (formData: FormData, options?: { refresh?: boolean }) => Promise<string[]>;
-export type DisplayPastChatsFn = (importedNames?: string[]) => Promise<unknown> | unknown;
+export type DisplayPastChatsFn = (importedNames?: string[]) => unknown;
 
 export interface ChatBackupRestoreDeps {
     importCharacterChat: ImportCharacterChatFn;

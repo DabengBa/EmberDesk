@@ -43,7 +43,7 @@ export { getHostFromUrl, isHostWhitelisted, classifyExternalContentUrl, classify
 
 export async function fetchExternalResource({
     url,
-    options = undefined,
+    options,
     source = 'external',
     stage = 'artifact',
     requireOk = false,

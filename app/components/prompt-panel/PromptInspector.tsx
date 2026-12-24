@@ -4,6 +4,7 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { usePromptPreviewQuery } from '../../lib/workspace-queries';
 import { promptInspectorStyles as styles } from './prompt-inspector.styles';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 function mergeSx(
     legacyClass: string,
@@ -111,7 +112,7 @@ type PreviewAction = 'send' | 'regenerate' | 'continue';
 export interface PromptInspectorBridge {
     actions?(): PreviewAction[];
     preview(round?: number, action?: PreviewAction): Promise<PromptInspectorSnapshot>;
-    close(): void;
+    close: () => void;
 }
 
 const ROLE_BADGE_LABELS: Record<string, string> = {
@@ -180,7 +181,7 @@ function contentToText(content: unknown): string {
                     return part;
                 }
                 if (part && typeof part === 'object' && (part as { type?: string }).type === 'text') {
-                    return String((part as { text?: unknown }).text ?? '');
+                    return toSafeString((part as { text?: unknown }).text ?? '');
                 }
                 const type = (part as { type?: string } | null)?.type ?? 'part';
                 return `[${type}]`;
@@ -195,8 +196,8 @@ function ToolRow({ tool }: { tool: Record<string, unknown> }) {
     useTranslated('');
     const [open, setOpen] = useState(false);
     const fn = (tool.function && typeof tool.function === 'object' ? tool.function : {}) as Record<string, unknown>;
-    const name = String(fn.name ?? '?');
-    const description = String(fn.description ?? '');
+    const name = toSafeString(fn.name ?? '?');
+    const description = toSafeString(fn.description ?? '');
     const parameters = fn.parameters !== undefined ? JSON.stringify(fn.parameters, null, 2) : '';
     return (
         <div {...mergeSx('prompt-inspector-tool', styles.tool)}>
@@ -259,7 +260,7 @@ function messageRows(result: PromptInspectorResult) {
     for (let index = 0; index < messages.length; index++) {
         const message = messages[index] ?? {};
         const entry = result.entries[index] ?? null;
-        const role = String(message.role ?? entry?.role ?? '?');
+        const role = toSafeString(message.role ?? entry?.role ?? '?');
         const story = pipeline ? readStoryPair(message, messages[index + 1] ?? undefined) : null;
         const text = story?.content ?? contentToText(message.content ?? entry?.content);
         const toolCalls = message.tool_calls ?? entry?.tool_calls;

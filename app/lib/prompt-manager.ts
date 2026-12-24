@@ -33,7 +33,7 @@ export interface PromptManagerPorts {
     defaults: { prompts: PromptData[] };
     defaultOrder: PromptOrderEntry[];
     removeRetiredExamples(settings: PromptSettings): void;
-    subscribe(event: string, callback: (event: CharacterEvent) => void): void;
+    subscribe: (event: string, callback: (event: CharacterEvent) => void) => void;
     eventTypes: { CHAT_LOADED: string; CHARACTER_EDITED: string; CHARACTER_DELETED: string; OAI_PRESET_CHANGED_AFTER: string };
     substitute(text: string, options?: { original: string }): string;
     uuid(): string;
@@ -95,9 +95,9 @@ class PromptManager {
         this.serviceSettings = serviceSettings;
         if (this.configuration.promptOrder.strategy === 'global') this.activeCharacter = { id: this.configuration.promptOrder.dummyId };
         this.sanitizeServiceSettings();
-        this.ports.subscribe(this.ports.eventTypes.CHAT_LOADED, event => { this.handleCharacterSelected(event); this.saveServiceSettings(); });
-        this.ports.subscribe(this.ports.eventTypes.CHARACTER_EDITED, event => { this.handleCharacterUpdated(event); this.saveServiceSettings(); });
-        this.ports.subscribe(this.ports.eventTypes.CHARACTER_DELETED, event => { this.handleCharacterDeleted(event); this.saveServiceSettings(); });
+        this.ports.subscribe(this.ports.eventTypes.CHAT_LOADED, event => { this.handleCharacterSelected(event); void this.saveServiceSettings(); });
+        this.ports.subscribe(this.ports.eventTypes.CHARACTER_EDITED, event => { this.handleCharacterUpdated(event); void this.saveServiceSettings(); });
+        this.ports.subscribe(this.ports.eventTypes.CHARACTER_DELETED, event => { this.handleCharacterDeleted(event); void this.saveServiceSettings(); });
         this.ports.subscribe(this.ports.eventTypes.OAI_PRESET_CHANGED_AFTER, () => this.sanitizeServiceSettings());
         this.log('Initialized');
     }

@@ -8,7 +8,7 @@ function groupToolNames(toolNames: any) {
         acc[name] = (acc[name] || 0) + 1;
         return acc;
     }, {});
-    return Object.entries(toolCounts).map(([name, count]) => Number(count) > 1 ? `${name} (${count})` : name).join(', ');
+    return Object.entries(toolCounts).map(([name, count]) => Number(count) > 1 ? `${name} (${String(count)})` : name).join(', ');
 }
 
 /** Renders one option-chip element. data-* hooks survive the MESSAGE_SANITIZE class rewrite. */

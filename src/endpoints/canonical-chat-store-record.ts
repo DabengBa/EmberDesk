@@ -12,6 +12,7 @@ import {
     listStringLeaves,
     parsePayloadObject,
 } from './canonical-chat-store-core.ts';
+import { toSafeString } from '../object-utils.ts';
 
 /**
  * Converts a route-visible full chat payload into an opaque canonical session record.
@@ -43,7 +44,7 @@ export function createCanonicalChatSessionRecord(db: DatabaseSync, {
     const messages = payload.slice(1).map((value, order) => {
         const message = parsePayloadObject(value, 'message');
         const payloadJson = JSON.stringify(message);
-        const base = String(getMessageIdentityBase(message, payloadJson));
+        const base = toSafeString(getMessageIdentityBase(message, payloadJson));
         const occurrence = occurrences.get(base) ?? 0;
         occurrences.set(base, occurrence + 1);
         const identityKey = hashIdentity(base, occurrence);

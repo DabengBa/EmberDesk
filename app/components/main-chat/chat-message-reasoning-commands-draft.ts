@@ -1,6 +1,7 @@
 /** Reasoning draft lifecycle and persistence commands. */
 import type { MessageCommandEvent, MessageUiState } from './chat-message-commands-core.ts';
 import type { ReasoningCommandContext, ReasoningCommandCoreDeps } from './chat-message-reasoning-commands-core.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 export interface ReasoningDraftDeps extends ReasoningCommandCoreDeps {
     isBlocked: () => boolean;
@@ -31,7 +32,7 @@ export function createReasoningDraftCommands(
     function updateMessageReasoningEdit(messageId: number | string, text: unknown): boolean {
         const id = Number(messageId);
         if (!messageAt(id)) return false;
-        patchUi(id, { reasoningOpen: true, reasoningEditing: true, reasoningEditText: String(text ?? '') });
+        patchUi(id, { reasoningOpen: true, reasoningEditing: true, reasoningEditText: toSafeString(text ?? '') });
         return true;
     }
 
@@ -44,7 +45,7 @@ export function createReasoningDraftCommands(
         const message = messageAt(id);
         if (!message) return false;
         const chatId = deps.getChatId();
-        const reasoning = applyRegex ? deps.processReasoning(String(text ?? '')) : String(text ?? '');
+        const reasoning = applyRegex ? deps.processReasoning(toSafeString(text ?? '')) : toSafeString(text ?? '');
         if (!message.extra || typeof message.extra !== 'object') message.extra = {};
         message.extra.reasoning = reasoning;
         message.extra.reasoning_type = applyRegex && message.extra.reasoning_type ? 'edited' : 'manual';

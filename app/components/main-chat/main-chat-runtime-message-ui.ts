@@ -24,7 +24,7 @@ export function createMainChatRuntimeMessageUi(deps: MainChatMessageUiDeps) {
             return;
         }
         sendForm.classList.remove('composer-send-blocked');
-        void sendForm.offsetWidth;
+        sendForm.getBoundingClientRect();
         sendForm.classList.add('composer-send-blocked');
     }
 

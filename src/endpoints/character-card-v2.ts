@@ -1,4 +1,4 @@
-import { getPath, setPath, unsetPath } from '../object-utils.ts';
+import { getPath, setPath, toSafeString, unsetPath } from '../object-utils.ts';
 
 import { deepMerge, humanizedDateTime, tryParse } from '../util.ts';
 import { normalizeTalkativeness } from './character-card-helpers.ts';
@@ -126,7 +126,7 @@ export function readFromV2(char: Card) {
             normalizedValue = normalizeTalkativeness(normalizedValue);
         }
 
-        if (char[charField] !== undefined && String(char[charField]) !== String(normalizedValue)) {
+        if (char[charField] !== undefined && toSafeString(char[charField]) !== toSafeString(normalizedValue)) {
             console.warn(`Char ${char.name} has Spec v2 data mismatch with Spec v1 for field: ${charField}`, char[charField], v2Value);
         }
         char[charField] = normalizedValue;

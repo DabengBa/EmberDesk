@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { getCanonicalManagedMediaReference } from './endpoints/canonical-managed-media-store.ts';
+import { toSafeString } from './object-utils.ts';
 
 export const CHARACTER_AVATAR_OWNER_TYPE = 'character';
 export const CHARACTER_AVATAR_ROLE = 'avatar';
@@ -19,7 +20,7 @@ export function getCharacterAvatarBlobPath(avatarFilename: string) {
 export function isVirtualAvatarReference(reference: { ownerType?: unknown; role?: unknown; compatibilityPath?: unknown } | null | undefined) {
     return reference?.ownerType === CHARACTER_AVATAR_OWNER_TYPE
         && reference?.role === CHARACTER_AVATAR_ROLE
-        && String(reference?.compatibilityPath ?? '').startsWith(`${CHARACTER_AVATAR_VIRTUAL_ROOT}/`);
+        && toSafeString(reference?.compatibilityPath ?? '').startsWith(`${CHARACTER_AVATAR_VIRTUAL_ROOT}/`);
 }
 
 export function getCharacterAvatarBlobReference(db: DatabaseSync, avatarFilename: string) {
@@ -44,7 +45,7 @@ export function listCharacterRowsMissingAvatarBlob(db: DatabaseSync) {
               AND NOT EXISTS (${MISSING_AVATAR_REF_FILTER})
         `).all(CHARACTER_AVATAR_OWNER_TYPE, CHARACTER_AVATAR_ROLE);
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table')) {
             return [];
         }
         throw error;
@@ -66,7 +67,7 @@ export function countMissingCharacterAvatarBlobs(db: DatabaseSync) {
         `).get(CHARACTER_AVATAR_OWNER_TYPE, CHARACTER_AVATAR_ROLE);
         return Number(row?.missing ?? 0);
     } catch (error) {
-        if (String((error as { message?: unknown } | null)?.message ?? '').includes('no such table')) {
+        if (toSafeString((error as { message?: unknown } | null)?.message ?? '').includes('no such table')) {
             return 0;
         }
         throw error;

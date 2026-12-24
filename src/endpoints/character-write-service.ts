@@ -100,9 +100,9 @@ export async function createCharacterCard({
     characterData,
     file = null,
     uploadFile = null,
-    sourceImage = undefined,
+    sourceImage,
     ensureChatsDirectory = true,
-    crop = undefined,
+    crop,
     dependencies,
 }: CreateCharacterOptions): Promise<CharacterWriteResult> {
     const userDirectories = getDirectories({ request, directories });
@@ -192,10 +192,10 @@ export async function editCharacterCard({
     avatarUrl,
     targetFile,
     characterData,
-    expectedCardJson = undefined,
+    expectedCardJson,
     file = null,
     uploadFile = null,
-    crop = undefined,
+    crop,
     dependencies,
 }: EditCharacterOptions): Promise<CharacterWriteResult> {
     const userDirectories = getDirectories({ request, directories });

@@ -188,7 +188,7 @@ export class AutoComplete extends AutoCompleteBase {
                 this.textarea.selectionStart = position;
                 this.textarea.selectionEnd = position;
             }
-            this.show(false, false, true);
+            void this.show(false, false, true);
         } else if (!this.adapter) {
             const selectionStart = this.textarea.selectionStart;
             const selectionEnd = this.textarea.selectionDirection;
@@ -274,7 +274,7 @@ export class AutoComplete extends AutoCompleteBase {
                     if (!this.selectedItem.isSelectable) break;
                     evt.preventDefault();
                     evt.stopImmediatePropagation();
-                    this.select();
+                    void this.select();
                     return;
                 }
                 case 'Tab': {
@@ -283,7 +283,7 @@ export class AutoComplete extends AutoCompleteBase {
                     evt.preventDefault();
                     evt.stopImmediatePropagation();
                     if (!this.selectedItem.isSelectable) break;
-                    this.select();
+                    void this.select();
                     return;
                 }
             }
@@ -322,7 +322,7 @@ export class AutoComplete extends AutoCompleteBase {
                         this.toggleDetails();
                     } else {
                         // ctrl-space to force show autocomplete
-                        this.show(false, true);
+                        void this.show(false, true);
                     }
                     evt.preventDefault();
                     evt.stopPropagation();
@@ -342,9 +342,9 @@ export class AutoComplete extends AutoCompleteBase {
         });
         if (this.selectionStart != this.inputSelectionStart) {
             this.selectionStart = this.inputSelectionStart;
-            this.show(this.isReplaceable || oldText != this.inputValue);
+            void this.show(this.isReplaceable || oldText != this.inputValue);
         } else if (this.isActive) {
-            if (this.text != this.inputValue) this.show(this.isReplaceable);
+            if (this.text != this.inputValue) void this.show(this.isReplaceable);
         }
     }
 }

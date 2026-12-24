@@ -1,3 +1,4 @@
+import { toSafeString } from '../utils/string.ts';
 export interface MessageEditDeleteCommandsPorts {
     getChat: () => Array<Record<string, any>>;
     regexPlacement: { USER_INPUT: number; SLASH_COMMAND: number; AI_OUTPUT: number };
@@ -48,7 +49,7 @@ export function createMessageEditDeleteCommands(ports: MessageEditDeleteCommands
 
         const metadataBefore = getMetadata();
         const chatBefore = chat;
-        let text = String(inputText ?? '');
+        let text = toSafeString(inputText ?? '');
 
 
         let placement: number;

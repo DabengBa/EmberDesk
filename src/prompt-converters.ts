@@ -294,7 +294,7 @@ export function mergeMessages(messages: PromptMessage[], names: PromptNames, { s
         const last = mergedMessages[mergedMessages.length - 1];
         if (last && last.role === message.role && message.content && message.role !== 'tool'
             && !(options.tools && (message.tool_calls || last.tool_calls))) {
-            last.content += '\n\n' + message.content;
+            last.content = `${typeof last.content === 'string' ? last.content : ''}\n\n${typeof message.content === 'string' ? message.content : ''}`;
         } else {
             mergedMessages.push(message);
         }

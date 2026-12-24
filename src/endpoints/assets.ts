@@ -299,10 +299,10 @@ router.post('/delete', async (request, response) => {
  * @returns {void}
  */
 router.post('/character', async (request, response) => {
-    if (request.query.name === undefined) return response.sendStatus(400);
+    if (typeof request.query.name !== 'string') return response.sendStatus(400);
 
     // For backwards compatibility, don't reject invalid character names, just sanitize them
-    const name = sanitize(request.query.name.toString());
+    const name = sanitize(request.query.name);
     const inputCategory = request.query.category;
 
     let category = null;

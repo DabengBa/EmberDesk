@@ -1,3 +1,5 @@
+import { toSafeString } from './utils/string.ts';
+
 export type PresetRecord = Record<string, unknown>;
 export type PresetState = { settings: PresetRecord; presets: PresetRecord[]; names: Record<string, number> };
 export type PresetSnapshot = { readonly settings: Readonly<PresetRecord>; readonly names: readonly string[]; readonly selected: string };
@@ -8,9 +10,9 @@ export type PresetPort = {
     defaults?: PresetRecord;
     persist(name: string, body: PresetRecord): Promise<string>;
     sanitizeName(name: string): Promise<string>;
-    remove(name: string): Promise<void>;
+    remove: (name: string) => Promise<void>;
     emit(event: 'before' | 'after' | 'saveAfter' | 'changed' | 'deleted' | 'renameBefore' | 'renamed', payload: unknown): Promise<void>;
-    changed(): void;
+    changed: () => void;
     normalize(value: PresetRecord): PresetRecord;
     afterApply(): void;
     confirmSwitch?(): Promise<'save' | 'discard' | 'cancel'>;
@@ -44,7 +46,7 @@ type PresetCommands = {
 
 function createPresetCommands(port: PresetPort, { save, select, remove, changed }: PresetCommands) {
     async function rename(name: string) {
-        const old = String(port.read().settings.preset_settings_openai ?? '');
+        const old = toSafeString(port.read().settings.preset_settings_openai);
         name = await port.sanitizeName(name);
         if (!old || !name.trim() || old === name || Object.hasOwn(port.read().names, name)) throw new Error('Invalid preset name');
         await port.emit('renameBefore', { oldName: old, newName: name });
@@ -55,28 +57,28 @@ function createPresetCommands(port: PresetPort, { save, select, remove, changed 
     async function requestSelect(name: string) {
         const decision = await port.confirmSwitch?.() ?? 'discard';
         if (decision === 'cancel') return;
-        if (decision === 'save') await save(String(port.read().settings.preset_settings_openai ?? ''));
+        if (decision === 'save') await save(toSafeString(port.read().settings.preset_settings_openai));
         await select(name);
     }
     async function saveCurrent() {
-        await save(String(port.read().settings.preset_settings_openai ?? ''));
+        await save(toSafeString(port.read().settings.preset_settings_openai));
         await port.emit('saveAfter', null);
     }
     async function create() {
-        const name = await port.askName?.(String(port.read().settings.preset_settings_openai ?? ''));
+        const name = await port.askName?.(toSafeString(port.read().settings.preset_settings_openai));
         if (!name) return;
         const saved = await save(name, undefined, { select: false });
         await select(saved);
     }
     async function renameCurrent() {
-        const name = await port.askName?.(String(port.read().settings.preset_settings_openai ?? ''));
+        const name = await port.askName?.(toSafeString(port.read().settings.preset_settings_openai));
         if (name && name !== port.read().settings.preset_settings_openai) await rename(name);
     }
     async function deleteCurrent() {
         if (await port.confirmDelete?.()) await remove();
     }
     async function restoreCurrent() {
-        const name = String(port.read().settings.preset_settings_openai ?? '');
+        const name = toSafeString(port.read().settings.preset_settings_openai);
         if (!name || !port.restorePreset || !port.confirmRestore) throw new Error('Preset restore unavailable');
         const data = await port.restorePreset(name);
         if (data.isDefault && !Object.keys(data.preset).length) throw new Error('Default preset cannot be restored');
@@ -105,7 +107,7 @@ export function createPresetService(port: PresetPort) {
     const listeners = new Set<() => void>();
     const snapshot = (): PresetSnapshot => {
         const { settings, names } = port.read();
-        return { settings: structuredClone(settings), names: Object.keys(names), selected: String(settings.preset_settings_openai ?? '') };
+        return { settings: structuredClone(settings), names: Object.keys(names), selected: toSafeString(settings.preset_settings_openai) };
     };
     let current = snapshot();
     // Detect an intervening apply even when selection returns to the same name.
@@ -117,7 +119,7 @@ export function createPresetService(port: PresetPort) {
     function changed() { port.changed(); refresh(); }
     function body() {
         const { settings, names, presets } = port.read();
-        const selected = String(settings.preset_settings_openai ?? '');
+        const selected = toSafeString(settings.preset_settings_openai);
         const result = structuredClone(presets[names[selected]] ?? {});
         for (const [key, field] of Object.entries(port.fields)) {
             if (settings[field] !== undefined) result[key] = structuredClone(settings[field]);
@@ -149,7 +151,7 @@ export function createPresetService(port: PresetPort) {
         const { settings, presets, names } = port.read();
         if (!Object.hasOwn(names, name)) throw new Error('Preset not found');
         const preset = port.normalize(structuredClone(presets[names[name]]));
-        const presetNameBefore = String(settings.preset_settings_openai ?? '');
+        const presetNameBefore = toSafeString(settings.preset_settings_openai);
         selectionRevision++;
         settings.preset_settings_openai = name;
         try { await port.emit('before', { preset, presetName: name, presetNameBefore }); } catch (error) { console.error(error); }
@@ -163,7 +165,7 @@ export function createPresetService(port: PresetPort) {
         await port.emit('after', preset);
         await port.emit('changed', name);
     }
-    async function remove(name = String(port.read().settings.preset_settings_openai ?? '')) {
+    async function remove(name = toSafeString(port.read().settings.preset_settings_openai)) {
         const { names } = port.read();
         if (!Object.hasOwn(names, name)) throw new Error('Preset not found');
         await port.remove(name);
@@ -181,7 +183,7 @@ export function createPresetService(port: PresetPort) {
     const { rename, requestSelect, saveCurrent, create, renameCurrent, deleteCurrent, restoreCurrent, setField, restore } = createPresetCommands(port, { save, select, remove, changed });
     const getAllPresets = () => Object.keys(port.read().names);
     const findPreset = (name: string) => Object.hasOwn(port.read().names, name) ? String(port.read().names[name]) : undefined;
-    const getSelectedPresetName = () => String(port.read().settings.preset_settings_openai ?? '');
+    const getSelectedPresetName = () => toSafeString(port.read().settings.preset_settings_openai);
     const getSelectedPreset = () => findPreset(getSelectedPresetName());
     return { getSnapshot: () => current, subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); }, refresh, setField, restore, select, save, delete: remove, rename, requestSelect, saveCurrent, create, renameCurrent, deleteCurrent, restoreCurrent, importFile: (file: File) => port.importFile?.(file), exportFile: () => port.exportFile?.(), getAllPresets, findPreset, getSelectedPresetName, getSelectedPreset, getSelectionRevision: () => selectionRevision, getPresetBody: body };
 }

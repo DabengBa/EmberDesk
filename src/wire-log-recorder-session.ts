@@ -2,6 +2,7 @@ import { truncateBody } from './wire-log-store.ts';
 import { createSseAssembler } from './wire-log-tap.ts';
 import { extractUsage } from './wire-log-recorder.ts';
 import type { WireLogResponse, WireRecord } from './wire-log-store.ts';
+import { toSafeString } from './object-utils.ts';
 
 type StreamOptions = { captureBody: boolean; maxFileBytes: number; redact: string[] };
 type ErrorSink = (message: string, error: unknown) => void;
@@ -195,7 +196,7 @@ export function createRecordSession(record: WireRecord, options: StreamOptions, 
             settle('error', response);
             const failure = error as { message?: unknown; code?: unknown } | null | undefined;
             record.error = {
-                message: String(failure?.message ?? error ?? 'unknown error').slice(0, 2000),
+                message: (toSafeString(failure?.message ?? error, 'unknown error') || 'unknown error').slice(0, 2000),
                 code: typeof failure?.code === 'string' ? failure.code : null,
             };
         } catch (innerError) {

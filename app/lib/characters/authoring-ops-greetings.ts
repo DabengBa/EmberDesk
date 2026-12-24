@@ -150,7 +150,7 @@ export function createAlternateGreetingsEditor({
 
             // We need to reopen the popup to update the index numbers
             await popup.complete(POPUP_RESULT.AFFIRMATIVE);
-            openAlternateGreetings();
+            void openAlternateGreetings();
         });
         greetingBlock.querySelector('.move_up_alternate_greeting')?.addEventListener('click', function (event) {
             handleMoveAlternateGreeting(event, -1);

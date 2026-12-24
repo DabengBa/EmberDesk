@@ -6,6 +6,7 @@
  */
 
 import { formatLocaleDateTime, translate } from '../../lib/i18n/index.ts';
+import { toSafeString } from '../../lib/utils/string.ts';
 
 /** Message previews are capped so one huge turn cannot dominate the list. */
 const PREVIEW_LIMIT = 140;
@@ -121,7 +122,7 @@ export function messagePreview(content: unknown): string {
         text = content
             .map(part => (part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string'
                 ? (part as { text: string }).text
-                : `[${String((part as { type?: unknown })?.type ?? 'part')}]`))
+                : `[${toSafeString((part as { type?: unknown })?.type ?? 'part')}]`))
             .join(' ');
     } else if (content == null) {
         text = '';

@@ -39,7 +39,7 @@ export class BulkEditOverlaySelection {
             .then(() => {
                 if (this.#pendingState !== newState) return;
                 this.#state = newState;
-                eventSource.emit(event_types.CHARACTER_GROUP_OVERLAY_STATE_CHANGE_AFTER, this.state);
+                void eventSource.emit(event_types.CHARACTER_GROUP_OVERLAY_STATE_CHANGE_AFTER, this.state);
                 if (typeof window !== 'undefined') {
                     window.dispatchEvent(new Event('character-library-bulk-idle'));
                 }

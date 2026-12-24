@@ -1,10 +1,11 @@
 import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
 import { syncWorkspaceSessionOnlineStatus } from '../workspace-route-sync';
+import { toSafeString } from '../utils/string.ts';
 
 export function publishOnlineStatus(value: unknown, refreshChat: () => void, notify: (status: string) => void): void {
     const owner = getWorkspaceSettingsOwner();
     const previousStatus = owner.getOnlineStatus();
-    const status = String(value ?? 'no_connection');
+    const status = toSafeString(value ?? 'no_connection');
     owner.setOnlineStatus(status);
     syncWorkspaceSessionOnlineStatus(status);
     refreshChat();
@@ -16,10 +17,10 @@ export function changeMainApi(ports: {
     document: Document;
     getMainApi(): string | undefined;
     setMainApi(value: string): void;
-    setOnlineStatus(value: string): void;
-    validateDisabledSamplers(): void;
-    setupChatCompletionPromptManager(settings: unknown): void;
-    forceCharacterEditorTokenize(): void;
+    setOnlineStatus: (value: string) => void;
+    validateDisabledSamplers: () => void;
+    setupChatCompletionPromptManager: (settings: unknown) => void;
+    forceCharacterEditorTokenize: () => void;
     oaiSettings: unknown;
 }, api: string | null = null): void {
     const selectedVal = api ?? ports.getMainApi() ?? 'openai';

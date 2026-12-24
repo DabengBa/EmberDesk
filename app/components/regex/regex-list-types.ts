@@ -8,7 +8,7 @@ export type RegexListAction =
     | { kind: 'edit' | 'export' | 'delete'; refs: RegexRuleRef[] }
     | { kind: 'move'; refs: RegexRuleRef[]; toType: RegexScriptType };
 export type RegexListBridge = {
-    getSnapshot(): RegexListSnapshot;
-    subscribe(listener: () => void): () => void;
-    execute(action: RegexListAction): Promise<'saved' | 'cancelled' | 'unchanged'>;
+    getSnapshot: () => RegexListSnapshot;
+    subscribe: (listener: () => void) => () => void;
+    execute: (action: RegexListAction) => Promise<'saved' | 'cancelled' | 'unchanged'>;
 };

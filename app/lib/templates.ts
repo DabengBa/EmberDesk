@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { applyLocale } from './i18n/runtime';
+import { toSafeString } from './utils/string.ts';
 
 export type TemplateId =
     | 'assistantNote'
@@ -23,7 +24,7 @@ type TemplateData = Record<string, unknown>;
 type TemplateBuilder = (data: TemplateData) => string;
 
 function escapeHtml(value: unknown): string {
-    return String(value ?? '')
+    return toSafeString(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')

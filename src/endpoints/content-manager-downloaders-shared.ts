@@ -9,7 +9,7 @@ export function reportProviderError(result: { statusText?: string; status?: numb
     throw new Error(message);
 }
 
-export async function fetchProviderResource({ url, options = undefined, source, stage, requireOk = false, fetchResource = fetchExternalResource }: FetchRequest & { fetchResource?: FetchResource }) {
+export async function fetchProviderResource({ url, options, source, stage, requireOk = false, fetchResource = fetchExternalResource }: FetchRequest & { fetchResource?: FetchResource }) {
     const result = await fetchResource({ url, options, source, stage, requireOk });
 
     if (!result.ok) {

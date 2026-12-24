@@ -5,8 +5,8 @@ type WorldInfoSelectorSnapshot = {
 };
 
 export type WorldInfoSelectorRuntime = {
-    getSnapshot(): WorldInfoSelectorSnapshot;
-    subscribe(listener: () => void): () => void;
+    getSnapshot: () => WorldInfoSelectorSnapshot;
+    subscribe: (listener: () => void) => () => void;
     setGlobalActiveNames(names: string[]): void;
     selectEditorName(name: string): Promise<void>;
 };

@@ -250,7 +250,7 @@ async function performCanonicalWrite(operation: CanonicalWriteOperation, payload
         if ((error as { code?: unknown } | null)?.code === 'CHARACTER_CARD_CONFLICT') throw error;
         // No file fallback exists anymore: a failed canonical commit
         // must surface instead of silently writing files.
-        throw createCanonicalWriteBlockedError(`canonical_commit_failed:${(error as { message?: unknown } | null)?.message ?? error}`);
+        throw createCanonicalWriteBlockedError(`canonical_commit_failed:${String((error as { message?: unknown } | null)?.message ?? error)}`);
     }
     return {
         enabled: true,

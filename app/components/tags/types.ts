@@ -50,8 +50,8 @@ interface TagManagementCommands {
 
 export interface TagManagementRuntime {
     /** Reference-stable while nothing changed. */
-    getSnapshot(): TagManagementSnapshot;
-    subscribe(listener: () => void): () => void;
+    getSnapshot: () => TagManagementSnapshot;
+    subscribe: (listener: () => void) => () => void;
     commands: TagManagementCommands;
 }
 
@@ -66,7 +66,7 @@ interface BulkTagEditorSnapshot {
 interface BulkTagEditorCommands {
     addTag(id: string): void;
     createAndAddTag(name: string): void;
-    removeTag(id: string): void;
+    removeTag: (id: string) => void;
     resetTags(): Promise<void>;
     removeMutualTags(): Promise<void>;
     importExistingTags(): Promise<void>;
@@ -74,8 +74,8 @@ interface BulkTagEditorCommands {
 }
 
 export interface BulkTagEditorRuntime {
-    getSnapshot(): BulkTagEditorSnapshot;
-    subscribe(listener: () => void): () => void;
+    getSnapshot: () => BulkTagEditorSnapshot;
+    subscribe: (listener: () => void) => () => void;
     commands: BulkTagEditorCommands;
 }
 

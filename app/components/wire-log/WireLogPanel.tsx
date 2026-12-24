@@ -18,8 +18,8 @@ import { translate, useTranslated } from '../../lib/i18n/index.ts';
 export interface WireLogPanelBridge {
     /** Chat file the open chat workspace is showing, or null when none is active. */
     getChatId(): string | null;
-    onConfigChange(config: WireLogConfig): void;
-    close(): void;
+    onConfigChange: (config: WireLogConfig) => void;
+    close: () => void;
 }
 
 export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {

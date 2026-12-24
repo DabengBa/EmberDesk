@@ -101,9 +101,12 @@
     "perf:interaction": "node scripts/interaction-performance-runner.mjs",
     "start:global": "node server.js --global",
     "start:no-csrf": "node server.js --disableCsrf",
-    "lint": "oxlint doctor.config.js plugins.js recover.js server.js --deny-warnings && oxlint src --tsconfig tsconfig.server.json --deny-warnings && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json --deny-warnings && pnpm run typecheck",
-    "lint:fast": "oxlint doctor.config.js plugins.js recover.js server.js && oxlint src --tsconfig tsconfig.server.json && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json",
-    "lint:fix": "oxlint doctor.config.js plugins.js recover.js server.js --fix && oxlint src --tsconfig tsconfig.server.json --fix && oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json --fix",
+    "lint": "concurrently --raw \"pnpm run lint:root --deny-warnings\" \"pnpm run lint:server --deny-warnings\" \"pnpm run lint:app --deny-warnings\" \"pnpm run typecheck\"",
+    "lint:fast": "concurrently --raw \"pnpm run lint:root\" \"pnpm run lint:server\" \"pnpm run lint:app\"",
+    "lint:fix": "pnpm run lint:root --fix && pnpm run lint:server --fix && pnpm run lint:app --fix",
+    "lint:root": "oxlint doctor.config.js plugins.js recover.js server.js",
+    "lint:server": "oxlint src --tsconfig tsconfig.server.json --type-aware --type-check",
+    "lint:app": "oxlint app --ignore-pattern \"lib/generated/**\" --tsconfig tsconfig.json --type-aware --type-check",
     "plugins:update": "node plugins update",
     "plugins:install": "node plugins install"
   },
@@ -128,8 +131,9 @@
     "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
-    "oxlint": "1.94.0",
-    "typescript": "7.0.2",
+    "oxlint": "1.99.0",
+    "tsrs": "7.1.0",
+    "typescript": "7.1.2",
     "vite": "8.3.8"
   }
 }

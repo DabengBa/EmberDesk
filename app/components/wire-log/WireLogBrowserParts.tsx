@@ -11,8 +11,8 @@ function formatDuration(value: number | null | undefined): string {
 export interface WireLogBrowserMetaProps {
     config: WireLogConfig | null;
     configBusy: boolean;
-    onToggle(): void;
-    onRefresh(): void;
+    onToggle: () => void;
+    onRefresh: () => void;
 }
 
 export function WireLogBrowserMeta({ config, configBusy, onToggle, onRefresh }: WireLogBrowserMetaProps) {
@@ -44,10 +44,10 @@ export interface WireLogBrowserFiltersProps {
     modelFilter: string;
     statusFilter: '' | WireLogStatus;
     dateFilter: string;
-    setKeyword(value: string): void;
-    setModelFilter(value: string): void;
-    setStatusFilter(value: '' | WireLogStatus): void;
-    setDateFilter(value: string): void;
+    setKeyword: (value: string) => void;
+    setModelFilter: (value: string) => void;
+    setStatusFilter: (value: '' | WireLogStatus) => void;
+    setDateFilter: (value: string) => void;
 }
 
 export function WireLogBrowserFilters({ keyword, modelFilter, statusFilter, dateFilter, setKeyword, setModelFilter, setStatusFilter, setDateFilter }: WireLogBrowserFiltersProps) {
@@ -82,7 +82,7 @@ export interface WireLogBrowserListProps {
     entries: WireLogListEntry[];
     selectedId: string | null;
     listState: 'loading' | 'ready' | 'error';
-    onSelect(id: string): void;
+    onSelect: (id: string) => void;
 }
 
 export function WireLogBrowserList({ entries, selectedId, listState, onSelect }: WireLogBrowserListProps) {

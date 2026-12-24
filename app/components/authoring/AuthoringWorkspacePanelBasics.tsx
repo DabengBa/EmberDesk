@@ -51,11 +51,11 @@ export function AuthoringWorkspacePanelBasics({
 
     commands?: AuthoringCommands;
     characterToolActionPayload?: Record<string, unknown>;
-    updateDraft(patch: Record<string, unknown>): void;
-    applyAuxBooks(next: string[]): void;
-    setAvatarPreviewOverride(value: string | null): void;
-    setTagManagerOpen(value: boolean): void;
-    isFieldDirty(key: string): boolean;
+    updateDraft: (patch: Record<string, unknown>) => void;
+    applyAuxBooks: (next: string[]) => void;
+    setAvatarPreviewOverride: (value: string | null) => void;
+    setTagManagerOpen: (value: boolean) => void;
+    isFieldDirty: (key: string) => boolean;
 }) {
     const stringDraft = (key: string) => (typeof draft[key] === 'string' ? draft[key] as string : '');
     return (

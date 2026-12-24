@@ -64,7 +64,7 @@ export function BookActionsMenu({
     canDelete,
 }: {
     commands: WorldInfoCommands;
-    runCommand: (command: () => Promise<unknown> | unknown) => void;
+    runCommand: (command: () => unknown) => void;
     hasBook: boolean;
     canRefresh: boolean;
     canDelete: boolean;
@@ -96,7 +96,7 @@ export function BookActionsMenu({
         }
     };
 
-    const run = (command: () => Promise<unknown> | unknown) => {
+    const run = (command: () => unknown) => {
         setOpen(false);
         rootRef.current?.querySelector<HTMLElement>('[data-world-info-react-menu-trigger]')?.focus();
         runCommand(command);

@@ -1,4 +1,5 @@
 import { createCharacterAvatarListRenderer } from './authoring-ops-avatar-list.ts';
+import { toSafeString } from '../utils/string.ts';
 
 type AnyRecord = Record<string, any>;
 type AnyFn = (...args: any[]) => any;
@@ -36,10 +37,10 @@ export function createCharacterAuthoringMirror({ document: doc, getMode, getDraf
     let writeDepth = 0;
 
     return {
-        setInputValue(selector: string, value: unknown) {
+        setInputValue: (selector: string, value: unknown) => {
             const element = doc.querySelector(selector) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
             if (!element) return;
-            element.value = String(value ?? '');
+            element.value = toSafeString(value ?? '');
             // Create-mode listeners still need input events during a draft mirror write.
             writeDepth += 1;
             try {
@@ -48,7 +49,7 @@ export function createCharacterAuthoringMirror({ document: doc, getMode, getDraf
                 writeDepth -= 1;
             }
         },
-        handleInput(id: string, value: string) {
+        handleInput: (id: string, value: string) => {
             if (!Object.hasOwn(authoringMirrorFields, id)) return;
             const creating = getMode() === 'create';
             if (creating) {

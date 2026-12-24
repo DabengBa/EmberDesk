@@ -12,10 +12,10 @@ export interface ChatBackupInfo {
 export interface ChatBackupsBrowserListProps {
     backups: ChatBackupInfo[];
     busy: 'view' | 'restore' | 'delete' | null;
-    formatTimestamp(timestamp: string | number): string;
-    viewBackup(name: string, trigger: HTMLButtonElement): void;
-    restoreBackup(name: string): void;
-    confirmDelete(name: string, trigger: HTMLButtonElement): void;
+    formatTimestamp: (timestamp: string | number) => string;
+    viewBackup: (name: string, trigger: HTMLButtonElement) => void;
+    restoreBackup: (name: string) => void;
+    confirmDelete: (name: string, trigger: HTMLButtonElement) => void;
 }
 
 /** Backup rows rendered inside the chat backups browser list. */

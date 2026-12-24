@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue, SQLOutputValue, StatementResultingChanges } from 'node:sqlite';
+import { toSafeString } from '../object-utils.ts';
 
 // Stored JSON is historically accepted without schema validation. This shape
 // describes only properties accessed here; it is not a new input gate.
@@ -30,16 +31,16 @@ function parseRequiredJson(value: SQLOutputValue, fieldName: string): CharacterP
     try {
         return JSON.parse(value as string) as CharacterPayload;
     } catch (error) {
-        throw new Error(`Canonical character row has invalid ${fieldName}: ${String((error as { message?: unknown } | null)?.message ?? error ?? '')}`);
+        throw new Error(`Canonical character row has invalid ${fieldName}: ${toSafeString((error as { message?: unknown } | null)?.message ?? error ?? '')}`);
     }
 }
 
 function normalizeWorldName(fullPayload: CharacterPayload): string {
-    return String(fullPayload?.data?.extensions?.world ?? fullPayload?.world ?? '').trim();
+    return toSafeString(fullPayload?.data?.extensions?.world ?? fullPayload?.world ?? '').trim();
 }
 
 function getDisplayName(fullPayload: CharacterPayload, avatarFilename: string): string {
-    return String(fullPayload?.name ?? fullPayload?.data?.name ?? avatarFilename);
+    return toSafeString(fullPayload?.name ?? fullPayload?.data?.name ?? avatarFilename);
 }
 
 function getInternalName(avatarFilename: string): string {
@@ -125,7 +126,7 @@ export function listCanonicalCharactersBoundToWorld(db: DatabaseSync, worldName:
         WHERE world_name = ?
             AND deleted_at_ms IS NULL
         ORDER BY avatar_filename COLLATE NOCASE ASC
-    `).all(String(worldName ?? '')).map(row => ({
+    `).all(toSafeString(worldName ?? '')).map(row => ({
         avatar: String(row.avatar_filename),
         name: String(row.display_name ?? row.avatar_filename),
     }));

@@ -102,7 +102,7 @@ export function getExtensionPromptMaxDepth() {
  * @param {Record<string, any>} [promptMap] Request-scoped prompts; defaults to the shared map.
  * @returns {Promise<string>} Extension prompt
  */
-export async function getExtensionPrompt(position = extension_prompt_types.IN_PROMPT, depth: any = undefined, separator = '\n', role: any = undefined, wrap = true, promptMap: any = extension_prompts) {
+export async function getExtensionPrompt(position = extension_prompt_types.IN_PROMPT, depth?: any, separator = '\n', role?: any, wrap = true, promptMap: any = extension_prompts) {
     const filterByFunction = async (prompt: any) => {
         const hasFilter = typeof prompt.filter === 'function';
         if (hasFilter && !await prompt.filter()) {
