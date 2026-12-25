@@ -221,66 +221,12 @@ body {
     }
 }
 
-/* Native control fallback, including dialogs mounted outside the workspace rails.
-   Zero specificity keeps component-owned StyleX and Astryx styles in charge. */
-:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])) {
-    appearance: none;
-    background-color: rgb(255 244 230 / 4%);
-    border: 1px solid rgb(255 244 230 / 10%);
-    border-radius: 5px;
-    color: inherit;
-    padding: 3px 8px;
-    cursor: pointer;
-}
-
-:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])):where(:hover:enabled) {
-    background-color: rgb(255 244 230 / 8%);
-}
-
-:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])):where(:disabled) {
-    cursor: default;
-    opacity: 0.55;
-}
-
-/* Preserve native select arrows, date pickers, and other input affordances. */
-:where(select, textarea:not(#send_textarea), input:is(:not([type]), [type='text'], [type='search'],
-        [type='number'], [type='password'], [type='email'], [type='url'], [type='tel'],
-        [type='date'], [type='datetime-local'], [type='time'], [type='month'], [type='week'])) {
+/* Preserve dark-surface contrast for remaining native inputs/selects outside Astryx form controls. */
+:where(select, textarea:not(#send_textarea), input:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'])) {
     background-color: #141312;
     border: 1px solid rgb(255 244 230 / 10%);
     border-radius: 5px;
     color: inherit;
-}
-
-/* Keyboard/focus navigation styling */
-/* Mimic the outline of keyboard navigation for most most focusable controls */
-.interactable {
-    border-radius: 5px;
-}
-
-/* Outline for "normal" buttons should only be when actual keyboard navigation is used */
-.interactable:focus-visible {
-    outline: 1px solid var(--interactable-outline-color);
-}
-
-:where(button.menu_button, button.menu_button_icon, button.right_menu_button):where(:focus-visible) {
-    outline: 1px solid var(--interactable-outline-color);
-}
-
-/* Prevent the outline from being cut off by hiding the overflow */
-.tag.interactable:focus-visible {
-    outline-offset: -1px;
-}
-
-/* The specific input controls can always have a faint outline, even on mouse interaction, to give a better hint */
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-    outline: 1px solid var(--interactable-outline-color-faint);
-}
-
-input[type='checkbox']:focus-visible {
-    outline: 1px solid var(--interactable-outline-color);
 }
 
 .fa-solid::before,
@@ -351,12 +297,6 @@ body:has(#character_popup.open) #top-settings-holder:has(.drawer-content.openDra
 
 body:has(#emberdesk-react-workspace-shell-chrome-host) {
     --topBarBlockSize: max(calc(var(--topBarIconSize) + var(--topBarBlockPadding)), 42px);
-}
-
-input:disabled,
-textarea:disabled {
-    cursor: not-allowed;
-    filter: brightness(0.5);
 }
 
 @media (prefers-contrast: more) {
@@ -432,38 +372,6 @@ body.noShadows:where(:has(#sheld)) * {
     }
 }
 
-/* Native controls in the two workspace tool rails. Keep native select affordances. */
-#left-nav-panel :is(.preset-actions-row, .prompt-panel-title-row) button,
-#right-nav-panel .emberdesk-react-character-library-toolbar :is(button.menu_button, button.tag) {
-    appearance: none;
-    border: 1px solid rgb(255 244 230 / 10%);
-    border-radius: 5px;
-    background: rgb(255 244 230 / 4%);
-    box-shadow: none;
-    color: inherit;
-}
-
-#left-nav-panel :is(.preset-actions-row, .prompt-panel-title-row) button:hover,
-#right-nav-panel .emberdesk-react-character-library-toolbar :is(button.menu_button, button.tag):hover {
-    background: rgb(255 244 230 / 8%);
-}
-
-#left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
-#left-nav-panel :where(#ai_response_configuration) textarea.text_pole,
-#right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
-#right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select) {
-    background: #141312;
-    border-radius: 5px;
-    color: inherit;
-}
-
-#left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
-#left-nav-panel :where(#ai_response_configuration) textarea.text_pole:not(:focus),
-#right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
-#right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select):not(:focus) {
-    border: 1px solid rgb(255 244 230 / 10%);
-}
-
 #left-nav-panel .workspace-panel-header,
 #right-nav-panel .workspace-panel-header {
     border-bottom: 1px solid rgb(255 244 230 / 5%);
@@ -477,13 +385,6 @@ body.noShadows:where(:has(#sheld)) * {
 #left-nav-panel #settings_preset_openai {
     flex: 1 1 0;
     min-width: 0;
-}
-
-#left-nav-panel button.prompt-panel-drag-handle {
-    appearance: none;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
 }
 
 

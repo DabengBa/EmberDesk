@@ -123,8 +123,6 @@ export const globalSelectorStyles = stylex.create({
         accentColor: 'var(--SmartThemeQuoteColor)',
         ':focus-visible': wiFocusRing,
     },
-    optionInput: { flexShrink: 0 },
-    optionText: { minWidth: 0, overflowWrap: 'anywhere' },
     status: {
         padding: 'var(--spacing-sm, 5px)',
         color: 'var(--SmartThemeFadedColor)',

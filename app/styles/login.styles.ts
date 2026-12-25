@@ -5,14 +5,6 @@ const loginFadeIn = stylex.keyframes({
     to: { opacity: 1, transform: 'translateY(0)' },
 });
 
-const loginShake = stylex.keyframes({
-    '0%, 100%': { transform: 'translateX(0)' },
-    '20%': { transform: 'translateX(-4px)' },
-    '40%': { transform: 'translateX(4px)' },
-    '60%': { transform: 'translateX(-4px)' },
-    '80%': { transform: 'translateX(2px)' },
-});
-
 const smallPhone = '@media (max-width: 480px)';
 const reducedMotion = '@media (prefers-reduced-motion: reduce)';
 
@@ -287,12 +279,6 @@ export const loginStyles = stylex.create({
     },
     errorVisible: {
         display: 'block',
-    },
-    errorShake: {
-        animation: {
-            default: `${loginShake} 400ms ease-out`,
-            [reducedMotion]: 'none',
-        },
     },
     hidden: {
         display: 'none',

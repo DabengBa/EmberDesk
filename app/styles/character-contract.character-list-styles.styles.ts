@@ -147,9 +147,6 @@ export const characterListStyles = stylex.create({
         },
         outlineOffset: { ':focus-visible': '-2px' },
     },
-    rowCell: {
-        height: 'max-content',
-    },
     virtualRow: {
         height: 'max-content',
     },
@@ -188,12 +185,6 @@ export const characterListStyles = stylex.create({
     rowFavorite: {
         backgroundColor: 'color-mix(in srgb, var(--golden) 8%, transparent)',
     },
-    rowFavoriteName: {
-        color: 'var(--golden)',
-    },
-    rowAvatarFavorite: {
-        outline: '2px solid var(--golden)',
-    },
     rowAvatarActive: {
         outline: 'none',
     },
@@ -227,12 +218,6 @@ export const characterListStyles = stylex.create({
         overflow: 'hidden',
         width: '100%',
     },
-    rowTagContainer: {
-        display: 'grid',
-        gridTemplateRows: 'calc(var(--mainFontSize) * 1.33) calc(var(--mainFontSize) * 1.07) calc(var(--mainFontSize) * 1.33)',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        gap: 0,
-    },
     rowInlineTags: {
         display: 'flex',
         flexWrap: 'nowrap',
@@ -264,15 +249,6 @@ export const characterListStyles = stylex.create({
         opacity: 0.5,
         margin: '0 auto 1px auto',
         padding: '5px',
-    },
-    rowEmptyBody: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-        flexWrap: 'wrap',
-        textAlign: 'center',
-        justifyContent: 'center',
-        alignItems: 'center',
     },
     rowEmptyMessage: {
         maxWidth: '42ch',

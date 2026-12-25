@@ -23,11 +23,6 @@ export const authoringStylesPart1 = stylex.create({
         backgroundColor: 'color-mix(in srgb, black 88%, var(--SmartThemeBodyColor) 12%)',
     },
 
-    panelKicker: {
-        margin: 0,
-        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 72%, transparent)',
-        fontSize: 'calc(var(--mainFontSize) * 0.86)',
-    },
     panelWarning: {
         borderRadius: '999px',
         padding: '3px 8px',
@@ -330,12 +325,6 @@ export const authoringStylesPart1 = stylex.create({
         flexDirection: 'column',
         gap: '10px',
         minWidth: 0,
-    },
-    worldLabel: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'baseline',
-        gap: '0 4px',
     },
     worldSelect: {
         width: '100%',
