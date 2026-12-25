@@ -174,6 +174,7 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
         gap: '4px',
         padding: '8px',
         overscrollBehavior: {
+            default: null,
             [narrowScreen]: 'contain',
         },
         maskImage: 'linear-gradient(180deg, transparent 0px, black 9px, black calc(100% - 9px), transparent 100%)',
@@ -219,20 +220,25 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
             ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 8%, var(--SmartThemeBlurTintColor) 92%)',
         },
         transform: {
-            [motionOk]: { ':hover': 'translateY(-1px)' },
+            default: null,
+            [motionOk]: { default: null, ':hover': 'translateY(-1px)' },
         },
         boxShadow: {
+            default: null,
             ':hover': '0 4px 14px color-mix(in srgb, var(--SmartThemeShadowColor) 55%, transparent)',
         },
         color: 'inherit',
         cursor: 'pointer',
         transition: {
+            default: null,
             [motionOk]: 'background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease',
         },
         outline: {
+            default: null,
             ':focus-visible': '1px solid var(--interactable-outline-color)',
         },
         outlineOffset: {
+            default: null,
             ':focus-visible': '1px',
         },
     },

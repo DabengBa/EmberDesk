@@ -36,6 +36,7 @@ export const worldInfoWorkbenchStylesPart3 = stylex.create({
         flexDirection: 'column',
         gap: '14px',
         overscrollBehavior: {
+            default: null,
             [narrowScreen]: 'contain',
         },
         [webkitScrollbar]: { width: '7px' },

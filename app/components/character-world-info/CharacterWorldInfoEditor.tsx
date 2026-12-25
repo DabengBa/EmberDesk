@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { FieldCheckbox } from '../fields/FieldCheckbox';
@@ -34,14 +34,14 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
         finally { busy.current = false; setPending(false); }
     }
     const primaryLabel = translate('Primary world book');
-    return <div id="character-world-info-editor" className={`character_world ${stylex.props(styles.root).className}`}>
-        <Heading level={3} {...stylex.props(styles.title)}>{translate('World Info')} · <span className="character_name">{props.characterName}</span></Heading>
+    return <Stack id="character-world-info-editor" className="character_world" xstyle={styles.root}>
+        <Heading level={3} xstyle={styles.title}>{translate('World Info')} · <Text as="span" className="character_name">{props.characterName}</Text></Heading>
         <label {...stylex.props(styles.search)}>
-            <span {...stylex.props(styles.sectionTitle)}>{translate('Search World Info')}</span>
+            <Text as="span" xstyle={styles.sectionTitle}>{translate('Search World Info')}</Text>
             <FieldTextInput type="search" value={search} onChange={event => setSearch(event.target.value)} />
         </label>
         <label {...stylex.props(styles.primary)}>
-            <span {...stylex.props(styles.sectionTitle)}>{primaryLabel}</span>
+            <Text as="span" xstyle={styles.sectionTitle}>{primaryLabel}</Text>
             <FieldSelect className="character_world_info_selector" value={primary} disabled={pending} onChange={event => {
                 const next = event.target.value;
                 void save(() => props.onPrimaryChange(next), () => setPrimary(next));
@@ -52,19 +52,19 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
         </label>
         <fieldset {...stylex.props(styles.section)}>
             <legend id="character-world-info-aux-label" title={translate('Local only')} {...stylex.props(styles.sectionTitle)}>{translate('Auxiliary books')}</legend>
-            <div {...stylex.props(styles.additional)}>
-                {matching.length === 0 && <p {...stylex.props(styles.feedback)}>{translate('No matching World Info.')}</p>}
+            <Stack xstyle={styles.additional}>
+                {matching.length === 0 && <Text as="p" xstyle={styles.feedback}>{translate('No matching World Info.')}</Text>}
                 {matching.map(name => <label key={name} {...stylex.props(styles.auxiliaryRow)}>
                     <FieldCheckbox sx={styles.checkbox} disabled={pending} checked={aux.includes(name)} onChange={event => {
                         const next = event.target.checked ? [...aux, name] : aux.filter(item => item !== name);
                         void save(() => props.onAuxChange(next), () => setAux(next));
                     }} />
-                    <span {...stylex.props(styles.auxiliaryName)}>{name}</span>
+                    <Text as="span" xstyle={styles.auxiliaryName}>{name}</Text>
                 </label>)}
-            </div>
-            {aux.length > 0 && <button type="button" disabled={pending} {...stylex.props(styles.clear)} onClick={() => { void save(() => props.onAuxChange([]), () => setAux([])); }}>{translate('Clear all')}</button>}
+            </Stack>
+            {aux.length > 0 && <Button type="button" variant="secondary" size="sm" label={translate('Clear all')} isDisabled={pending} xstyle={styles.clear} onClick={() => { void save(() => props.onAuxChange([]), () => setAux([])); }}>{translate('Clear all')}</Button>}
         </fieldset>
         {pending && <output {...stylex.props(styles.feedback)}>{translate('Saving…')}</output>}
-        {error && <p role="alert" {...stylex.props(styles.feedback)}>{error}</p>}
-    </div>;
+        {error && <Text as="p" role="alert" xstyle={styles.feedback}>{error}</Text>}
+    </Stack>;
 }

@@ -25,6 +25,7 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
             [narrowScreen]: 'auto',
         },
         maxHeight: {
+            default: null,
             [narrowScreen]: '100%',
         },
         overflow: 'clip',
@@ -96,6 +97,7 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         cursor: 'pointer',
         accentColor: 'var(--SmartThemeQuoteColor)',
         transition: {
+            default: null,
             [motionOk]: 'border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease',
         },
         borderColor: {
@@ -286,6 +288,7 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         whiteSpace: 'nowrap',
         filter: 'none',
         transition: {
+            default: null,
             [motionOk]: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
         },
     },
@@ -388,7 +391,7 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
     },
     menuDanger: {
         color: '#cf8a80',
-        backgroundColor: { ':hover': 'rgb(175 82 71 / 16%)' },
+        backgroundColor: { default: null, ':hover': 'rgb(175 82 71 / 16%)' },
     },
     menuSeparator: {
         margin: '3px 6px',
