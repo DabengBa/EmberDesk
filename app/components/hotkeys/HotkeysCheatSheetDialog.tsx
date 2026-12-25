@@ -1,4 +1,4 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import {
     HotkeysProvider,
@@ -60,12 +60,12 @@ function ShortcutItemRow({
 
     return (
         <Stack as="li" xstyle={s.row}>
-            <div {...stylex.props(s.rowInfo)}>
-                <span {...stylex.props(s.rowName)}>{translate(name)}</span>
-                {description && <span {...stylex.props(s.rowDesc)}>{translate(description)}</span>}
-                {rejection && <span role="alert" {...stylex.props(s.rowError)}>{rejection}</span>}
-            </div>
-            <div {...stylex.props(s.rowControls)}>
+            <Stack {...stylex.props(s.rowInfo)}>
+                <Text as="span" {...stylex.props(s.rowName)}>{translate(name)}</Text>
+                {description && <Text as="span" {...stylex.props(s.rowDesc)}>{translate(description)}</Text>}
+                {rejection && <Text as="span" role="alert" {...stylex.props(s.rowError)}>{rejection}</Text>}
+            </Stack>
+            <Stack {...stylex.props(s.rowControls)}>
                 <kbd {...stylex.props(s.kbd, recorder.isRecording && s.kbdRecording)}>
                     {recorder.isRecording ? translate('Press keys…') : formatted}
                 </kbd>
@@ -88,7 +88,7 @@ function ShortcutItemRow({
                         }}
                     />
                 )}
-            </div>
+            </Stack>
         </Stack>
     );
 }
@@ -136,18 +136,18 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
             }}
         >
             <Stack as="header" xstyle={s.header}>
-                <div>
+                <Stack>
                     <Heading level={2} id={titleId} {...stylex.props(s.title)}>{translate('Keyboard shortcuts')}</Heading>
-                    <p {...stylex.props(s.subtitle)}>
+                    <Text as="p" {...stylex.props(s.subtitle)}>
                         {translate('Click Change on any shortcut to record a custom binding.')}
-                    </p>
-                </div>
+                    </Text>
+                </Stack>
                 <ContractButton variant="ghost" label="Close" onClick={onClose} />
             </Stack>
 
-            <div {...stylex.props(s.body)}>
+            <Stack {...stylex.props(s.body)}>
                 {groups.map(([groupName, groupItems]) => (
-                    <section key={groupName} {...stylex.props(s.group)}>
+                    <Stack as="section" key={groupName} {...stylex.props(s.group)}>
                         <Heading level={3} {...stylex.props(s.groupTitle)}>{translate(groupName)}</Heading>
                         <Stack as="ul" xstyle={s.list}>
                             {groupItems.map(item => (
@@ -161,15 +161,15 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                                 />
                             ))}
                         </Stack>
-                    </section>
+                    </Stack>
                 ))}
-            </div>
+            </Stack>
 
-            <footer {...stylex.props(s.footer)}>
-                <span {...stylex.props(s.footerHint)}>
+            <Stack as="footer" {...stylex.props(s.footer)}>
+                <Text as="span" {...stylex.props(s.footerHint)}>
                     {translate('Press Escape while recording to cancel, or Backspace to unbind.')}
-                </span>
-                <div {...stylex.props(s.footerActions)}>
+                </Text>
+                <Stack {...stylex.props(s.footerActions)}>
                     {hasCustom && (
                         <ContractButton
                             variant="ghost"
@@ -178,8 +178,8 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                         />
                     )}
                     <ContractButton variant="primary" label="Done" onClick={onClose} />
-                </div>
-            </footer>
+                </Stack>
+            </Stack>
         </dialog>
     );
 }

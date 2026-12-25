@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
@@ -62,11 +63,11 @@ export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, 
 
     return (
         <>
-            <div id="dialogue_del_mes" hidden={!state.active} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
+            <Stack id="dialogue_del_mes" hidden={!state.active} style={{ display: state.active ? undefined : 'none' }} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
                 <output id="dialogue_del_mes_summary" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</output>
                 <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
                 <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
-            </div>
+            </Stack>
             {children(state.active)}
         </>
     );

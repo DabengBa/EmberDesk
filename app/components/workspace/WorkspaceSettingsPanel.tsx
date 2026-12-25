@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { Suspense, lazy, useCallback, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { getWorkspaceSettingsDrawerSnapshot, subscribeWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings';
@@ -29,11 +30,11 @@ export function WorkspaceSettingsPanel() {
         settingsScope.__emberDeskSettingsDirty = dirty;
     }, []);
     if (!props) return null;
-    return <div id="emberdesk-react-settings-panel-host" data-react-settings-panel-host="true" {...stylex.props(settingsDrawerStyles.reactHost)}>
+    return <Stack id="emberdesk-react-settings-panel-host" data-react-settings-panel-host="true" {...stylex.props(settingsDrawerStyles.reactHost)}>
         <WorkspacePanelChrome settingsBody>
             <Suspense fallback={null}>
                 <SettingsSurface variant="drawer" initialTab={props.initialTab} runtime={props.runtime} onDirtyStateChange={onDirtyStateChange} />
             </Suspense>
         </WorkspacePanelChrome>
-    </div>;
+    </Stack>;
 }

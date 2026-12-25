@@ -8,7 +8,7 @@ const startup = readRepoFile('app/lib/workspace-startup.ts');
 
 test('WorkspaceHost delegates only the Regex drawer to the declarative owner', () => {
     expect(host).toContain('import { WorkspaceRegexPanel } from \'./WorkspaceRegexPanel\';');
-    expect(host).toMatch(/<div id="RegexPanel"[\s\S]*?<WorkspaceRegexPanel \/>\s*<\/div>/);
+    expect(host).toMatch(/<(?:div|Stack) id="RegexPanel"[\s\S]*?<WorkspaceRegexPanel \/>\s*<\/(?:div|Stack)>/);
     expect(host).not.toContain('mountRegexSettings');
     expect(host).toContain('<WorkspaceSettingsPanel />');
 });

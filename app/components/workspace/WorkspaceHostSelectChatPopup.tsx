@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { SelectChatPopup } from '../select-chat/SelectChatPopup';
 import { m3SelectChatStyles } from '../../styles/m3-dialogues.styles';
@@ -10,11 +11,11 @@ import type { WorkspacePanelProps } from './workspace-entry';
 export function WorkspaceHostSelectChatPopup({ panels }: { panels?: WorkspacePanelProps }) {
     return (
         <dialog id="shadow_select_chat_popup" {...stylex.props(m3SelectChatStyles.shadow)} aria-labelledby="selectChatPopupHeaderText">
-            <div id="select_chat_popup" {...stylex.props(m3SelectChatStyles.shell, popupSafariStyles.selectChat, dragDropStyles.target)}>
-                <div {...stylex.props(m3SelectChatStyles.host)} id="emberdesk-react-select-chat-host">
+            <Stack id="select_chat_popup" {...stylex.props(m3SelectChatStyles.shell, popupSafariStyles.selectChat, dragDropStyles.target)}>
+                <Stack {...stylex.props(m3SelectChatStyles.host)} id="emberdesk-react-select-chat-host">
                     {panels && <SelectChatPopup {...panels.history} />}
-                </div>
-            </div>
+                </Stack>
+            </Stack>
         </dialog>
     );
 }

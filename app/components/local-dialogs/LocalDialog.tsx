@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
-import { Collapsible, Heading, List, ListItem, Stack, Theme } from '@astryxdesign/core';
+import { Collapsible, Heading, List, ListItem, Stack, Text, Theme } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 
@@ -104,14 +104,14 @@ function Dialog({ request, finish }: { request: LocalDialogRequest; finish: (res
         <form onSubmit={event => { event.preventDefault(); const action = request.actions[0]; if (action) choose(action); }}>
             <Stack gap={3}>
             <Heading level={2} id={titleId}>{request.title}</Heading>
-            {request.message && <p style={{ whiteSpace: 'pre-wrap' }}>{request.message}</p>}
+            {request.message && <Text as="p" style={{ whiteSpace: 'pre-wrap' }}>{request.message}</Text>}
             {request.list && <>
                 <List density="compact" listStyle="disc">{request.list.items.slice(0, 10).map((item, index) => <ListItem key={index} label={item} />)}</List>
                 {request.list.items.length > 10 && <Collapsible defaultIsOpen={false} trigger={request.list.moreLabel}><List density="compact" listStyle="disc">{request.list.items.slice(10).map((item, index) => <ListItem key={index} label={item} />)}</List></Collapsible>}
             </>}
             {(request.fields ?? []).map(field => <Stack key={field.name} paddingBlock={1}>
                 {field.type === 'radio' ? <fieldset style={{ minWidth: 0 }}><legend>{field.label}</legend>{field.options?.map(option => <Stack as="label" key={option.value} direction="horizontal" align="center" gap={1.5}><input data-local-focus={field.name} type="radio" name={field.name} value={option.value} checked={values[field.name] === option.value} onChange={() => update(field.name, option.value)} /> {option.label}</Stack>)}</fieldset>
-                    : <Stack as="label" gap={1}><span>{field.label}</span>
+                    : <Stack as="label" gap={1}><Text as="span">{field.label}</Text>
                         {field.type === 'select' ? <select data-local-focus={field.name} value={String(values[field.name])} onChange={event => update(field.name, event.target.value)}>{field.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
                             : field.type === 'checkbox' ? <input data-local-focus={field.name} type="checkbox" checked={Boolean(values[field.name])} onChange={event => update(field.name, event.target.checked)} />
                                 : <input data-local-focus={field.name} type="text" value={String(values[field.name])} onChange={event => update(field.name, event.target.value)} style={{ minWidth: 0, maxWidth: '100%' }} />}

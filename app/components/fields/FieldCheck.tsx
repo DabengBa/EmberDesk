@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { controlStyles } from '@/styles/controls.styles';
@@ -17,8 +18,8 @@ export function FieldCheck({
     sx?: StyleXStyles;
 }) {
     return (
-        <span {...stylex.props(controlStyles.check, checked ? controlStyles.checkOn : null, sx ?? null)} aria-hidden="true">
+        <Stack as="span" direction="horizontal" {...stylex.props(controlStyles.check, checked ? controlStyles.checkOn : null, sx ?? null)} aria-hidden="true">
             <i className="fa-solid fa-check" aria-hidden="true" />
-        </span>
+        </Stack>
     );
 }

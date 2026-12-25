@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from 'react';
 import DOMPurify from 'dompurify';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
-import { Theme } from '@astryxdesign/core';
+import { Button, IconButton, Stack, Text, Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -198,7 +198,7 @@ function CustomInput({ input, translate }: { input: CustomPopupInput; translate:
     const field = { id: input.id, disabled: Boolean(input.disabled), title: input.tooltip ?? undefined };
     return <label htmlFor={input.id} className={`${checkbox ? 'checkbox_label' : 'text_label'} justifyCenter`}>
         {checkbox ? <input {...field} type="checkbox" defaultChecked={Boolean(input.defaultState)} /> : null}
-        <span data-i18n={input.label}>{translate(input.label)}</span>
+        <Text as="span" data-i18n={input.label}>{translate(input.label)}</Text>
         {!checkbox && (input.type === 'textarea'
             ? <textarea {...field} className="text_pole result-control" rows={input.rows ?? 1} placeholder={input.tooltip ?? ''} defaultValue={String(input.defaultState ?? '')} />
             : <input {...field} className="text_pole result-control" type={input.type ?? 'text'} min={input.min ?? undefined} max={input.max ?? undefined} step={input.step ?? undefined} placeholder={input.tooltip ?? ''} defaultValue={String(input.defaultState ?? '')} />)}
@@ -307,9 +307,11 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
         act(result === 'null' ? null : Number(result));
     };
     const customButtons = (popup.customButtons ?? []).map((item, index): CustomPopupButton => typeof item === 'string' ? { text: item, result: index + 2 } : item);
-    const customButton = (button: CustomPopupButton, index: number) => <button key={index} type="button"
+    const customButton = (button: CustomPopupButton, index: number) => <Button key={index} variant="ghost" size="sm"
         className={`menu_button popup-button-custom result-control ${button.result === popup.defaultResult ? 'menu_button_default' : ''} ${Array.isArray(button.classes) ? button.classes.join(' ') : button.classes ?? ''} ${button.icon ? 'menu_button_icon' : ''} ${stylex.props(m3DeleteDialogStyles.dangerButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`}
-        data-result={button.result === null ? 'null' : button.result} title={button.tooltip ?? undefined}
+        data-result={button.result === null ? 'null' : button.result} data-i18n={button.text} tooltip={button.tooltip ?? undefined}
+        icon={button.icon ? <i className={`fa-solid ${button.icon}`} aria-hidden="true" /> : undefined}
+        label={translate(button.text)}
         onClick={event => {
             event.stopPropagation();
             if (customActionPending.current) return;
@@ -320,9 +322,7 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
                     if (button.result !== undefined) await complete(button.result);
                 } finally { customActionPending.current = false; }
             })().catch(services.reportError);
-        }}>
-        {button.icon ? <i className={`fa-solid ${button.icon}`} aria-hidden="true" /> : null}<span data-i18n={button.text}>{translate(button.text)}</span>
-    </button>;
+        }} />;
     const popupShellSx = stylex.props(
         m3PopupStyles.shell,
         popupLayoutStyles.shell,
@@ -353,33 +353,33 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
         onClose={() => { if (phase === 'open') cancel(); }}
         onKeyDownCapture={keyDown} onClickCapture={clickResult}
         onFocusCapture={event => { if (event.target instanceof HTMLElement) rememberFocus(event.target); }}>
-        <div ref={attach.body} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
+        <Stack ref={attach.body as Ref<HTMLElement>} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
             <div ref={attach.content} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined} />
-            <div ref={attach.cropWrap} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
+            <Stack ref={attach.cropWrap as Ref<HTMLElement>} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
                 <img ref={attach.cropImage} className={`popup-crop-image ${stylex.props(popupCropStyles.image).className ?? ''}`} src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
-            </div>
+            </Stack>
             {popup.type === CROP ? <fieldset className={`popup-crop-controls ${stylex.props(popupCropStyles.controls, popupCropStyles.group).className ?? ''}`} aria-label={translate('Adjust crop selection')}>
-                {cropActions.map(([label, icon, x, y, scale]) => <button key={label} type="button" className={`menu_button ${stylex.props(popupCropStyles.button).className ?? ''}`} title={translate(label)} aria-label={translate(label)} disabled={!cropReady} onClick={() => {
+                {cropActions.map(([label, icon, x, y, scale]) => <IconButton key={label} variant="ghost" size="sm" className={`menu_button ${stylex.props(popupCropStyles.button).className ?? ''}`} tooltip={translate(label)} label={translate(label)} isDisabled={!cropReady} onClick={() => {
                     cropperRef.current?.adjust(x, y, scale);
-                }}><i className={`fa-solid ${icon}`} aria-hidden="true" /></button>)}
+                }} icon={<i className={`fa-solid ${icon}`} aria-hidden="true" />} />)}
             </fieldset> : null}
             <textarea ref={attach.mainInput} className={`popup-input text_pole result-control auto-select ${stylex.props(m3PopupStyles.input, popupControlStyles.input, popupLayoutStyles.maximizedTextarea).className ?? ''}`} rows={options.rows ?? 1}
                 data-result="1" data-result-event="submit" style={{ display: popup.type === INPUT ? 'block' : 'none' }}
                 defaultValue={inputValue ?? ''} placeholder={options.placeholder ?? ''} title={popup.type === INPUT ? options.tooltip ?? undefined : undefined} aria-describedby={`popup-content-${popup.id}`} />
             {popup.type === INPUT && (options.rows ?? 1) > 1 ? <small className="popup-input-hint opacity50p">{translate('Press Ctrl+Enter to submit.')}</small> : null}
-            <div className={`popup-inputs ${stylex.props(popupControlStyles.inputs, popupLayoutStyles.inputLabel).className ?? ''}`} ref={attach.inputControls} style={{ display: popup.customInputs?.length ? 'block' : 'none' }}>
+            <Stack className={`popup-inputs ${stylex.props(popupControlStyles.inputs, popupLayoutStyles.inputLabel).className ?? ''}`} ref={attach.inputControls as Ref<HTMLElement>} style={{ display: popup.customInputs?.length ? 'block' : 'none' }}>
                 {popup.customInputs?.filter(input => input.id).map(input => <CustomInput key={input.id} input={input} translate={translate} />)}
-            </div>
-            <div ref={attach.buttonControls} className={`popup-controls ${stylex.props(m3PopupStyles.controls, popupLayoutStyles.controls).className ?? ''}`} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
+            </Stack>
+            <Stack ref={attach.buttonControls as Ref<HTMLElement>} className={`popup-controls ${stylex.props(m3PopupStyles.controls, popupLayoutStyles.controls).className ?? ''}`} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
                 {customButtons.filter(button => !button.beforeCancel && !button.appendAtEnd).map(customButton)}
-                <button ref={attach.okButton} type="button" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.okButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="1" data-i18n={ok}
-                    disabled={popup.type === CROP && !cropReady} style={{ display: options.okButton === false ? 'none' : undefined }}>{translate(ok)}</button>
+                <Button ref={attach.okButton} variant="ghost" size="sm" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.okButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="1" data-i18n={ok}
+                    isDisabled={popup.type === CROP && !cropReady} style={{ display: options.okButton === false ? 'none' : undefined }} label={translate(ok)} />
                 {customButtons.filter(button => button.beforeCancel).map(customButton)}
-                <button ref={attach.cancelButton} type="button" className={`popup-button-cancel menu_button result-control ${popup.defaultResult === 0 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="0" data-i18n={negative}
-                    style={{ display: options.cancelButton === false || popup.type === TEXT && !options.cancelButton ? 'none' : undefined }}>{translate(negative)}</button>
+                <Button ref={attach.cancelButton} variant="ghost" size="sm" className={`popup-button-cancel menu_button result-control ${popup.defaultResult === 0 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="0" data-i18n={negative}
+                    style={{ display: options.cancelButton === false || popup.type === TEXT && !options.cancelButton ? 'none' : undefined }} label={translate(negative)} />
                 {customButtons.filter(button => !button.beforeCancel && button.appendAtEnd).map(customButton)}
-            </div>
-        </div>
+            </Stack>
+        </Stack>
         <button ref={attach.closeButton} type="button" className={`popup-button-close right_menu_button fa-solid fa-circle-xmark ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"
             title={translate('Close popup')} aria-label={translate('Close popup')} style={{ display: popup.type === DISPLAY ? 'block' : 'none' }} />
     </dialog>;

@@ -1,3 +1,4 @@
+import { IconButton, Stack } from '@astryxdesign/core';
 import type { ChangeEventHandler } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { getSetupPasswordVisibilityState } from '@/lib/setup-helpers';
@@ -33,9 +34,9 @@ export function SetupPasswordInput({
     const state = getSetupPasswordVisibilityState(visible ? 'password' : 'text');
 
     return (
-        <div {...stylex.props(loginStyles.field)}>
+        <Stack {...stylex.props(loginStyles.field)}>
             <label htmlFor={id} {...stylex.props(loginStyles.fieldLabel)}>{label}</label>
-            <div {...stylex.props(loginStyles.inputWrap)}>
+            <Stack {...stylex.props(loginStyles.inputWrap)}>
                 <input
                     {...stylex.props(loginStyles.input, loginStyles.inputInWrap)}
                     id={id}
@@ -49,18 +50,18 @@ export function SetupPasswordInput({
                     onChange={onChange}
                     disabled={disabled}
                 />
-                <button
-                    type="button"
+                <IconButton
+                    variant="ghost"
+                    size="sm"
                     id={toggleId}
                     {...stylex.props(loginStyles.passwordToggle)}
-                    aria-label={state.ariaLabel}
+                    label={state.ariaLabel}
                     aria-pressed={state.ariaPressed === 'true'}
-                    disabled={disabled}
+                    isDisabled={disabled}
                     onClick={onToggle}
-                >
-                    <i className={state.iconClassName}></i>
-                </button>
-            </div>
-        </div>
+                    icon={<i className={state.iconClassName}></i>}
+                />
+            </Stack>
+        </Stack>
     );
 }

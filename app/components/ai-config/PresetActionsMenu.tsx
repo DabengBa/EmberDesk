@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Divider } from '@astryxdesign/core';
+import { Divider, IconButton, Stack } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
@@ -24,17 +24,17 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
     );
     const saveStyle = stylex.props(presetActionStyles.saveButton).className ?? '';
     return (
-        <button
-            type="button"
+        <IconButton
             id="update_oai_preset"
+            variant="ghost"
+            size="sm"
             onClick={onSave}
-            disabled={disabled}
+            isDisabled={disabled}
             className={`menu_button preset-save-button${dirty ? ' is-dirty' : ''}${saveStyle ? ` ${saveStyle}` : ''}`}
-            title={dirty ? translate('Save changes') : translate('Save')}
-            aria-label={dirty ? translate('Save changes to preset') : translate('Save to preset')}
-        >
-            <i className="fa-solid fa-floppy-disk" aria-hidden="true" />
-        </button>
+            tooltip={dirty ? translate('Save changes') : translate('Save')}
+            label={dirty ? translate('Save changes to preset') : translate('Save to preset')}
+            icon={<i className="fa-solid fa-floppy-disk" aria-hidden="true" />}
+        />
     );
 }
 
@@ -47,7 +47,7 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
  */
 export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImport, onExport }: { busy: boolean; onRename: () => void; onRestore: () => void; onDelete: () => void; onImport: (file: File) => void; onExport: () => void }) {
     const [open, setOpen] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
+    const rootRef = useRef<HTMLElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
     useHotkey(
@@ -82,22 +82,22 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
     const popupStyle = stylex.props(presetActionStyles.popup).className ?? '';
 
     return (
-        <div ref={rootRef} className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}>
+        <Stack ref={rootRef} className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}>
             <input ref={fileRef} id="openai_preset_import_file" type="file" accept=".json,.settings" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImport(file); }} />
-            <button
-                type="button"
+            <IconButton
+                variant="ghost"
+                size="sm"
                 className={`preset-menu-trigger margin0 menu_button menu_button_icon${triggerStyle ? ` ${triggerStyle}` : ''}`}
-                title="More preset actions"
+                tooltip="More preset actions"
                 data-i18n="[title]More preset actions;[aria-label]More preset actions"
-                aria-label="More preset actions"
+                label="More preset actions"
                 aria-haspopup="menu"
                 aria-expanded={open}
-                disabled={busy}
+                isDisabled={busy}
                 onClick={() => setOpen(value => !value)}
-            >
-                <i className="fa-fw fa-solid fa-ellipsis-vertical" aria-hidden="true" />
-            </button>
-            <div
+                icon={<i className="fa-fw fa-solid fa-ellipsis-vertical" aria-hidden="true" />}
+            />
+            <Stack
                 className={`preset-popup-menu${open ? ' show' : ''}${popupStyle ? ` ${popupStyle}` : ''}`}
                 role="menu"
                 tabIndex={-1}
@@ -110,7 +110,7 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 <ContractButton onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Export" icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
                 <Divider />
                 <ContractButton onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label="Delete" icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
-            </div>
-        </div>
+            </Stack>
+        </Stack>
     );
 }

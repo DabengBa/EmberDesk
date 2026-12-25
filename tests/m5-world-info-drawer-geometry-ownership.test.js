@@ -9,9 +9,9 @@ test('World Info drawer/holder geometry lives in StyleX and keeps native ownersh
     const menuUi = readRepoFile('app/lib/world-info/world-info-panel-ui.ts');
 
     expect(styles).toContain('export const worldInfoDrawerGeometryStyles = stylex.create({');
-    expect(host).toMatch(/<div id="WorldInfo" \{\.\.\.withLegacyClass\(drawerLegacyClass\('WorldInfo', 'drawer-content', drawerState\), stylex\.props\([^)]*worldInfoDrawerGeometryStyles\.drawer[^)]*\)\)\}>/);
+    expect(host).toMatch(/<(?:div|Stack) id="WorldInfo" \{\.\.\.withLegacyClass\(drawerLegacyClass\('WorldInfo', 'drawer-content', drawerState\), stylex\.props\([^)]*worldInfoDrawerGeometryStyles\.drawer[^)]*\)\)\}>/);
     expect(panel).toContain('stylex.props(worldInfoDrawerGeometryStyles.holder, dragDropStyles.target)');
-    expect(panel).toMatch(/<div id="wi-holder" .*className=\{`margin5 wi-workbench /);
+    expect(panel).toMatch(/<(?:div|Stack) id="wi-holder" .*className=\{`margin5 wi-workbench /);
 
     const owner = readRepoFile('app/lib/characters/world-info-owner.ts');
     expect(worldInfo).toContain('hideLegacyWorkbench(true)');

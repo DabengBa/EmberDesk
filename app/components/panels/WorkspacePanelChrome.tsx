@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Stack, Text } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { drawerChromeStyles, mobileShellStyles, settingsDrawerStyles } from '@/styles/workspace-panels.styles';
@@ -25,15 +25,15 @@ export function WorkspacePanelChrome({
     children: ReactNode;
 }) {
     return (
-        <div className={`workspace-panel-chrome ${stylex.props(drawerChromeStyles.panel).className ?? ''}`}>
-            {grabberId ? <div id={grabberId} className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true" /> : null}
+        <Stack className={`workspace-panel-chrome ${stylex.props(drawerChromeStyles.panel).className ?? ''}`}>
+            {grabberId ? <Stack id={grabberId} className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true" /> : null}
             {title != null ? <Stack as="header" xstyle={drawerChromeStyles.header} className="wpc-header">
-                <div className={`wpc-title ${stylex.props(drawerChromeStyles.title).className ?? ''}`}>
+                <Stack className={`wpc-title ${stylex.props(drawerChromeStyles.title).className ?? ''}`}>
                     {icon ? <i className={`wpc-title-icon ${icon} ${stylex.props(drawerChromeStyles.titleIcon).className ?? ''}`} aria-hidden="true" /> : null}
-                    <span>{title}</span>
-                </div>
+                    <Text as="span">{title}</Text>
+                </Stack>
             </Stack> : null}
-            <div className={`wpc-body ${stylex.props(drawerChromeStyles.body, settingsBody && settingsDrawerStyles.body).className ?? ''}`}>{children}</div>
-        </div>
+            <Stack className={`wpc-body ${stylex.props(drawerChromeStyles.body, settingsBody && settingsDrawerStyles.body).className ?? ''}`}>{children}</Stack>
+        </Stack>
     );
 }
