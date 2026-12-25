@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
@@ -45,39 +45,39 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
             )}
 
             {settingsError && !settingsPending ? (
-                <div {...stylex.props(settingsStyles.status, settingsStyles.statusError)} role="alert">
-                    <p>{t('Settings failed to load.')}</p>
-                    <p>{settingsQueryError instanceof Error ? settingsQueryError.message : t('Check the service and try again.')}</p>
-                    <button
-                        type="button"
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                <Stack xstyle={[settingsStyles.status, settingsStyles.statusError]} role="alert">
+                    <Text as="p">{t('Settings failed to load.')}</Text>
+                    <Text as="p">{settingsQueryError instanceof Error ? settingsQueryError.message : t('Check the service and try again.')}</Text>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('Reload settings')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
                         onClick={() => { onRetrySettings(); }}
-                        disabled={settingsFetching}
-                    >
-                        {t('Reload settings')}
-                    </button>
-                </div>
+                        isDisabled={settingsFetching}
+                    />
+                </Stack>
             ) : null}
 
             {secretsError && !secretsPending ? (
-                <div {...stylex.props(settingsStyles.status, settingsStyles.statusError)} role="alert">
-                    <p>{t('Secret status could not be read. Regular settings fields are still editable.')}</p>
-                    <p>{secretsQueryError instanceof Error ? secretsQueryError.message : t('Try again later.')}</p>
-                    <button
-                        type="button"
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                <Stack xstyle={[settingsStyles.status, settingsStyles.statusError]} role="alert">
+                    <Text as="p">{t('Secret status could not be read. Regular settings fields are still editable.')}</Text>
+                    <Text as="p">{secretsQueryError instanceof Error ? secretsQueryError.message : t('Try again later.')}</Text>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('Retry secret status')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
                         onClick={() => { onRetrySecrets(); }}
-                        disabled={secretsFetching}
-                    >
-                        {t('Retry secret status')}
-                    </button>
-                </div>
+                        isDisabled={secretsFetching}
+                    />
+                </Stack>
             ) : null}
 
             {pageError && (
-                <div {...stylex.props(settingsStyles.status, settingsStyles.statusError)} role="alert">
+                <Stack xstyle={[settingsStyles.status, settingsStyles.statusError]} role="alert">
                     {pageError}
-                </div>
+                </Stack>
             )}
 
             {hasRuntimeConflict && (
@@ -87,7 +87,7 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
                         <fieldset key={row.id} {...stylex.props(settingsStyles.conflictRow)} data-testid={`settings-conflict-${row.path.join('.')}`} disabled={resolvingConflict}>
                             <legend>{conflictLabel(row.path)}</legend>
                             {(['mine', 'saved'] as const).map(use => (
-                                <div key={use}>
+                                <Stack key={use}>
                                     <label>
                                         <input type="radio" name={`conflict-${row.id}`}
                                             checked={conflictChoices.some(choice => choice.id === row.id && choice.use === use)}
@@ -95,22 +95,29 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
                                         />
                                         {t(use === 'mine' ? 'Use mine' : 'Use saved')}: <code {...stylex.props(settingsStyles.conflictValue)}>{conflictValue(row.path, row[use])}</code>
                                     </label>
-                                </div>
+                                </Stack>
                             ))}
                         </fieldset>
                     ))}
-                    {resolutionStatus === 'error' && <p role="alert">{t('Settings could not be saved.')}</p>}
+                    {resolutionStatus === 'error' && <Text as="p" role="alert">{t('Settings could not be saved.')}</Text>}
                     {resolutionStatus === 'changed' && <output>{t('Some values changed. Choose again for the fields without a selection.')}</output>}
                     {conflictRows.length > 0 && (
-                        <button type="button" {...stylex.props(settingsStyles.button, settingsStyles.buttonPrimary)}
-                            disabled={resolvingConflict || conflictChoices.length !== conflictRows.length}
-                            onClick={async () => { await onApplyChoices(); }}>
-                            {t('Apply choices')}
-                        </button>
+                        <Button
+                            size="sm"
+                            variant="primary"
+                            label={t('Apply choices')}
+                            xstyle={[settingsStyles.button, settingsStyles.buttonPrimary]}
+                            isDisabled={resolvingConflict || conflictChoices.length !== conflictRows.length}
+                            onClick={async () => { await onApplyChoices(); }}
+                        />
                     )}
-                    <button type="button" {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)} onClick={() => runtime?.downloadSettingsRecovery?.()}>
-                        {t('Download runtime settings only')}
-                    </button>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('Download runtime settings only')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
+                        onClick={() => runtime?.downloadSettingsRecovery?.()}
+                    />
                 </section>
             )}
         </>

@@ -1,4 +1,4 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Heading, Stack, Text } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
@@ -15,13 +15,13 @@ export function SettingsSection({ id, title, status, description, children }: Se
     return (
         <section id={id} {...stylex.props(settingsStyles.section)}>
             <Stack as="header" xstyle={settingsStyles.sectionHeader}>
-                <div {...stylex.props(settingsStyles.headingRow)}>
+                <Stack xstyle={settingsStyles.headingRow}>
                     <Heading level={2} tabIndex={id ? -1 : undefined} {...stylex.props(settingsStyles.sectionTitle)}>{title}</Heading>
                     {status}
-                </div>
-                {description && <p {...stylex.props(settingsStyles.mutedText, settingsStyles.sectionDescription)}>{description}</p>}
+                </Stack>
+                {description && <Text as="p" xstyle={[settingsStyles.mutedText, settingsStyles.sectionDescription]}>{description}</Text>}
             </Stack>
-            <div {...stylex.props(settingsStyles.grid)}>{children}</div>
+            <Stack xstyle={settingsStyles.grid}>{children}</Stack>
         </section>
     );
 }

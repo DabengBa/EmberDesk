@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button, Heading, Link, Stack } from '@astryxdesign/core';
+import { Button, Heading, Link, Stack, Text } from '@astryxdesign/core';
 import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -32,20 +32,20 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
 }) {
     return (
         <Stack as="header" xstyle={settingsStyles.pageHeader}>
-            <div {...stylex.props(settingsStyles.pageHeaderRow)}>
-                <div>
+            <Stack xstyle={settingsStyles.pageHeaderRow}>
+                <Stack>
                     <Heading level={1} {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</Heading>
-                </div>
-                <div {...stylex.props(settingsStyles.headerActions)}>
-                    <button
-                        type="button"
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                </Stack>
+                <Stack xstyle={settingsStyles.headerActions}>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('Diagnostics')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
                         aria-expanded={showDiagnostics}
                         aria-controls="settings-diagnostics"
                         onClick={onToggleDiagnostics}
-                    >
-                        {t('Diagnostics')}
-                    </button>
+                    />
                     <Button
                         variant="secondary"
                         className="settings-workspace-link"
@@ -54,8 +54,8 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
                         label={t('Back to workspace')}
                         xstyle={settingsStyles.workspaceLink}
                     />
-                </div>
-            </div>
+                </Stack>
+            </Stack>
         </Stack>
     );
 }
@@ -136,10 +136,10 @@ export function SettingsRenderingSection({ fieldBindings }: { fieldBindings: Fie
 export function SettingsLanguageSection({ uiLocale }: { uiLocale: string }) {
     return (
         <section id="settings-section-interface" {...stylex.props(settingsStyles.section, settingsStyles.interfaceRow)}>
-            <div>
+            <Stack>
                 <Heading level={2} id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</Heading>
-                <span id="settings-ui-language-note" {...stylex.props(settingsStyles.fieldDescription)}>{t('Reloads on change')}</span>
-            </div>
+                <Text as="span" id="settings-ui-language-note" xstyle={settingsStyles.fieldDescription}>{t('Reloads on change')}</Text>
+            </Stack>
             <select
                 id="settings-ui-language"
                 aria-labelledby="settings-ui-language-label"

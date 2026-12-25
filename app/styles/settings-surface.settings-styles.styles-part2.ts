@@ -135,6 +135,7 @@ export const settingsStylesPart2 = stylex.create({
         gap: '10px',
         marginTop: '10px',
         alignItems: {
+            default: null,
             [narrow]: 'stretch',
         },
         flexDirection: {

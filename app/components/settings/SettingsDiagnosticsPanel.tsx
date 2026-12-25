@@ -13,41 +13,41 @@ export function SettingsDiagnosticsPanel({ payloadSummary }: { payloadSummary: P
         <Stack as="aside" xstyle={settingsStyles.side} id="settings-diagnostics">
             <section {...stylex.props(settingsStyles.sidePanel)}>
                 <Heading level={2} {...stylex.props(settingsStyles.sectionTitle)}>{t('Payload summary')}</Heading>
-                <div {...stylex.props(settingsStyles.metrics)}>
+                <Stack xstyle={settingsStyles.metrics}>
                     {payloadSummary.map(item => (
-                        <div key={item.label} {...stylex.props(settingsStyles.metric)}>
-                            <div {...stylex.props(settingsStyles.metricLabel)}>{item.label}</div>
-                            <div {...stylex.props(settingsStyles.metricValue)}>{item.value}</div>
-                        </div>
+                        <Stack key={item.label} xstyle={settingsStyles.metric}>
+                            <Stack xstyle={settingsStyles.metricLabel}>{item.label}</Stack>
+                            <Stack xstyle={settingsStyles.metricValue}>{item.value}</Stack>
+                        </Stack>
                     ))}
-                </div>
+                </Stack>
             </section>
 
             <section {...stylex.props(settingsStyles.sidePanel)}>
                 <Heading level={2} {...stylex.props(settingsStyles.sectionTitle)}>{t('Field ownership')}</Heading>
-                <div {...stylex.props(settingsStyles.diagnosticsBody)}>
-                    <div>
+                <Stack xstyle={settingsStyles.diagnosticsBody}>
+                    <Stack>
                         {Object.entries(settingsCoverage.reactOwned as Record<string, string[]>).map(([tabId, paths]) => (
-                            <div key={tabId} {...stylex.props(settingsStyles.diagnosticsGroup)}>
+                            <Stack key={tabId} xstyle={settingsStyles.diagnosticsGroup}>
                                 <Heading level={3} {...stylex.props(settingsStyles.diagnosticsTitle)}>{translate(settingsTabDefinitions.find(tab => tab.id === tabId)?.labelKey ?? '')}</Heading>
                                 <Stack as="ul" xstyle={settingsStyles.diagnosticsList}>
                                     {paths.map((coveragePath: string) => (
                                         <Stack as="li" key={coveragePath}>{coveragePath}</Stack>
                                     ))}
                                 </Stack>
-                            </div>
+                            </Stack>
                         ))}
-                    </div>
+                    </Stack>
 
-                    <div {...stylex.props(settingsStyles.diagnosticsGroup)}>
+                    <Stack xstyle={settingsStyles.diagnosticsGroup}>
                         <Heading level={3} {...stylex.props(settingsStyles.diagnosticsTitle)}>{t('Legacy fields')}</Heading>
                         <Stack as="ul" xstyle={settingsStyles.diagnosticsList}>
                                 {settingsCoverage.legacyOwned.map(path => (
                                 <Stack as="li" key={path}>{path}</Stack>
                             ))}
                         </Stack>
-                    </div>
-                </div>
+                    </Stack>
+                </Stack>
             </section>
         </Stack>
     );
