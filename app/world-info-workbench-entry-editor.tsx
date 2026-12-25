@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { countRegexKeywords } from './lib/world-info-workbench-helpers';
@@ -8,7 +9,7 @@ import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import { KeywordField, SectionHeader } from './world-info-workbench-parts';
-import { buttonClass, iconClass, POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';
+import { iconClass, POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';
 import type { WorldInfoWorkbenchEntryDetail } from './world-info-workbench-types';
 
 export function EntryEditor({
@@ -99,21 +100,25 @@ export function EntryEditor({
 
     if (!entry || !draft) {
         return (
-            <div {...stylex.props(s.editor, s.editorEmpty)} data-world-info-react-editor="empty">
+            <Stack xstyle={[s.editor, s.editorEmpty]} data-world-info-react-editor="empty">
                 <i className={iconClass('fa-pen-to-square', s.emptyIcon)} aria-hidden="true" />
-                <p>{emptyMessage}</p>
+                <Text as="p">{emptyMessage}</Text>
                 {worldName && canCreateEntry ? (
-                    <button
+                    <Button
                         type="button"
-                        className={buttonClass(s.button, s.buttonPrimary)}
+                        variant="primary"
+                        size="sm"
+                        label={translate('Create the first entry')}
+                        className="menu_button"
+                        xstyle={[s.button, s.buttonPrimary]}
                         data-world-info-react-action="new-entry-editor"
                         onClick={() => runCommand(() => commands.createEntry())}
                     >
                         <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
                         {translate('Create the first entry')}
-                    </button>
+                    </Button>
                 ) : null}
-            </div>
+            </Stack>
         );
     }
 
@@ -170,23 +175,27 @@ export function EntryEditor({
     };
 
     return (<>
-        <div {...stylex.props(s.editor)} data-world-info-react-editor="active" data-world-info-react-entry-uid={entry.uid}>
+        <Stack xstyle={s.editor} data-world-info-react-editor="active" data-world-info-react-entry-uid={entry.uid}>
             {onBack ? (
-                <button
+                <Button
                     type="button"
-                    className={buttonClass(s.button, s.buttonGhost)}
+                    variant="ghost"
+                    size="sm"
+                    label={translate('Back to entry list')}
+                    className="menu_button"
+                    xstyle={[s.button, s.buttonGhost]}
                     data-world-info-react-action="back-to-list"
                     onClick={() => { if (isSaveBlocked()) { flush(); return; } onBack(); }}
                 >
                     <i className={iconClass('fa-arrow-left', s.buttonIconSlot)} aria-hidden="true" />
                     {translate('Back to entry list')}
-                </button>
+                </Button>
             ) : null}
 
-            <section {...stylex.props(s.editorSection)} data-world-info-react-section="basic">
+            <Stack as="section" xstyle={s.editorSection} data-world-info-react-section="basic">
                 <SectionHeader icon="fa-id-card" title={translate('Basic info')} />
                 <label {...stylex.props(s.field)}>
-                    <span {...stylex.props(s.fieldLabel)}>{translate('Title')}</span>
+                    <Text as="span" xstyle={s.fieldLabel}>{translate('Title')}</Text>
                     <FieldTextInput
                         ref={titleInputRef}
                         value={draft.comment}
@@ -195,7 +204,7 @@ export function EntryEditor({
                         onBlur={() => { if (timerRef.current) flush(); }}
                     />
                 </label>
-                <div {...stylex.props(s.switchRow)}>
+                <Stack xstyle={s.switchRow}>
                     <SegmentedControl<boolean>
                         ariaLabel={translate('Trigger mode')}
                         attrs={{ 'data-world-info-react-field': 'constant' }}
@@ -206,10 +215,10 @@ export function EntryEditor({
                         ]}
                         onSelect={value => saveFields({ constant: value })}
                     />
-                </div>
-            </section>
+                </Stack>
+            </Stack>
 
-            <section {...stylex.props(s.editorSection)} data-world-info-react-section="trigger">
+            <Stack as="section" xstyle={s.editorSection} data-world-info-react-section="trigger">
                 <SectionHeader icon="fa-key" title={translate('When to trigger')} />
                 {!draft.constant ? (
                     <>
@@ -226,21 +235,21 @@ export function EntryEditor({
                         />
 
                         {regexKeywordCount > 0 ? (
-                            <p {...stylex.props(s.callout)} data-world-info-react-regex-hint>
+                            <Stack as="p" direction="horizontal" xstyle={s.callout} data-world-info-react-regex-hint>
                                 <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
-                                <span>{translate('Keywords include ${0} regular expressions (/pattern/flags take effect directly)').replace('${0}', String(regexKeywordCount))}</span>
-                            </p>
+                                <Text as="span">{translate('Keywords include ${0} regular expressions (/pattern/flags take effect directly)').replace('${0}', String(regexKeywordCount))}</Text>
+                            </Stack>
                         ) : null}
                     </>
                 ) : (
-                    <p {...stylex.props(s.callout)}>
+                    <Stack as="p" direction="horizontal" xstyle={s.callout}>
                         <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
-                        <span>{translate('Always-injected entries skip keyword matching.')}</span>
-                    </p>
+                        <Text as="span">{translate('Always-injected entries skip keyword matching.')}</Text>
+                    </Stack>
                 )}
-            </section>
+            </Stack>
 
-            <section {...stylex.props(s.editorSection)} data-world-info-react-section="content">
+            <Stack as="section" xstyle={s.editorSection} data-world-info-react-section="content">
                 <SectionHeader icon="fa-align-left" title={translate('Injected content')} />
                 <FieldTextArea
                     sx={s.content}
@@ -251,13 +260,13 @@ export function EntryEditor({
                     onChange={event => debounceFields({ content: event.target.value })}
                     onBlur={() => { if (timerRef.current) flush(); }}
                 />
-            </section>
+            </Stack>
 
-            <section {...stylex.props(s.editorSection)} data-world-info-react-section="placement">
+            <Stack as="section" xstyle={s.editorSection} data-world-info-react-section="placement">
                 <SectionHeader icon="fa-location-crosshairs" title={translate('Injection position')} />
-                <div {...stylex.props(s.placementGrid)}>
-                    <div {...stylex.props(s.field)}>
-                        <span {...stylex.props(s.fieldLabel)}>{translate('Position')}</span>
+                <Stack xstyle={s.placementGrid}>
+                    <Stack xstyle={s.field}>
+                        <Text as="span" xstyle={s.fieldLabel}>{translate('Position')}</Text>
                         <SegmentedControl<number>
                             ariaLabel={translate('Injection position')}
                             attrs={{ 'data-world-info-react-field': 'position' }}
@@ -268,9 +277,9 @@ export function EntryEditor({
                                 : translate('Retired position ${0}').replace('${0}', String(draft.position))}
                             onSelect={value => saveFields({ position: value })}
                         />
-                    </div>
+                    </Stack>
                     <label {...stylex.props(s.field)}>
-                        <span {...stylex.props(s.fieldLabel)}>{translate('Depth')}</span>
+                        <Text as="span" xstyle={s.fieldLabel}>{translate('Depth')}</Text>
                         <FieldTextInput
                             type="number"
                             value={draft.position === 4 ? draft.depth : ''}
@@ -287,7 +296,7 @@ export function EntryEditor({
                         />
                     </label>
                     <label {...stylex.props(s.field)}>
-                        <span {...stylex.props(s.fieldLabel)}>{translate('Order')}</span>
+                        <Text as="span" xstyle={s.fieldLabel}>{translate('Order')}</Text>
                         <FieldTextInput
                             type="number"
                             value={draft.order}
@@ -302,8 +311,8 @@ export function EntryEditor({
                         />
                     </label>
                     <label {...stylex.props(s.field)}>
-                        <span {...stylex.props(s.fieldLabel)}>{translate('Trigger chance')}</span>
-                        <span {...stylex.props(s.probWrap)}>
+                        <Text as="span" xstyle={s.fieldLabel}>{translate('Trigger chance')}</Text>
+                        <Stack as="span" direction="horizontal" xstyle={s.probWrap}>
                             <FieldTextInput
                                 sx={s.probInput}
                                 type="number"
@@ -319,26 +328,34 @@ export function EntryEditor({
                                 }}
                                 onBlur={() => { if (timerRef.current) flush(); }}
                             />
-                            <span {...stylex.props(s.probUnit)} aria-hidden="true">%</span>
-                        </span>
+                            <Text as="span" xstyle={s.probUnit} aria-hidden="true">%</Text>
+                        </Stack>
                     </label>
-                </div>
-            </section>
+                </Stack>
+            </Stack>
 
-        </div>
-        <footer {...stylex.props(s.statusBar)} data-world-info-react-section="ops">
-            <button
+        </Stack>
+        <Stack as="footer" direction="horizontal" xstyle={s.statusBar} data-world-info-react-section="ops">
+            <Button
                 type="button"
-                className={buttonClass(s.button, s.buttonGhost)}
+                variant="ghost"
+                size="sm"
+                label={translate('Move / copy')}
+                className="menu_button"
+                xstyle={[s.button, s.buttonGhost]}
                 data-world-info-react-action="move-copy-entry"
                 onClick={() => { if (isSaveBlocked()) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
             >
                 <i className={iconClass('fa-folder-tree', s.buttonIconSlot)} aria-hidden="true" />
                 {translate('Move / copy')}
-            </button>
-            <button
+            </Button>
+            <Button
                 type="button"
-                className={buttonClass(s.button, s.buttonDanger)}
+                variant="ghost"
+                size="sm"
+                label={translate('Delete')}
+                className="menu_button"
+                xstyle={[s.button, s.buttonDanger]}
                 data-world-info-react-action="delete-entry"
                 onClick={() => {
                     if (isSaveBlocked()) { flush(); return; }
@@ -351,29 +368,35 @@ export function EntryEditor({
             >
                 <i className={iconClass('fa-trash-can', s.buttonIconSlot)} aria-hidden="true" />
                 {translate('Delete')}
-            </button>
-            <span {...stylex.props(s.statusMeta)} aria-live="polite">
-                <span
-                    {...stylex.props(s.statusDot, saveState === 'error' ? s.statusDotError : draft.disable ? s.statusDotOff : draft.constant ? s.statusDotConstant : null)}
+            </Button>
+            <Stack as="span" direction="horizontal" xstyle={s.statusMeta} aria-live="polite">
+                <Stack
+                    as="span"
+                    direction="horizontal"
+                    xstyle={[s.statusDot, saveState === 'error' ? s.statusDotError : draft.disable ? s.statusDotOff : draft.constant ? s.statusDotConstant : undefined]}
                     aria-hidden="true"
                 />
                 UID {entry.uid} · {translate('${0} characters').replace('${0}', String((draft.content ?? '').length))}
                 {keywordPending || saveState !== 'idle' ? (
-                    <span {...stylex.props(saveState === 'error' ? s.saveStateError : null)}>
+                    <Text as="span" xstyle={saveState === 'error' ? s.saveStateError : undefined}>
                         {' · '}{saveState === 'error' ? saveError || translate('Save failed') : keywordPending ? translate('Unsaved change') : saveState === 'saving' ? translate('Saving…') : translate('Saved')}
-                    </span>
+                    </Text>
                 ) : null}
-            </span>
+            </Stack>
             {saveState === 'error' && !saveError ? (
-                <button
+                <Button
                     type="button"
-                    className={buttonClass(s.button, s.buttonGhost)}
+                    variant="ghost"
+                    size="sm"
+                    label={translate('Retry saving')}
+                    className="menu_button"
+                    xstyle={[s.button, s.buttonGhost]}
                     data-world-info-react-action="retry-save"
                     onClick={() => saveFields(pendingFieldsRef.current)}
                 >
                     {translate('Retry saving')}
-                </button>
+                </Button>
             ) : null}
-        </footer>
+        </Stack>
     </>);
 }

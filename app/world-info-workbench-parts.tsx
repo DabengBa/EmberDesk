@@ -1,6 +1,5 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import * as stylex from '@stylexjs/stylex';
 import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.styles';
 import { TagChipInput } from '@/components/fields/TagChipInput';
 import { FieldSwitch } from '@/components/fields/FieldSwitch';
@@ -9,14 +8,14 @@ import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';
-import { buttonClass, iconClass, splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info-workbench-fields';
+import { iconClass, splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info-workbench-fields';
 
 export function SectionHeader({ icon, title }: { icon: string; title: string }) {
     return (
         <Stack as="header" xstyle={s.editorSectionHeader}>
             <i className={iconClass(icon, s.sectionIcon)} aria-hidden="true" />
-            <Heading level={4} {...stylex.props(s.editorSectionTitle)}>{title}</Heading>
-            <span {...stylex.props(s.sectionRule)} aria-hidden="true" />
+            <Heading level={4} xstyle={s.editorSectionTitle}>{title}</Heading>
+            <Stack as="span" direction="horizontal" xstyle={s.sectionRule} aria-hidden="true" />
         </Stack>
     );
 }
@@ -36,8 +35,8 @@ export function KeywordField({
 }) {
     useTranslated('');
     return (
-        <div {...stylex.props(s.field)}>
-            <span {...stylex.props(s.fieldLabel)}>{label}</span>
+        <Stack xstyle={s.field}>
+            <Text as="span" xstyle={s.fieldLabel}>{label}</Text>
             <TagChipInput
                 values={values}
                 placeholder={translate('Type a keyword and press Enter')}
@@ -48,7 +47,7 @@ export function KeywordField({
                 onCommit={onCommit}
                 onPendingChange={onPendingChange}
             />
-        </div>
+        </Stack>
     );
 }
 
@@ -72,7 +71,7 @@ export function BookActionsMenu({
 }) {
     useTranslated('');
     const [open, setOpen] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
+    const rootRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
         if (!open) {
@@ -104,94 +103,114 @@ export function BookActionsMenu({
     };
 
     return (
-        <div ref={rootRef} {...stylex.props(s.menuWrap)} role="presentation" onKeyDown={onMenuKeyDown}>
-            <button
+        <Stack ref={rootRef} xstyle={s.menuWrap} role="presentation" onKeyDown={onMenuKeyDown}>
+            <IconButton
                 type="button"
-                className={buttonClass(s.button, s.buttonGhost, s.buttonIcon)}
-                title={translate('More book actions')}
-                aria-label={translate('More book actions')}
+                variant="ghost"
+                size="sm"
+                className="menu_button"
+                xstyle={[s.button, s.buttonGhost, s.buttonIcon]}
+                label={translate('More book actions')}
+                tooltip={translate('More book actions')}
+                icon={<i className={iconClass('fa-ellipsis', s.buttonIconSlot)} aria-hidden="true" />}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 data-world-info-react-menu-trigger="book-actions"
                 onClick={() => setOpen(value => !value)}
-            >
-                <i className={iconClass('fa-ellipsis', s.buttonIconSlot)} aria-hidden="true" />
-            </button>
+            />
             {/* Menu items close the menu themselves via run(); the container only
                 needs programmatic focus for the wrapper's Escape handling. */}
             {open ? (
-                <div {...stylex.props(s.menu)} role="menu" tabIndex={-1}>
-                    <button
+                <Stack xstyle={s.menu} role="menu" tabIndex={-1}>
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Refresh')}
+                        xstyle={s.menuItem}
                         role="menuitem"
                         data-world-info-react-action="refresh"
-                        disabled={!canRefresh}
+                        isDisabled={!canRefresh}
                         onClick={() => run(() => commands.refreshWorld())}
                     >
                         <i className={iconClass('fa-arrows-rotate', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Refresh')}
-                    </button>
+                    </Button>
                     {hasBook ? <>
-                    <button
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Rename')}
+                        xstyle={s.menuItem}
                         role="menuitem"
                         data-world-info-react-action="rename"
                         onClick={() => run(() => commands.renameWorld())}
                     >
                         <i className={iconClass('fa-pencil', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Rename')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Duplicate')}
+                        xstyle={s.menuItem}
                         role="menuitem"
                         data-world-info-react-action="duplicate"
                         onClick={() => run(() => commands.duplicateWorld())}
                     >
                         <i className={iconClass('fa-copy', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Duplicate')}
-                    </button>
-                    <div {...stylex.props(s.menuSeparator)} aria-hidden="true" />
-                    <button
+                    </Button>
+                    <Stack xstyle={s.menuSeparator} aria-hidden="true" />
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Fill titles')}
+                        xstyle={s.menuItem}
                         role="menuitem"
                         data-world-info-react-action="backfill-memos"
-                        title={translate('Fill empty titles from the primary keyword')}
+                        tooltip={translate('Fill empty titles from the primary keyword')}
                         onClick={() => run(() => commands.backfillMemos())}
                     >
                         <i className={iconClass('fa-notes-medical', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Fill titles')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Apply order')}
+                        xstyle={s.menuItem}
                         role="menuitem"
                         data-world-info-react-action="apply-sorting"
-                        title={translate('Write the current order into the Order field')}
+                        tooltip={translate('Write the current order into the Order field')}
                         onClick={() => run(() => commands.applyCurrentSorting())}
                     >
                         <i className={iconClass('fa-arrow-down-9-1', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Apply order')}
-                    </button>
-                    <div {...stylex.props(s.menuSeparator)} aria-hidden="true" />
-                    <button
+                    </Button>
+                    <Stack xstyle={s.menuSeparator} aria-hidden="true" />
+                    <Button
                         type="button"
-                        {...stylex.props(s.menuItem, s.menuDanger)}
+                        variant="ghost"
+                        size="sm"
+                        label={translate('Delete world book')}
+                        xstyle={[s.menuItem, s.menuDanger]}
                         role="menuitem"
                         data-world-info-react-action="delete"
-                        disabled={!canDelete}
+                        isDisabled={!canDelete}
                         onClick={() => run(() => commands.deleteWorld())}
                     >
                         <i className={iconClass('fa-trash-can', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Delete world book')}
-                    </button>
+                    </Button>
                     </> : null}
-                </div>
+                </Stack>
             ) : null}
-        </div>
+        </Stack>
     );
 }
 
@@ -212,8 +231,8 @@ export function EntryRowContent({
     const enabled = enabledOverride ?? !entry.disabled;
 
     return (
-        <span {...stylex.props(s.entryRowContent)}>
-            <span {...stylex.props(s.entryTitleRow)}>
+        <Stack as="span" xstyle={s.entryRowContent}>
+            <Stack as="span" direction="horizontal" xstyle={s.entryTitleRow}>
                 <FieldSwitch
                     checked={enabled}
                     sx={enabled ? [s.entrySwitch, s.entrySwitchOn] : s.entrySwitch}
@@ -227,33 +246,33 @@ export function EntryRowContent({
                         onToggleEnabled(entry.uid, next);
                     }}
                 />
-                <span {...stylex.props(s.entryTitle)}>{entry.title}</span>
+                <Text as="span" xstyle={s.entryTitle}>{entry.title}</Text>
                 {entry.constant ? (
-                    <span {...stylex.props(s.constantBadge)}>{translate('Always')}</span>
+                    <Text as="span" xstyle={s.constantBadge}>{translate('Always')}</Text>
                 ) : null}
-                <span {...stylex.props(s.entryMetaRight)}>
-                    <span {...stylex.props(s.metaTag)}>#{entry.order ?? 0}</span>
+                <Stack as="span" direction="horizontal" xstyle={s.entryMetaRight}>
+                    <Text as="span" xstyle={s.metaTag}>#{entry.order ?? 0}</Text>
                     {showProbability ? (
-                        <span {...stylex.props(s.metaTag, s.metaTagAccent)}>{entry.probability}%</span>
+                        <Text as="span" xstyle={[s.metaTag, s.metaTagAccent]}>{entry.probability}%</Text>
                     ) : null}
-                </span>
-            </span>
-            <span {...stylex.props(s.entryChips)}>
+                </Stack>
+            </Stack>
+            <Stack as="span" direction="horizontal" xstyle={s.entryChips}>
                 {entry.constant ? (
-                    <span {...stylex.props(s.chip, s.chipMuted)}>{translate('Always injected')}</span>
+                    <Text as="span" xstyle={[s.chip, s.chipMuted]}>{translate('Always injected')}</Text>
                 ) : shownChips.length > 0 ? (
                     <>
                         {shownChips.map(chip => (
-                            <span key={chip} {...stylex.props(s.chip)}>{chip}</span>
+                            <Text as="span" key={chip} xstyle={s.chip}>{chip}</Text>
                         ))}
                         {overflowCount > 0 ? (
-                            <span {...stylex.props(s.chip, s.chipMore)}>+{overflowCount}</span>
+                            <Text as="span" xstyle={[s.chip, s.chipMore]}>+{overflowCount}</Text>
                         ) : null}
                     </>
                 ) : (
-                    <span {...stylex.props(s.chip, s.chipMuted)}>{translate('No keywords')}</span>
+                    <Text as="span" xstyle={[s.chip, s.chipMuted]}>{translate('No keywords')}</Text>
                 )}
-            </span>
-        </span>
+            </Stack>
+        </Stack>
     );
 }
