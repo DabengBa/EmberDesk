@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
+import { Button, IconButton, Stack, Text, Tooltip } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -38,6 +39,7 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
     onRun: (actionId: string) => void;
     onOpen?: () => void;
 }) {
+    useTranslated('');
     const [open, setOpen] = useState(false);
     const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
@@ -76,74 +78,93 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
     }, [open]);
     if (orderedActions.length === 0) return null;
     return (
-        <div ref={wrapRef} {...stylex.props(authoringStyles.actionMenuWrap)}>
-            <button
+        <Stack ref={wrapRef} direction="horizontal" xstyle={authoringStyles.actionMenuWrap}>
+            <IconButton
                 ref={triggerRef}
                 type="button"
-                className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
-                disabled={disabled}
-                title="More character actions"
-                aria-label="More character actions"
+                size="sm"
+                variant="ghost"
+                className="menu_button"
+                xstyle={[authoringStyles.toolAction, authoringStyles.toolbarButton]}
+                isDisabled={disabled}
+                label={translate('More character actions')}
+                tooltip={translate('More character actions')}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                data-i18n="[title]More...;[aria-label]More..."
+                icon={<i className="fa-solid fa-ellipsis" aria-hidden="true" />}
                 onClick={() => {
                     const next = !open;
                     if (next) onOpen?.();
                     setOpen(next);
                 }}
-            >
-                <i className="fa-solid fa-ellipsis" aria-hidden="true" />
-            </button>
+            />
             {open ? (
-                <div
-                    ref={(node) => {
+                <Stack
+                    ref={(node: HTMLDivElement | null) => {
                         menuRef.current = node;
                         setMenuElement(node);
                     }}
                     role="menu"
-                    {...stylex.props(authoringStyles.actionMenu)}
+                    xstyle={authoringStyles.actionMenu}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+                        const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+                        if (items.length === 0) return;
+                        event.preventDefault();
+                        const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+                        if (event.key === 'Home') {
+                            items[0].focus({ preventScroll: true });
+                        } else if (event.key === 'End') {
+                            items[items.length - 1].focus({ preventScroll: true });
+                        } else if (event.key === 'ArrowDown') {
+                            items[(currentIndex + 1 + items.length) % items.length].focus({ preventScroll: true });
+                        } else {
+                            items[(currentIndex - 1 + items.length) % items.length].focus({ preventScroll: true });
+                        }
+                    }}
                 >
                     {orderedActions.map(action => (
-                        <button
+                        <Button
                             key={action.id}
                             type="button"
+                            size="sm"
+                            variant="ghost"
                             role="menuitem"
-                            {...stylex.props(authoringStyles.actionMenuItem, action.danger ? authoringStyles.actionMenuItemDanger : null)}
+                            xstyle={[authoringStyles.actionMenuItem, action.danger ? authoringStyles.actionMenuItemDanger : null]}
+                            label={action.label}
                             onClick={() => {
                                 setOpen(false);
                                 triggerRef.current?.focus({ preventScroll: true });
                                 onRun(action.id);
                             }}
-                        >
-                            {action.label}
-                        </button>
+                        />
                     ))}
-                </div>
+                </Stack>
             ) : null}
-        </div>
+        </Stack>
     );
 }
 
 export function AuthoringFieldLabel({ text, dirty, meta, onExpand }: { text: string; dirty?: boolean; meta?: string; onExpand?: () => void }) {
     useTranslated('');
     return (
-        <span {...stylex.props(authoringStyles.fieldLabel)}>
+        <Stack as="span" direction="horizontal" xstyle={authoringStyles.fieldLabel}>
             {translate(text)}
-            {dirty ? <span {...stylex.props(authoringStyles.dirtyDot)} title={translate('Unsaved change')} aria-label={translate('Unsaved change')} /> : null}
-            {meta ? <span {...stylex.props(authoringStyles.fieldMeta)}>{meta}</span> : null}
+            {dirty ? <Tooltip content={translate('Unsaved change')}><Stack as="span" direction="horizontal" role="img" tabIndex={0} xstyle={authoringStyles.dirtyDot} aria-label={translate('Unsaved change')} /></Tooltip> : null}
+            {meta ? <Text as="span" xstyle={authoringStyles.fieldMeta}>{meta}</Text> : null}
             {onExpand ? (
-                <button
+                <IconButton
                     type="button"
-                    {...stylex.props(authoringStyles.iconAction, authoringStyles.fieldExpandButton)}
-                    title={translate('Maximize editing')}
-                    aria-label={translate('Maximize editing ${0}').replace('${0}', translate(text))}
+                    size="sm"
+                    variant="ghost"
+                    xstyle={[authoringStyles.iconAction, authoringStyles.fieldExpandButton]}
+                    label={translate('Maximize editing ${0}').replace('${0}', translate(text))}
+                    tooltip={translate('Maximize editing')}
+                    icon={<i className="fa-solid fa-expand" aria-hidden="true" />}
                     onClick={onExpand}
-                >
-                    <i className="fa-solid fa-expand" aria-hidden="true" />
-                </button>
+                />
             ) : null}
-        </span>
+        </Stack>
     );
 }
 

@@ -73,7 +73,7 @@ test('character authoring keeps compact tools in reach and aligns the world book
         back,
         topBar.locator('[data-character-export-trigger]'),
         topBar.getByRole('button', { name: /^(查找替换|Find and replace)$/ }),
-        topBar.locator('button[aria-haspopup="menu"][title]'),
+        topBar.locator('button[aria-haspopup="menu"]'),
     ];
     const more = tools.at(-1);
     await expect.soft(panel.getByRole('button', { name: /^(删除|Delete)$/ })).toHaveCount(0);
@@ -343,7 +343,7 @@ test('aligns the three workspace headers and keeps the detail token slot stable'
     for (const control of [panel.locator('#authoring-character-name'), ...await bookSelectors.all()]) {
         await expect(control).toHaveCSS('background-color', 'rgb(20, 19, 18)');
     }
-    const chips = panel.locator('[data-react-authoring-section="advanced"] button[title]').filter({ hasText: /情景|Scenario|创作者|Creator|版本|Version|\+\d+/ });
+    const chips = panel.locator('[data-react-authoring-section="advanced"] button[data-react-authoring-chip]').filter({ hasText: /情景|Scenario|创作者|Creator|版本|Version|\+\d+/ });
     await expect(chips).toHaveCount(4);
     for (const chip of await chips.all()) {
         await expect(chip).toHaveCSS('color', 'rgba(234, 228, 220, 0.55)');

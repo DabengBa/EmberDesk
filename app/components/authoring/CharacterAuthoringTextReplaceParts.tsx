@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Stack, Text, Tooltip } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
@@ -13,7 +14,7 @@ export function TextReplaceCheckRow({ checked, label, disabled, onChange }: {
     return (
         <label {...stylex.props(authoringStyles.replaceCheck)}>
             <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
-            <span>{label}</span>
+            <Text as="span">{label}</Text>
         </label>
     );
 }
@@ -30,20 +31,22 @@ export function TextReplaceMatchRow({ match, excluded, onToggle, disabled }: {
     const samples = Array.isArray(match.samples) ? match.samples.slice(0, 2) : [];
 
     return (
-        <div {...stylex.props(authoringStyles.replaceMatchRow, excluded ? authoringStyles.replaceMatchRowExcluded : null)}>
+        <Stack xstyle={[authoringStyles.replaceMatchRow, excluded ? authoringStyles.replaceMatchRowExcluded : null]}>
             <label {...stylex.props(authoringStyles.replaceCheck)}>
                 <input type="checkbox" checked={!excluded} disabled={disabled} onChange={event => onToggle(path, !event.target.checked)} />
-                <span {...stylex.props(authoringStyles.replaceMatchPath)} title={human.title}>
-                    <span {...stylex.props(authoringStyles.replaceMatchLabelText)}>{human.label}</span>
-                    <span {...stylex.props(authoringStyles.replaceMatchCount)}>
-                        {translate('${0} occurrences').replace('${0}', String(match.occurrences ?? 0))}
-                    </span>
-                </span>
+                <Tooltip content={human.title}>
+                    <Stack as="span" direction="horizontal" tabIndex={0} xstyle={authoringStyles.replaceMatchPath}>
+                        <Text as="span" xstyle={authoringStyles.replaceMatchLabelText}>{human.label}</Text>
+                        <Text as="span" xstyle={authoringStyles.replaceMatchCount}>
+                            {translate('${0} occurrences').replace('${0}', String(match.occurrences ?? 0))}
+                        </Text>
+                    </Stack>
+                </Tooltip>
             </label>
             {samples.map((sample, sampleIndex) => {
                 const diff = sample.diff;
                 return (
-                    <div key={sampleIndex} {...stylex.props(authoringStyles.replaceMatchSample)}>
+                    <Stack key={sampleIndex} xstyle={authoringStyles.replaceMatchSample}>
                         {diff ? (
                             <>
                                 {diff.prefix}
@@ -54,13 +57,13 @@ export function TextReplaceMatchRow({ match, excluded, onToggle, disabled }: {
                             </>
                         ) : (
                             <>
-                                <div>{sample.before}</div>
-                                <div>{sample.after}</div>
+                                <Stack>{sample.before}</Stack>
+                                <Stack>{sample.after}</Stack>
                             </>
                         )}
-                    </div>
+                    </Stack>
                 );
             })}
-        </div>
+        </Stack>
     );
 }

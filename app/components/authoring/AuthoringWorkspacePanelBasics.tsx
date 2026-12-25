@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { Button, IconButton, Stack, Text, Tooltip } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import type { AuthoringCommands } from '../../lib/workspace/commands';
@@ -58,9 +60,12 @@ export function AuthoringWorkspacePanelBasics({
     isFieldDirty: (key: string) => boolean;
 }) {
     const stringDraft = (key: string) => (typeof draft[key] === 'string' ? draft[key] as string : '');
+    const tokenValueRef = useRef<HTMLSpanElement>(null);
+    const tagCount = (Array.isArray(draft.tags) ? draft.tags : []).length;
+    const tagsDirty = isFieldDirty('tags');
     return (
-        <div {...stylex.props(authoringStyles.section, authoringStyles.sectionFirst)} data-react-authoring-section="basics">
-            <div {...stylex.props(authoringStyles.heroRow)}>
+        <Stack xstyle={[authoringStyles.section, authoringStyles.sectionFirst]} data-react-authoring-section="basics">
+            <Stack direction="horizontal" xstyle={authoringStyles.heroRow}>
                 <label {...stylex.props(authoringStyles.heroAvatar)} title={translate("Change avatar")} data-react-authoring-field="avatar">
                     <input
                         type="button"
@@ -83,9 +88,9 @@ export function AuthoringWorkspacePanelBasics({
                             }
                         }}
                     />
-                    <span {...stylex.props(authoringStyles.heroAvatarOverlay)} aria-hidden="true">
+                    <Stack as="span" direction="horizontal" xstyle={authoringStyles.heroAvatarOverlay} aria-hidden="true">
                         <i className="fa-solid fa-camera" />
-                    </span>
+                    </Stack>
                     <input
                         id="authoring-avatar-file"
                         hidden
@@ -103,12 +108,12 @@ export function AuthoringWorkspacePanelBasics({
                         }}
                     />
                 </label>
-                <div {...stylex.props(authoringStyles.heroMain)}>
-                    <div {...stylex.props(authoringStyles.heroNameField)} data-react-authoring-field="name">
-                        <div {...stylex.props(authoringStyles.heroNameRow)}>
+                <Stack xstyle={authoringStyles.heroMain}>
+                    <Stack xstyle={authoringStyles.heroNameField} data-react-authoring-field="name">
+                        <Stack direction="horizontal" xstyle={authoringStyles.heroNameRow}>
                         <label htmlFor="authoring-character-name">{translate('Name')}</label>
                         {!isCreateMode ? (
-                            <span {...stylex.props(authoringStyles.footerStatus, authoringStyles.heroSaveStatus)} aria-live="polite">
+                            <Stack as="span" direction="horizontal" data-react-authoring-save-status="" xstyle={[authoringStyles.footerStatus, authoringStyles.heroSaveStatus]} aria-live="polite">
                                 <i
                                     {...stylex.props(
                                         authoringStyles.footerDot,
@@ -128,56 +133,66 @@ export function AuthoringWorkspacePanelBasics({
                                         : dirty
                                             ? translate('${0} unsaved').replace('${0}', String(dirtyFieldSet.size))
                                             : translate('Saved')}
-                            </span>
+                            </Stack>
                         ) : null}
                         {!isCreateMode || tokenTotal ? (
-                            <span
-                                data-character-token-count=""
-                                {...stylex.props(authoringStyles.metaChip, authoringStyles.heroTokenChip, dirty ? authoringStyles.metaChipStale : null)}
-                            >
-                                {!isCreateMode && <span {...stylex.props(authoringStyles.heroStatusSeparator)} aria-hidden="true">·</span>}{' '}
-                                <span {...stylex.props(authoringStyles.heroTokenValue)} title={tokenPending ? translate('Calculating...') : dirty
-                                    ? `${tokenTotal} ${translate('Tokens at last save; recount on next save')}`
-                                    : `${tokenTotal} ${translate('Tokens at last save')} (${tokenPermanent} ${translate('Permanent tokens')})`}>
-                                    <span {...stylex.props(tokenPending && authoringStyles.heroTokenPending)}>{tokenPending ? '···' : dirty ? `~${tokenTotal}` : tokenTotal}</span>{' '}{translate('tok')}
-                                </span>{' '}
-                            </span>
+                            <>
+                                <Stack
+                                    as="span"
+                                    direction="horizontal"
+                                    data-character-token-count=""
+                                    xstyle={[authoringStyles.metaChip, authoringStyles.heroTokenChip, dirty ? authoringStyles.metaChipStale : null]}
+                                >
+                                    {!isCreateMode && <Text as="span" xstyle={authoringStyles.heroStatusSeparator} aria-hidden="true">·</Text>}{' '}
+                                    <Stack as="span" direction="horizontal" ref={tokenValueRef} tabIndex={0} xstyle={authoringStyles.heroTokenValue}>
+                                        <Text as="span" xstyle={tokenPending ? authoringStyles.heroTokenPending : undefined}>{tokenPending ? '···' : dirty ? `~${tokenTotal}` : tokenTotal}</Text>{' '}{translate('tok')}
+                                    </Stack>{' '}
+                                </Stack>
+                                <Tooltip
+                                    anchorRef={tokenValueRef}
+                                    content={tokenPending ? translate('Calculating...') : dirty
+                                        ? `${tokenTotal} ${translate('Tokens at last save; recount on next save')}`
+                                        : `${tokenTotal} ${translate('Tokens at last save')} (${tokenPermanent} ${translate('Permanent tokens')})`}
+                                />
+                            </>
                         ) : null}
-                        </div>
+                        </Stack>
                         <input id="authoring-character-name" {...stylex.props(authoringStyles.heroNameInput, authoringStyles.control)} value={nameValue} placeholder={translate('Character name')} aria-invalid={fieldErrors.name ? 'true' : 'false'} onChange={event => updateDraft({ name: event.target.value })} />
                         {fieldErrors.name ? <small role="alert" {...stylex.props(authoringStyles.fieldWarning)}>{fieldErrors.name}</small> : null}
-                    </div>
-                    <div {...stylex.props(authoringStyles.heroMetaRow)}>
-                        <button
+                    </Stack>
+                    <Stack direction="horizontal" xstyle={authoringStyles.heroMetaRow}>
+                        <Button
                             type="button"
-                            {...stylex.props(authoringStyles.heroMetaToggle, draft.favorite ? authoringStyles.heroMetaToggleActive : null)}
+                            size="sm"
+                            variant="ghost"
+                            xstyle={[authoringStyles.heroMetaToggle, draft.favorite ? authoringStyles.heroMetaToggleActive : null]}
                             aria-pressed={Boolean(draft.favorite)}
-                            aria-label={translate("Favorite")}
-                            title={translate("Toggle favorite")}
+                            tooltip={translate("Toggle favorite")}
                             data-react-authoring-field="favorite"
+                            icon={<i className={`fa-${draft.favorite ? 'solid' : 'regular'} fa-star`} aria-hidden="true" />}
+                            label={translate('Favorite')}
                             onClick={() => updateDraft({ favorite: !draft.favorite })}
-                        >
-                            <i className={`fa-${draft.favorite ? 'solid' : 'regular'} fa-star`} aria-hidden="true" />
-                            {translate('Favorite')}
-                        </button>
-                        <button
+                        />
+                        <Button
                             type="button"
-                            {...stylex.props(authoringStyles.heroMetaToggle)}
+                            size="sm"
+                            variant="ghost"
+                            xstyle={authoringStyles.heroMetaToggle}
                             data-react-authoring-field="tags"
-                            aria-label={translate('Manage tags')}
+                            label={`${translate('Manage tags')} (${tagCount}${tagsDirty ? `, ${translate('Unsaved change')}` : ''})`}
                             onClick={() => setTagManagerOpen(true)}
                         >
                             <i className="fa-solid fa-tag" aria-hidden="true" />
-                            <span>{translate('Tags')} · {(Array.isArray(draft.tags) ? draft.tags : []).length}</span>
-                            {isFieldDirty('tags') ? <span {...stylex.props(authoringStyles.dirtyDot)} title={translate('Unsaved change')} /> : null}
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div {...stylex.props(authoringStyles.worldBooks)} data-react-authoring-field="characterWorld">
-                <div {...stylex.props(authoringStyles.worldBookBlock)}>
-                    <span title={translate('Travels with card')}><AuthoringFieldLabel text="Primary world book" dirty={isFieldDirty('characterWorld')} /></span>
-                    <div {...stylex.props(authoringStyles.fieldInputRow)}>
+                            <Text as="span">{translate('Tags')} · {tagCount}</Text>
+                            {tagsDirty ? <Stack as="span" direction="horizontal" xstyle={authoringStyles.dirtyDot} aria-hidden="true" /> : null}
+                        </Button>
+                    </Stack>
+                </Stack>
+            </Stack>
+            <Stack xstyle={authoringStyles.worldBooks} data-react-authoring-field="characterWorld">
+                <Stack xstyle={authoringStyles.worldBookBlock}>
+                    <Tooltip content={translate('Travels with card')}><Stack as="span" direction="horizontal" tabIndex={0}><AuthoringFieldLabel text="Primary world book" dirty={isFieldDirty('characterWorld')} /></Stack></Tooltip>
+                    <Stack direction="horizontal" xstyle={authoringStyles.fieldInputRow}>
                         <select
                             className="text_pole"
                             {...stylex.props(authoringStyles.control, authoringStyles.fieldInput, authoringStyles.worldSelect)}
@@ -209,28 +224,30 @@ export function AuthoringWorkspacePanelBasics({
                             ) : null}
                             <option value="__create_new_world__">{translate("+ Create new world book...")}</option>
                         </select>
-                        <button
+                        <IconButton
                             type="button"
-                            className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.fieldRowAction).className ?? ''}`}
+                            size="sm"
+                            variant="ghost"
+                            className="menu_button"
+                            xstyle={[authoringStyles.toolAction, authoringStyles.fieldRowAction]}
                             data-react-authoring-action="openBoundWorldInfo"
-                            disabled={!boundWorldInfoBookName || isActionPending}
-                            title={boundWorldInfoBookName
+                            isDisabled={!boundWorldInfoBookName || isActionPending}
+                            label={boundWorldInfoBookName
                                 ? translate('Open bound World Info book')
                                 : translate('No bound world book to open')}
-                            aria-label={boundWorldInfoBookName
+                            tooltip={boundWorldInfoBookName
                                 ? translate('Open bound World Info book')
                                 : translate('No bound world book to open')}
+                            icon={<i className="fa-solid fa-book-open" aria-hidden="true" />}
                             onClick={() => void commands?.openBoundWorldInfo?.(characterToolActionPayload)}
-                        >
-                            <i className="fa-solid fa-book-open" aria-hidden="true" />
-                        </button>
-                    </div>
+                        />
+                    </Stack>
                     {stringDraft('characterWorld').trim() && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? (
                         <small {...stylex.props(authoringStyles.fieldWarning, authoringStyles.worldWarning)}>{translate("No world file with this name — the link will be ignored.")}</small>
                     ) : null}
-                </div>
-                <div {...stylex.props(authoringStyles.worldBookBlock)}>
-                    <span title={translate('Local only')}><AuthoringFieldLabel text="Auxiliary books" /></span>
+                </Stack>
+                <Stack xstyle={authoringStyles.worldBookBlock}>
+                    <Tooltip content={translate('Local only')}><Stack as="span" direction="horizontal" tabIndex={0}><AuthoringFieldLabel text="Auxiliary books" /></Stack></Tooltip>
                     <select
                         className="text_pole"
                         {...stylex.props(authoringStyles.control, authoringStyles.auxBookSelect)}
@@ -251,24 +268,25 @@ export function AuthoringWorkspacePanelBasics({
                             ))}
                     </select>
                     {auxBooks.length > 0 ? (
-                        <div {...stylex.props(chipInputStyles.box, authoringStyles.auxBox)}>
+                        <Stack direction="horizontal" xstyle={[chipInputStyles.box, authoringStyles.auxBox]}>
                             {auxBooks.map(name => (
-                                <span key={name} {...stylex.props(chipInputStyles.chip)}>
-                                    <span {...stylex.props(authoringStyles.auxChipName)} title={name}>{name}</span>
-                                    <button
+                                <Stack as="span" direction="horizontal" key={name} xstyle={chipInputStyles.chip}>
+                                    <Tooltip content={name}><Text as="span" tabIndex={0} xstyle={authoringStyles.auxChipName}>{name}</Text></Tooltip>
+                                    <Button
                                         type="button"
-                                        {...stylex.props(chipInputStyles.chipRemove)}
+                                        size="sm"
+                                        variant="ghost"
+                                        xstyle={chipInputStyles.chipRemove}
                                         aria-label={translate("Remove auxiliary book ${0}").replace('${0}', name)}
+                                        label="×"
                                         onClick={() => applyAuxBooks(auxBooks.filter(book => book !== name))}
-                                    >
-                                        ×
-                                    </button>
-                                </span>
+                                    />
+                                </Stack>
                             ))}
-                        </div>
+                        </Stack>
                     ) : null}
-                </div>
-            </div>
-        </div>
+                </Stack>
+            </Stack>
+        </Stack>
     );
 }

@@ -282,7 +282,7 @@ test('autosave succeeds after cancelling card replacement that saved a pending e
 
     const waitForEdit = () => page.waitForResponse(response => new URL(response.url()).pathname === '/api/characters/edit');
     await description.fill('Saved before opening card replacement');
-    await page.locator('#right-nav-panel-tabs button[aria-haspopup="menu"][title]').click();
+    await page.locator('#right-nav-panel-tabs button[aria-haspopup="menu"]').click();
     const presave = waitForEdit();
     await page.getByRole('menuitem', { name: /Replace \/ Update|替换 \/ 更新/ }).click();
     expect((await presave).status()).toBe(200);

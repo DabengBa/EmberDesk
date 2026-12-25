@@ -63,7 +63,7 @@ describe('locale remediation wiring', () => {
     });
     test('authoring field labels translate their expand and dirty affordances', () => {
         const source = (readRepoFile('app/components/authoring/AuthoringWorkspacePanel.tsx') + readRepoFile('app/components/authoring/AuthoringWorkspacePanelBasics.tsx') + readRepoFile('app/components/authoring/AuthoringWorkspacePanelParts.tsx'));
-        expect(source).toContain('aria-label={translate(\'Maximize editing ${0}\').replace(\'${0}\', translate(text))}');
+        expect(source).toContain('label={translate(\'Maximize editing ${0}\').replace(\'${0}\', translate(text))}');
         expect(source).toContain('aria-label={translate(\'Unsaved change\')}');
         expect(source).toContain('aria-label={translate(\'Character actions\')}');
         const zh = JSON.parse(readRepoFile('public/locales/zh-cn.json'));

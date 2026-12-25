@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { getCurrentChatId } from '../../lib/characters/workspace-characters';
@@ -10,6 +11,10 @@ import {
   type AppliedAreas, type ReplaceIntent, type TextReplaceMatch, type TextReplaceResult,
 } from './text-replace-model';
 import { TextReplaceCheckRow, TextReplaceMatchRow } from './CharacterAuthoringTextReplaceParts';
+
+const localStyles = stylex.create({
+    hidden: { display: 'none' },
+});
 
 export function CharacterAuthoringTextReplaceDialog({
     commands,
@@ -261,9 +266,9 @@ export function CharacterAuthoringTextReplaceDialog({
     );
 
     return createPortal(
-        <div
+        <Stack
             ref={overlayRef}
-            {...stylex.props(authoringStyles.modalOverlay)}
+            xstyle={authoringStyles.modalOverlay}
             role="presentation"
             onMouseDown={(event) => {
                 event.stopPropagation();
@@ -281,95 +286,115 @@ export function CharacterAuthoringTextReplaceDialog({
             }}
         >
             <dialog open aria-modal="true" aria-label={translate('Find and replace')} {...stylex.props(authoringStyles.modalCard, authoringStyles.replaceModalCard)}>
-                <div {...stylex.props(authoringStyles.modalHead, authoringStyles.replaceHead)}>
-                    <span {...stylex.props(authoringStyles.modalTitle)}>{translate('Find and replace')}</span>
+                <Stack direction="horizontal" xstyle={[authoringStyles.modalHead, authoringStyles.replaceHead]}>
+                    <Text as="span" xstyle={authoringStyles.modalTitle}>{translate('Find and replace')}</Text>
 
-                    <button
+                    <IconButton
                         type="button"
-                        {...stylex.props(authoringStyles.iconAction)}
-                        title={translate('Close')}
-                        aria-label={translate('Close')}
-                        disabled={busy !== '' || finalizing || !!uncertain}
+                        size="sm"
+                        variant="ghost"
+                        xstyle={authoringStyles.iconAction}
+                        label={translate('Close')}
+                        tooltip={translate('Close')}
+                        isDisabled={busy !== '' || finalizing || !!uncertain}
+                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
                         onClick={() => void handleClose()}
-                    >
-                        <i className="fa-solid fa-xmark" aria-hidden="true" />
-                    </button>
-                </div>
+                    />
+                </Stack>
                 {uncertain ? (
-                    <div {...stylex.props(authoringStyles.replaceBody)}>
+                    <Stack xstyle={authoringStyles.replaceBody}>
                         <output {...stylex.props(authoringStyles.replaceResultBox)}>
                             {translate('The replacement outcome is not yet known.')}
-                            {uncertain.applied?.card ? <div>✓ {translate('Character card updated')}</div> : null}
-                            {uncertain.applied?.worldBook ? <div>✓ {translate('World book updated')}</div> : null}
-                            {uncertain.applied?.chat ? <div>✓ {translate('Current chat updated')}</div> : null}
+                            {uncertain.applied?.card ? <Text as="span">✓ {translate('Character card updated')}</Text> : null}
+                            {uncertain.applied?.worldBook ? <Text as="span">✓ {translate('World book updated')}</Text> : null}
+                            {uncertain.applied?.chat ? <Text as="span">✓ {translate('Current chat updated')}</Text> : null}
                         </output>
-                        <div {...stylex.props(authoringStyles.replaceFooter)}>
-                            <button type="button" className="menu_button" disabled={finalizing || !uncertain.intent} onClick={() => void checkStatus()}>
-                                {finalizing ? translate('Loading…') : translate('Check replacement status')}
-                            </button>
-                        </div>
-                    </div>
+                        <Stack direction="horizontal" xstyle={authoringStyles.replaceFooter}>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="menu_button"
+                                isDisabled={finalizing || !uncertain.intent}
+                                label={finalizing ? translate('Loading…') : translate('Check replacement status')}
+                                onClick={() => void checkStatus()}
+                            />
+                        </Stack>
+                    </Stack>
                 ) : applyResult ? (
-                    <div {...stylex.props(authoringStyles.replaceBody)}>
-                        <div {...stylex.props(authoringStyles.replaceResultBox)}>
+                    <Stack xstyle={authoringStyles.replaceBody}>
+                        <Stack xstyle={authoringStyles.replaceResultBox}>
                             {([
                                 { updated: applyResult.applied?.card, area: applyResult.areas?.card, label: 'Character card updated' },
                                 { updated: applyResult.applied?.worldBook, area: applyResult.areas?.worldBook, label: 'World book updated' },
                                 { updated: applyResult.applied?.chat, area: applyResult.areas?.chats, label: 'Current chat updated' },
                             ] as const).map(({ updated, area, label }) => updated ? (
-                                <div key={label} {...stylex.props(authoringStyles.replaceSuccessRow)}>
-                                    <span aria-hidden="true" {...stylex.props(authoringStyles.replaceSuccessIcon)}>✓</span>
-                                    <span>
+                                <Stack key={label} direction="horizontal" xstyle={authoringStyles.replaceSuccessRow}>
+                                    <Text as="span" aria-hidden="true" xstyle={authoringStyles.replaceSuccessIcon}>✓</Text>
+                                    <Text as="span">
                                         {translate(label)}
                                         {area?.occurrences == null ? '' : ` · ${translate('${0} occurrences').replace('${0}', String(area.occurrences))}`}
                                         {area?.boundCharacterCount && area.boundCharacterCount > 1 ? ` ${translate('(also affects ${0} cards)').replace('${0}', String(area.boundCharacterCount))}` : ''}
-                                    </span>
-                                </div>
+                                    </Text>
+                                </Stack>
                             ) : null)}
-                            {applyResult.areas?.card?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('Character card write failed:')}{applyResult.areas.card.reason ?? ''}</div> : null}
-                            {applyResult.areas?.worldBook?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('World book write failed:')}{applyResult.areas.worldBook.reason ?? ''}</div> : null}
-                            {applyResult.areas?.chats?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('Chat write failed:')}{applyResult.areas.chats.reason ?? ''}</div> : null}
+                            {applyResult.areas?.card?.status === 'failed' ? <Stack xstyle={authoringStyles.replaceErrorText}>✗ {translate('Character card write failed:')}{applyResult.areas.card.reason ?? ''}</Stack> : null}
+                            {applyResult.areas?.worldBook?.status === 'failed' ? <Stack xstyle={authoringStyles.replaceErrorText}>✗ {translate('World book write failed:')}{applyResult.areas.worldBook.reason ?? ''}</Stack> : null}
+                            {applyResult.areas?.chats?.status === 'failed' ? <Stack xstyle={authoringStyles.replaceErrorText}>✗ {translate('Chat write failed:')}{applyResult.areas.chats.reason ?? ''}</Stack> : null}
                             {!applyResult.ok && ([
                                 { selected: cardArea, area: 'card', label: 'Character card not attempted' },
                                 { selected: worldArea, area: 'worldBook', label: 'World book not attempted' },
                                 { selected: chatArea, area: 'chats', label: 'Current chat not attempted' },
                             ] as const).map(({ selected, area, label }) => selected && applyResult.areas?.[area]?.status === 'skipped'
-                                ? <div key={area}>{translate(label)}</div> : null)}
+                                ? <Stack key={area}>{translate(label)}</Stack> : null)}
                             {applyResult.ok && !error && !applyResult.applied?.card && !applyResult.applied?.worldBook && !applyResult.applied?.chat
                                 && applyResult.areas?.card?.status !== 'failed'
                                 && applyResult.areas?.worldBook?.status !== 'failed'
                                 && applyResult.areas?.chats?.status !== 'failed' ? (
-                                    <div>{translate('No matches needed writing.')}</div>
+                                    <Stack>{translate('No matches needed writing.')}</Stack>
                                 ) : null}
                             {(applyResult.warnings ?? []).map((warning, index) => (
-                                <div key={index} {...stylex.props(authoringStyles.replaceWarningText)}>
+                                <Stack key={index} xstyle={authoringStyles.replaceWarningText}>
                                     {warning.code === 'shared_world_book'
                                         ? translate('World book “${0}” is shared by ${1} character cards').replace('${0}', String(warning.name ?? '')).replace('${1}', String(warning.characters ?? 0))
                                         : warning.code === 'world_book_projection_failed'
                                             ? translate('Writing the compatibility file for world book “${0}” failed and is queued for repair').replace('${0}', String(warning.name ?? ''))
                                             : translate('Warning: ${0}').replace('${0}', String(warning.code ?? ''))}
-                                </div>
+                                </Stack>
                             ))}
-                        </div>
-                        {error ? <div {...stylex.props(authoringStyles.replaceErrorText)}>{error}</div> : null}
+                        </Stack>
+                        {error ? <Stack xstyle={authoringStyles.replaceErrorText}>{error}</Stack> : null}
 
-                        <div {...stylex.props(authoringStyles.replaceFooter)}>
+                        <Stack direction="horizontal" xstyle={authoringStyles.replaceFooter}>
                             {canRetryRemaining ? (
-                                <button type="button" className="menu_button" disabled={finalizing} onClick={() => void refreshResult(true)}>
-                                    {translate('Review remaining areas')}
-                                </button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    className="menu_button"
+                                    isDisabled={finalizing}
+                                    label={translate('Review remaining areas')}
+                                    onClick={() => void refreshResult(true)}
+                                />
                             ) : null}
-                            <button type="button" className={`menu_button ${stylex.props(authoringStyles.saveButton).className ?? ''}`} disabled={busy !== '' || finalizing} onClick={() => void handleClose()}>
-                                {finalizing ? translate('Loading…') : translate('Done')}
-                            </button>
-                        </div>
-                    </div>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="menu_button"
+                                xstyle={authoringStyles.saveButton}
+                                isDisabled={busy !== '' || finalizing}
+                                label={finalizing ? translate('Loading…') : translate('Done')}
+                                onClick={() => void handleClose()}
+                            />
+                        </Stack>
+                    </Stack>
                 ) : (
-                    <div {...stylex.props(authoringStyles.replaceBody)}>
-                        <div {...stylex.props(authoringStyles.replaceFieldRow)}>
-                            <div {...stylex.props(authoringStyles.replaceField)}>
+                    <Stack xstyle={authoringStyles.replaceBody}>
+                        <Stack xstyle={authoringStyles.replaceFieldRow}>
+                            <Stack xstyle={authoringStyles.replaceField}>
                                 <label htmlFor={`${scopeId}-find`} {...stylex.props(authoringStyles.fieldLabel)}>{translate('Find')}</label>
-                                <div {...stylex.props(authoringStyles.replaceInputShell)}>
+                                <Stack direction="horizontal" xstyle={authoringStyles.replaceInputShell}>
                                     <textarea
                                         id={`${scopeId}-find`}
                                         rows={1}
@@ -380,21 +405,31 @@ export function CharacterAuthoringTextReplaceDialog({
                                         {...stylex.props(authoringStyles.replaceQueryInput, authoringStyles.replaceInputInner)}
                                         onChange={event => setQuery(event.target.value)}
                                     />
-                                    <div {...stylex.props(authoringStyles.replaceOptions)}>
+                                    <Stack direction="horizontal" xstyle={authoringStyles.replaceOptions}>
                                         {([
                                             ['Aa', 'Case sensitive', caseSensitive, setCaseSensitive],
                                             ['ab', 'Whole word', wholeWord, setWholeWord],
                                             ['.*', 'Regex', regex, setRegex],
                                         ] as const).map(([icon, label, pressed, setPressed]) => (
-                                            <button key={label} type="button" aria-label={translate(label)} title={translate(label)} aria-pressed={pressed}
-                                                disabled={busy !== ''} onClick={() => setPressed(!pressed)}
-                                                {...stylex.props(authoringStyles.replaceOption, pressed && authoringStyles.replaceOptionActive)}>{icon}</button>
+                                            <Button
+                                                key={label}
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                aria-label={translate(label)}
+                                                tooltip={translate(label)}
+                                                aria-pressed={pressed}
+                                                isDisabled={busy !== ''}
+                                                onClick={() => setPressed(!pressed)}
+                                                xstyle={[authoringStyles.replaceOption, pressed && authoringStyles.replaceOptionActive]}
+                                                label={icon}
+                                            />
                                         ))}
-                                    </div>
-                                </div>
-                            </div>
+                                    </Stack>
+                                </Stack>
+                            </Stack>
                             <label {...stylex.props(authoringStyles.replaceField)}>
-                                <span {...stylex.props(authoringStyles.fieldLabel)}>{translate('Replace with')}</span>
+                                <Text as="span" xstyle={authoringStyles.fieldLabel}>{translate('Replace with')}</Text>
                                 <textarea
                                     rows={1}
                                     value={replacement}
@@ -404,8 +439,8 @@ export function CharacterAuthoringTextReplaceDialog({
                                     onChange={event => setReplacement(event.target.value)}
                                 />
                             </label>
-                        </div>
-                        <div {...stylex.props(authoringStyles.replaceScopeBlock)}>
+                        </Stack>
+                        <Stack xstyle={authoringStyles.replaceScopeBlock}>
                             {([
                                 { key: 'card', label: 'Character fields', active: cardArea, setActive: setCardArea, fields: textReplaceCardFields, selected: cardFields, setSelected: setCardFields },
                                 { key: 'worldBook', label: 'World book', active: worldArea, setActive: setWorldArea, fields: textReplaceWorldFields, selected: worldFields, setSelected: setWorldFields },
@@ -417,59 +452,66 @@ export function CharacterAuthoringTextReplaceDialog({
                                     ? fields.filter(field => selected.has(field.id)).map(field => translate(field.id === 'mes' ? 'Body' : field.labelKey)).join(' · ')
                                     : translate(selected.size === fields.length ? 'All ${0} fields' : '${0} fields selected').replace('${0}', String(selected.size));
                                 return (
-                                    <div key={key}>
-                                        <div {...stylex.props(authoringStyles.replaceScopeRow)}>
+                                    <Stack key={key}>
+                                        <Stack direction="horizontal" xstyle={authoringStyles.replaceScopeRow}>
                                             <TextReplaceCheckRow checked={active} label={<strong>{translate(label)}{completed[key] ? ' ✓' : ''}</strong>}
                                                 disabled={busy !== '' || !!completed[key] || (key === 'chat' && !hasCurrentChat)} onChange={setActive} />
                                             {active ? (
-                                                <button type="button" aria-expanded={expanded} aria-controls={detailId}
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-expanded={expanded}
+                                                    aria-controls={detailId}
+                                                    label={summary}
                                                     onClick={() => setExpandedScopes(current => ({ ...current, [key]: !current[key] }))}
-                                                    {...stylex.props(authoringStyles.replaceScopeBadge)}>
-                                                    {summary} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-                                                </button>
+                                                    xstyle={authoringStyles.replaceScopeBadge}
+                                                >
+                                                    {summary} <Text as="span" aria-hidden="true">{expanded ? '▴' : '▾'}</Text>
+                                                </Button>
                                             ) : null}
-                                        </div>
-                                        <div id={detailId} hidden={!active || !expanded}>
-                                            <div {...stylex.props(authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested)}>
+                                        </Stack>
+                                        <Stack id={detailId} hidden={!active || !expanded} xstyle={!active || !expanded ? localStyles.hidden : null}>
+                                            <Stack direction="horizontal" xstyle={[authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested]}>
                                                 {fields.map(field => (
                                                     <TextReplaceCheckRow key={field.id} checked={selected.has(field.id)}
                                                         label={translate(field.id === 'tags' ? 'Tags (deduplicated after replacement)' : field.labelKey)}
                                                         disabled={busy !== '' || !!completed[key]}
                                                         onChange={checked => toggleField(selected, setSelected, field.id, checked)} />
                                                 ))}
-                                            </div>
-                                        </div>
-                                    </div>
+                                            </Stack>
+                                        </Stack>
+                                    </Stack>
                                 );
                             })}
-                        </div>
-                        {error ? <div {...stylex.props(authoringStyles.replaceErrorText)}>{error}</div> : null}
+                        </Stack>
+                        {error ? <Stack xstyle={authoringStyles.replaceErrorText}>{error}</Stack> : null}
                         {preview ? (
-                            <div {...stylex.props(authoringStyles.replacePreviewBlock)}>
+                            <Stack xstyle={authoringStyles.replacePreviewBlock}>
                                 {previewStale ? (
-                                    <div {...stylex.props(authoringStyles.replaceWarningText)}>{translate('Parameters changed. Preview again before applying.')}</div>
+                                    <Stack xstyle={authoringStyles.replaceWarningText}>{translate('Parameters changed. Preview again before applying.')}</Stack>
                                 ) : null}
-                                <div {...stylex.props(authoringStyles.fieldLabel)}>
+                                <Stack xstyle={authoringStyles.fieldLabel}>
                                     {translate('${0} matches').replace('${0}', String(effectiveOccurrences ?? 0))}
-                                </div>
+                                </Stack>
                                 {previewAreas?.worldBook?.boundCharacterCount && previewAreas.worldBook.boundCharacterCount > 1 ? (
-                                    <div {...stylex.props(authoringStyles.replaceWarningText)}>
+                                    <Stack xstyle={authoringStyles.replaceWarningText}>
                                         {translate('World book “${0}” is shared by ${1} character cards')
                                             .replace('${0}', String(previewAreas.worldBook.name ?? ''))
                                             .replace('${1}', String(previewAreas.worldBook.boundCharacterCount))}
-                                    </div>
+                                    </Stack>
                                 ) : null}
                                 {areaStatusNotes.map((note, index) => (
-                                    <div key={index} {...stylex.props(authoringStyles.replaceMutedText)}>{note}</div>
+                                    <Stack key={index} xstyle={authoringStyles.replaceMutedText}>{note}</Stack>
                                 ))}
                                 {(preview.warnings ?? []).filter(warning => warning.code !== 'shared_world_book').map((warning, index) => (
-                                    <div key={index} {...stylex.props(authoringStyles.replaceWarningText)}>{translate('Warning: ${0}').replace('${0}', String(warning.code ?? ''))}</div>
+                                    <Stack key={index} xstyle={authoringStyles.replaceWarningText}>{translate('Warning: ${0}').replace('${0}', String(warning.code ?? ''))}</Stack>
                                 ))}
                                 {matchGroups.length ? (
-                                    <div {...stylex.props(authoringStyles.replaceMatchList)}>
+                                    <Stack xstyle={authoringStyles.replaceMatchList}>
                                         {matchGroups.map(group => (
-                                            <div key={group.key}>
-                                                <div {...stylex.props(authoringStyles.replaceGroupTitle)}>{group.title}</div>
+                                            <Stack key={group.key}>
+                                                <Stack xstyle={authoringStyles.replaceGroupTitle}>{group.title}</Stack>
                                                 {group.matches.map((match, matchIndex) => (
                                                     <TextReplaceMatchRow
                                                         key={match.path ?? matchIndex}
@@ -479,40 +521,44 @@ export function CharacterAuthoringTextReplaceDialog({
                                                         onToggle={toggleExclude}
                                                     />
                                                 ))}
-                                            </div>
+                                            </Stack>
                                         ))}
-                                    </div>
+                                    </Stack>
                                 ) : null}
-                            </div>
+                            </Stack>
                         ) : null}
-                        <div {...stylex.props(authoringStyles.replaceFooter)}>
+                        <Stack direction="horizontal" xstyle={authoringStyles.replaceFooter}>
 
-                            <button
+                            <Button
                                 type="button"
-                                className={`menu_button ${stylex.props(authoringStyles.toolAction).className ?? ''}`}
-                                disabled={busy !== '' || !query.length}
+                                size="sm"
+                                variant="ghost"
+                                className="menu_button"
+                                xstyle={authoringStyles.toolAction}
+                                isDisabled={busy !== '' || !query.length}
+                                label={busy === 'preview' ? translate('Previewing…') : translate('Preview')}
                                 onClick={() => void requestPreview()}
-                            >
-                                {busy === 'preview' ? translate('Previewing…') : translate('Preview')}
-                            </button>
+                            />
                             {preview && !previewStale ? (
-                                <button
+                                <Button
                                     type="button"
-                                    className={`menu_button ${stylex.props(authoringStyles.saveButton).className ?? ''}`}
-                                    disabled={busy !== '' || !preview.previewVersions || !(effectiveOccurrences && effectiveOccurrences > 0)}
-                                    onClick={() => void requestApply()}
-                                >
-                                    {busy === 'apply'
+                                    size="sm"
+                                    variant="ghost"
+                                    className="menu_button"
+                                    xstyle={authoringStyles.saveButton}
+                                    isDisabled={busy !== '' || !preview.previewVersions || !(effectiveOccurrences && effectiveOccurrences > 0)}
+                                    label={busy === 'apply'
                                         ? translate('Applying…')
                                         : translate('Apply ${0} replacements').replace('${0}', String(effectiveOccurrences ?? 0))}
-                                </button>
+                                    onClick={() => void requestApply()}
+                                />
                             ) : null}
-                        </div>
+                        </Stack>
 
-                    </div>
+                    </Stack>
                 )}
             </dialog>
-        </div>,
+        </Stack>,
         document.body,
     );
 }

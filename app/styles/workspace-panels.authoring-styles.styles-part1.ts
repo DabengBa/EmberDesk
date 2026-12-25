@@ -137,6 +137,10 @@ export const authoringStylesPart1 = stylex.create({
     fieldExpandButton: {
         opacity: { default: 0.5, ':hover': 1, ':focus-visible': 1 },
         alignSelf: 'center',
+        width: 'auto',
+        minWidth: 0,
+        height: 'auto',
+        minHeight: 0,
         padding: '2px 5px',
         lineHeight: 1,
     },
@@ -155,7 +159,7 @@ export const authoringStylesPart1 = stylex.create({
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 58%, transparent)',
         fontSize: 'calc(var(--mainFontSize) * 0.78)',
         cursor: 'pointer',
-        opacity: { ':disabled': 0.35 },
+        opacity: { default: null, ':disabled': 0.35 },
     },
     greetingAdd: {
         display: 'flex',
@@ -277,10 +281,10 @@ export const authoringStylesPart1 = stylex.create({
         fontSize: 'calc(var(--mainFontSize) * 0.92)',
         textAlign: 'left',
         cursor: 'pointer',
-        outlineWidth: { ':focus-visible': '1px' },
-        outlineStyle: { ':focus-visible': 'solid' },
-        outlineColor: { ':focus-visible': 'var(--interactable-outline-color)' },
-        outlineOffset: { ':focus-visible': '-1px' },
+        outlineWidth: { default: null, ':focus-visible': '1px' },
+        outlineStyle: { default: null, ':focus-visible': 'solid' },
+        outlineColor: { default: null, ':focus-visible': 'var(--interactable-outline-color)' },
+        outlineOffset: { default: null, ':focus-visible': '-1px' },
     },
     actionMenuItemDanger: {
         color: '#D05A5A',
@@ -292,6 +296,7 @@ export const authoringStylesPart1 = stylex.create({
         marginTop: '2px',
         paddingTop: '7px',
         backgroundColor: {
+            default: null,
             ':hover': 'color-mix(in srgb, red 26%, transparent)',
         },
     },
@@ -365,11 +370,9 @@ export const authoringStylesPart1 = stylex.create({
         padding: '3px 7px',
     },
     worldWarning: {
-        gridColumn: 1,
         overflowWrap: 'anywhere',
     },
     auxBox: {
-        gridColumn: 2,
         minHeight: 'calc(var(--mainFontSize) * 1.6)',
         padding: '3px 6px',
     },
