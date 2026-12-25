@@ -1,4 +1,4 @@
-import { Collapsible, Stack } from '@astryxdesign/core';
+import { Button, Collapsible, Stack, Text } from '@astryxdesign/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
@@ -127,20 +127,20 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
 
     return <dialog ref={dialog} aria-label="剧情分析（Ruby）" {...stylex.props(chrome.overlay)} onCancel={event => { event.preventDefault(); close(); }}>
         <section {...stylex.props(chrome.panel, styles.panel)}>
-            <Stack as="header" xstyle={chrome.header}><strong {...stylex.props(chrome.title)}>剧情分析（Ruby）</strong><span {...stylex.props(chrome.scope)}>当前聊天</span><span {...stylex.props(chrome.spacer)} /><button type="button" {...stylex.props(chrome.button)} onClick={close}>关闭</button></Stack>
-            <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
-                {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
-                <p>模型：{view.model || '未配置'}。后台分析会额外调用模型。</p>
+            <Stack as="header" xstyle={chrome.header}><strong {...stylex.props(chrome.title)}>剧情分析（Ruby）</strong><Text as="span" xstyle={chrome.scope}>当前聊天</Text><Stack as="span" xstyle={chrome.spacer} /><Button size="sm" variant="ghost" label="关闭" xstyle={chrome.button} onClick={close} /></Stack>
+            <Stack xstyle={[chrome.body, styles.body]} aria-busy={pending}>
+                {error && <Text as="p" role="alert" xstyle={styles.error}>{error}</Text>}
+                <Text as="p">模型：{view.model || '未配置'}。后台分析会额外调用模型。</Text>
                 <label>作者方案 <select value={selected} disabled={pending || !view.allowed} {...stylex.props(styles.field)} onChange={event => { if (busyRef.current) return; const id = event.target.value; setSelected(id); if (view.allowed) act('preset', { presetId: id }); }}>{view.presets.map(preset => <option value={preset.id} key={preset.id}>{preset.name}</option>)}</select></label>
-                {!view.allowed && <p>{view.global ? '请在角色详情中启用剧情分析' : '请在设置 → 服务中允许剧情分析'}</p>}
+                {!view.allowed && <Text as="p">{view.global ? '请在角色详情中启用剧情分析' : '请在设置 → 服务中允许剧情分析'}</Text>}
                 {view.allowed && !view.enabled && <label><input type="checkbox" checked={recent} onChange={event => setRecent(event.target.checked)} /> 分析最近剧情</label>}
-                {view.allowed && <><p>{view.enabled ? '分析已启用' : '分析已暂停'}{view.running ? ' · 正在分析' : ''}。暂停不移除已有结果；可在聊天世界书中停用条目。</p><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => act(view.enabled ? 'pause' : 'enable', view.enabled ? {} : { presetId: selected, recent })}>{view.enabled ? '暂停' : '启用'}</button></>}
-                {view.tasks.map(task => <article key={task.id} {...stylex.props(styles.row)}><div {...stylex.props(styles.toolbar)}><strong>{task.name}</strong><span>{stateNames[task.status] ?? task.status}</span><span>下次检查：{task.next || '—'} · 最近成功：{task.last || '—'}</span></div>{task.error && <p role="alert">{task.error}</p>}<div {...stylex.props(styles.toolbar)}><label><input type="checkbox" checked={task.enabled} disabled={pending || !view.allowed} onChange={event => act('toggle', { taskId: task.id, enabled: event.target.checked })} /> 启用任务</label><button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => act('run', { taskId: task.id })}>手动运行</button>{['failed', 'empty', 'timeout', 'interrupted', 'stale'].includes(task.status) && <button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => act('retry', { taskId: task.id })}>重试</button>}</div></article>)}
-                <Collapsible defaultIsOpen={false} trigger="分析结果（可能包含剧透）">{view.results.length ? view.results.map(result => <article key={result.uid} {...stylex.props(styles.row)}><strong>{result.name} · 第 {result.turn} 轮</strong><p {...stylex.props(styles.text)}>{result.content}</p></article>) : <p>暂无结果。</p>}</Collapsible>
-                {view.book && <><p>聊天世界书：{view.book || '尚未创建'}（与角色世界书分开）</p><button type="button" {...stylex.props(chrome.button)} onClick={() => void openBook()}>打开聊天世界书编辑器</button>
-                <p>是否进入实际请求：未知。提示词预览不代表实际请求。</p></>}
-                <Collapsible defaultIsOpen={false} trigger="历史记录">{view.history.length ? [...view.history].reverse().map(entry => <article key={entry.id} {...stylex.props(styles.row)}><strong>{entry.name} · 第 {entry.turn} 轮</strong><span>正文范围：{entry.from}–{entry.turn} · {stateNames[entry.status] ?? entry.status} · 模型：{entry.model || '未知'}</span>{entry.error && <p>{entry.error}</p>}</article>) : <p>暂无记录。</p>}</Collapsible>
-            </div>
+                {view.allowed && <><Text as="p">{view.enabled ? '分析已启用' : '分析已暂停'}{view.running ? ' · 正在分析' : ''}。暂停不移除已有结果；可在聊天世界书中停用条目。</Text><Button size="sm" variant="ghost" isDisabled={pending} label={view.enabled ? '暂停' : '启用'} xstyle={chrome.button} onClick={() => act(view.enabled ? 'pause' : 'enable', view.enabled ? {} : { presetId: selected, recent })} /></>}
+                {view.tasks.map(task => <article key={task.id} {...stylex.props(styles.row)}><Stack xstyle={styles.toolbar}><strong>{task.name}</strong><Text as="span">{stateNames[task.status] ?? task.status}</Text><Text as="span">下次检查：{task.next || '—'} · 最近成功：{task.last || '—'}</Text></Stack>{task.error && <Text as="p" role="alert">{task.error}</Text>}<Stack xstyle={styles.toolbar}><label><input type="checkbox" checked={task.enabled} disabled={pending || !view.allowed} onChange={event => act('toggle', { taskId: task.id, enabled: event.target.checked })} /> 启用任务</label><Button size="sm" variant="ghost" isDisabled={pending || !view.enabled} label="手动运行" xstyle={chrome.button} onClick={() => act('run', { taskId: task.id })} />{['failed', 'empty', 'timeout', 'interrupted', 'stale'].includes(task.status) && <Button size="sm" variant="ghost" isDisabled={pending || !view.enabled} label="重试" xstyle={chrome.button} onClick={() => act('retry', { taskId: task.id })} />}</Stack></article>)}
+                <Collapsible defaultIsOpen={false} trigger="分析结果（可能包含剧透）">{view.results.length ? view.results.map(result => <article key={result.uid} {...stylex.props(styles.row)}><strong>{result.name} · 第 {result.turn} 轮</strong><Text as="p" xstyle={styles.text}>{result.content}</Text></article>) : <Text as="p">暂无结果。</Text>}</Collapsible>
+                {view.book && <><Text as="p">聊天世界书：{view.book || '尚未创建'}（与角色世界书分开）</Text><Button size="sm" variant="ghost" label="打开聊天世界书编辑器" xstyle={chrome.button} onClick={() => void openBook()} />
+                <Text as="p">是否进入实际请求：未知。提示词预览不代表实际请求。</Text></>}
+                <Collapsible defaultIsOpen={false} trigger="历史记录">{view.history.length ? [...view.history].reverse().map(entry => <article key={entry.id} {...stylex.props(styles.row)}><strong>{entry.name} · 第 {entry.turn} 轮</strong><Text as="span">正文范围：{entry.from}–{entry.turn} · {stateNames[entry.status] ?? entry.status} · 模型：{entry.model || '未知'}</Text>{entry.error && <Text as="p">{entry.error}</Text>}</article>) : <Text as="p">暂无记录。</Text>}</Collapsible>
+            </Stack>
         </section>
     </dialog>;
 }

@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
 import * as stylex from '@stylexjs/stylex';
 import { SettingField } from '@/components/settings/SettingField';
@@ -22,7 +23,7 @@ function ProviderSectionBody({ fieldBindings }: { fieldBindings: FieldBindings }
                         description={t('When enabled, turns older than the recent window are summarized into text in the background. Original messages are kept and can be expanded from the summary card.')}
                         variant="toggle"
                     />
-                    <div {...stylex.props(settingsStyles.spanAll, settingsStyles.grid, settingsStyles.memoryShortFields)}>
+                    <Stack xstyle={[settingsStyles.spanAll, settingsStyles.grid, settingsStyles.memoryShortFields]}>
                     <SettingField
                         {...fieldBindings}
                         name="memory.keepTurns"
@@ -50,7 +51,7 @@ function ProviderSectionBody({ fieldBindings }: { fieldBindings: FieldBindings }
                             { value: 'user', label: t('User') },
                         ]}
                     />
-                    </div>
+                    </Stack>
                     <SettingField
                         {...fieldBindings}
                         name="memory.prompt"
@@ -104,7 +105,7 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
             id="settings-section-service"
             title={t('Service')}
             status={<output {...stylex.props(settingsStyles.statusLabel)}>
-                <span aria-hidden="true" {...stylex.props(settingsStyles.statusDot, providerStatus === 'online' && settingsStyles.statusDotConnected, providerStatus === 'error' && settingsStyles.statusDotError)} />
+                <Stack as="span" aria-hidden="true" xstyle={[settingsStyles.statusDot, providerStatus === 'online' && settingsStyles.statusDotConnected, providerStatus === 'error' && settingsStyles.statusDotError]} />
                 {providerStatusLabel}
             </output>}
         >
@@ -115,16 +116,16 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                 label={t('Endpoint URL')}
                 placeholder="https://api.openai.com/v1"
             />
-            <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup)}>
-                <div {...stylex.props(settingsStyles.headingRow)}>
+            <Stack xstyle={[settingsStyles.spanAll, settingsStyles.serviceGroup]}>
+                <Stack xstyle={settingsStyles.headingRow}>
                     <label htmlFor="provider-secret-input" {...stylex.props(settingsStyles.fieldLabel)}>API Key</label>
-                    {activeSecret && <span {...stylex.props(settingsStyles.statusLabel)}>
-                        <span aria-hidden="true" {...stylex.props(settingsStyles.statusDot, settingsStyles.statusDotConnected)} />
+                    {activeSecret && <Text as="span" xstyle={settingsStyles.statusLabel}>
+                        <Stack as="span" aria-hidden="true" xstyle={[settingsStyles.statusDot, settingsStyles.statusDotConnected]} />
                         {t('Saved')}{typeof activeSecret.value === 'string' ? ` \u00b7 ${activeSecret.value.replaceAll('*', '\u2022')}` : ''}
-                    </span>}
-                </div>
+                    </Text>}
+                </Stack>
 
-                <div {...stylex.props(settingsStyles.inlineActions)}>
+                <Stack xstyle={settingsStyles.inlineActions}>
                     <input
                         type="password"
                         id="provider-secret-input"
@@ -135,10 +136,12 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                         disabled={providerSecretActionBusy || providerActionBusy !== null}
                         onChange={event => onSecretInputChange(event.target.value)}
                     />
-                    <button
-                        type="button"
-                        {...stylex.props(settingsStyles.button)}
-                        disabled={!providerSecretInput.trim() || providerSecretActionBusy || providerActionBusy !== null}
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        label={t('Save key')}
+                        xstyle={settingsStyles.button}
+                        isDisabled={!providerSecretInput.trim() || providerSecretActionBusy || providerActionBusy !== null}
                         onClick={() => {
                             onProviderSecretAction({
                                 key: currentSecretKey,
@@ -148,13 +151,13 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                                 clearInput: () => onClearSecretInput(),
                             });
                         }}
-                    >
-                        {t('Save key')}
-                    </button>
-                    {activeSecret && <button
-                        type="button"
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.clearSecret)}
-                        disabled={providerSecretActionBusy || providerActionBusy !== null}
+                    />
+                    {activeSecret && <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('Clear key')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.clearSecret]}
+                        isDisabled={providerSecretActionBusy || providerActionBusy !== null}
                         onClick={() => {
                             onProviderSecretAction({
                                 key: currentSecretKey,
@@ -164,11 +167,9 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                                 clearInput: () => onClearSecretInput(),
                             });
                         }}
-                    >
-                        {t('Clear key')}
-                    </button>}
-                </div>
-            </div>
+                    />}
+                </Stack>
+            </Stack>
 
             <SettingField
                 {...fieldBindings}
@@ -182,28 +183,28 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                 label={t('Background model')}
                 placeholder="gpt-4.1-mini"
             />
-            <div {...stylex.props(settingsStyles.spanAll)}><RubySwitch /></div>
+            <Stack xstyle={settingsStyles.spanAll}><RubySwitch /></Stack>
             {canRunProviderActions ? (
-                <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions)}>
-                    <button
-                        type="button"
+                <Stack xstyle={[settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions]}>
+                    <Button
+                        size="sm"
+                        variant={isPristine ? 'primary' : 'secondary'}
                         id="provider-connect-button"
-                        {...stylex.props(settingsStyles.button, isPristine ? settingsStyles.buttonPrimary : settingsStyles.buttonSecondary)}
-                        disabled={providerActionBusy !== null || providerSecretActionBusy}
+                        label={t(providerActionBusy === 'connect' ? 'Connecting\u2026' : 'Connect')}
+                        xstyle={[settingsStyles.button, isPristine ? settingsStyles.buttonPrimary : settingsStyles.buttonSecondary]}
+                        isDisabled={providerActionBusy !== null || providerSecretActionBusy}
                         onClick={() => { onProviderAction('connect'); }}
-                    >
-                        {t(providerActionBusy === 'connect' ? 'Connecting\u2026' : 'Connect')}
-                    </button>
-                    <button
-                        type="button"
+                    />
+                    <Button
+                        size="sm"
+                        variant="secondary"
                         id="provider-test-button"
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
-                        disabled={providerActionBusy !== null || providerSecretActionBusy}
+                        label={t(providerActionBusy === 'test' ? 'Testing\u2026' : 'Test')}
+                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
+                        isDisabled={providerActionBusy !== null || providerSecretActionBusy}
                         onClick={() => { onProviderAction('test'); }}
-                    >
-                        {t(providerActionBusy === 'test' ? 'Testing\u2026' : 'Test')}
-                    </button>
-                </div>
+                    />
+                </Stack>
             ) : null}
         </SettingsSection>
     );

@@ -29,14 +29,16 @@ const settingsControlBase = {
     lineHeight: 1.3,
     transition: 'background-color 250ms ease-out, border-color 250ms ease-out, color 250ms ease-out, opacity 250ms ease-out',
     transitionDuration: {
+        default: null,
         [reducedMotion]: '0.01ms',
     },
     padding: '5px 10px',
     outline: {
+        default: null,
         ':focus-visible': '1px solid var(--settings-focus)',
     },
-    outlineOffset: { ':focus-visible': '2px' },
-};
+    outlineOffset: { default: null, ':focus-visible': '2px' },
+} as const;
 
 export const settingsStylesPart1 = stylex.create({
     page: {
@@ -169,10 +171,12 @@ export const settingsStylesPart1 = stylex.create({
             ':disabled': 'not-allowed',
         },
         opacity: {
+            default: null,
             ':disabled': 0.55,
         },
         whiteSpace: 'nowrap',
         width: {
+            default: null,
             [narrow]: '100%',
         },
     },
@@ -184,7 +188,7 @@ export const settingsStylesPart1 = stylex.create({
         backgroundColor: 'transparent',
     },
     saveButton: {
-        opacity: { ':disabled': 0.4 },
+        opacity: { default: null, ':disabled': 0.4 },
         borderColor: {
             default: 'color-mix(in srgb, var(--settings-accent) 58%, var(--settings-border) 42%)',
             ':disabled': 'var(--settings-border)',

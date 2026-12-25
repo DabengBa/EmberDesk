@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
@@ -20,32 +20,33 @@ export function SettingsTabs({ tabs, activeTab, onChange, showDescription = true
     const currentTab = tabs.find(tab => tab.id === activeTab) ?? tabs[0];
 
     return (
-        <div {...stylex.props(settingsStyles.tabs)}>
+        <Stack xstyle={settingsStyles.tabs}>
             {tabs.length > 1 ? (
-            <div {...stylex.props(settingsStyles.tabsList)} aria-label={translate('Settings sections')}>
+            <Stack xstyle={settingsStyles.tabsList} aria-label={translate('Settings sections')}>
                 {tabs.map(tab => {
                     const isActive = tab.id === activeTab;
                     return (
-                        <button
+                        <Button
                             key={tab.id}
-                            type="button"
-                            className={`settings-tab ${stylex.props(settingsStyles.tab, isActive && settingsStyles.tabActive).className ?? ''}`}
+                            size="sm"
+                            variant="ghost"
+                            className="settings-tab"
+                            label={translate(tab.labelKey)}
+                            xstyle={[settingsStyles.tab, isActive && settingsStyles.tabActive]}
                             aria-pressed={isActive}
                             data-active={isActive}
                             onClick={() => onChange(tab.id)}
-                        >
-                            {translate(tab.labelKey)}
-                        </button>
+                        />
                     );
                 })}
-            </div>
+            </Stack>
             ) : null}
 
             {currentTab?.description ? (
-            <p {...stylex.props(settingsStyles.tabsDescription, !showDescription && settingsStyles.visuallyHidden)}>
+            <Text as="p" xstyle={[settingsStyles.tabsDescription, !showDescription && settingsStyles.visuallyHidden]}>
                 {currentTab.description}
-            </p>
+            </Text>
             ) : null}
-        </div>
+        </Stack>
     );
 }

@@ -272,7 +272,7 @@ describe('ChatMemoryPanel (Vitest Browser Mode)', () => {
     it('blocks duplicate actions while waiting and safely closes an active operation', async () => {
         panelTest.setHold();
         await page.getByRole('button', { name: '重新总结' }).first().click();
-        await expect.poll(() => page.getByRole('status').query()?.textContent ?? '').toContain('正在处理');
+        await expect.poll(() => page.getByRole('status').filter({ hasText: '正在处理' }).query()?.textContent ?? '').toContain('正在处理');
         await expect.element(page.getByRole('button', { name: '重试' })).toBeDisabled();
         await expect.element(page.getByRole('button', { name: '钉住原文' }).first()).toBeDisabled();
         await page.getByRole('button', { name: '关闭对话记忆' }).click();

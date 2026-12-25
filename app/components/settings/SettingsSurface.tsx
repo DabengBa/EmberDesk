@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { useStore } from '@tanstack/react-form';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -210,7 +210,7 @@ export function SettingsSurface({
             data-settings-surface={variant}
             data-doc-id="page.settings"
         >
-            <div {...stylex.props(settingsStyles.layout, isCompact && settingsStyles.layoutOverlay)}>
+            <Stack xstyle={[settingsStyles.layout, isCompact && settingsStyles.layoutOverlay]}>
                 <section {...stylex.props(settingsStyles.mainPanel, isCompact && settingsStyles.mainPanelOverlay)}>
                     {isCompact ? null : (
                         <SettingsPageHeader
@@ -228,7 +228,7 @@ export function SettingsSurface({
 
                     {isCompact && isSettingsFormReady && <SettingsSectionNav scrollPaneRef={scrollPaneRef} />}
 
-                    <div {...stylex.props(settingsStyles.stack, isCompact && settingsStyles.stackOverlay)}>
+                    <Stack xstyle={[settingsStyles.stack, isCompact && settingsStyles.stackOverlay]}>
                         <SettingsStatusPanels
                             settingsPending={settingsQuery.isPending}
                             settingsError={settingsQuery.isError}
@@ -252,17 +252,17 @@ export function SettingsSurface({
                         />
 
                         {hasRevisionConflict && (
-                            <div {...stylex.props(settingsStyles.status, settingsStyles.statusError)} role="alert">
-                                <p>{t('This draft is based on an outdated revision and has not been lost. Reloading discards the local draft and shows the currently saved settings.')}</p>
-                                <button
-                                    type="button"
-                                    {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                            <Stack xstyle={[settingsStyles.status, settingsStyles.statusError]} role="alert">
+                                <Text as="p">{t('This draft is based on an outdated revision and has not been lost. Reloading discards the local draft and shows the currently saved settings.')}</Text>
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    label={t('Reload current settings')}
+                                    xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
                                     onClick={() => void reloadCurrentSettings()}
-                                    disabled={isBusy}
-                                >
-                                    {t('Reload current settings')}
-                                </button>
-                            </div>
+                                    isDisabled={isBusy}
+                                />
+                            </Stack>
                         )}
 
                         <SettingsSaveStatus saveStatus={saveStatus} hasRuntimeConflict={hasRuntimeConflict} />
@@ -276,7 +276,7 @@ export function SettingsSurface({
                                 void settingsForm.handleSubmit();
                             }}
                         >
-                            <div ref={scrollPaneRef} className={`settings-tab-panel ${stylex.props(settingsStyles.sectionStack, isCompact && settingsStyles.tabPanelOverlay).className ?? ''}`}>
+                            <Stack ref={scrollPaneRef} className="settings-tab-panel" xstyle={[settingsStyles.sectionStack, isCompact && settingsStyles.tabPanelOverlay]}>
 
                             {activeTab === 'providers' ? (
                                 <settingsForm.Subscribe selector={state => state.isPristine}>{isPristine => (
@@ -309,43 +309,44 @@ export function SettingsSurface({
                             {activeTab === 'providers' ? <SettingsRenderingSection fieldBindings={fieldBindings} /> : null}
 
                             <SettingsLanguageSection uiLocale={uiLocale} />
-                            </div>
+                            </Stack>
 
-                            <div {...stylex.props(settingsStyles.saveBar, isCompact && settingsStyles.saveBarOverlay)}>
-                                <div {...stylex.props(settingsStyles.saveBarNote)}>
+                            <Stack xstyle={[settingsStyles.saveBar, isCompact && settingsStyles.saveBarOverlay]}>
+                                <Stack xstyle={settingsStyles.saveBarNote}>
                                     {isCompact ? (
-                                    <button
-                                        type="button"
-                                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        label={t('Diagnostics')}
+                                        xstyle={[settingsStyles.button, settingsStyles.buttonSecondary]}
                                         aria-expanded={showDiagnostics}
                                         aria-controls="settings-diagnostics"
                                         onClick={() => setShowDiagnostics(value => !value)}
-                                    >
-                                        {t('Diagnostics')}
-                                    </button>
+                                    />
                                     ) : null}
-                                </div>
+                                </Stack>
                                 <settingsForm.Subscribe selector={state => state.isPristine}>
                                     {isPristine => (
-                                        <button
+                                        <Button
                                             type="submit"
-                                            {...stylex.props(settingsStyles.button, settingsStyles.saveButton)}
-                                            disabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}
-                                        >
-                                            {t(saveMutation.isPending ? 'Saving...' : isPristine ? 'Save after changes' : isCompact ? 'Save settings changes' : 'Save settings')}
-                                        </button>
+                                            size="sm"
+                                            variant="primary"
+                                            label={t(saveMutation.isPending ? 'Saving...' : isPristine ? 'Save after changes' : isCompact ? 'Save settings changes' : 'Save settings')}
+                                            xstyle={[settingsStyles.button, settingsStyles.saveButton]}
+                                            isDisabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}
+                                        />
                                     )}
                                 </settingsForm.Subscribe>
-                            </div>
+                            </Stack>
                         </form>
                         ) : null}
-                    </div>
+                    </Stack>
                 </section>
 
                 {showDiagnostics && (
                     <SettingsDiagnosticsPanel payloadSummary={payloadSummary} />
                 )}
-            </div>
+            </Stack>
         </Stack>
     );
 }

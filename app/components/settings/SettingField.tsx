@@ -1,3 +1,4 @@
+import { Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef } from 'react';
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
@@ -112,15 +113,15 @@ export function SettingField({
                                 return (
                             <label {...stylex.props(settingsStyles.field, stylex.defaultMarker(), (variant === 'toggle' || layout !== undefined) && settingsStyles.spanAll, layout === 'inline-number' && settingsStyles.numberRow)}>
                                 {variant !== 'toggle' && (
-                                    <div {...stylex.props(Boolean(labelBadge) && settingsStyles.headingRow)}>
-                                        <span {...stylex.props(settingsStyles.fieldLabel)}>{label}</span>
-                                        {labelBadge && <span {...stylex.props(settingsStyles.fieldBadge)}>{labelBadge}</span>}
+                                    <Stack xstyle={Boolean(labelBadge) && settingsStyles.headingRow}>
+                                        <Text as="span" xstyle={settingsStyles.fieldLabel}>{label}</Text>
+                                        {labelBadge && <Text as="span" xstyle={settingsStyles.fieldBadge}>{labelBadge}</Text>}
                                         {description && (
-                                            <span id={descriptionId} {...stylex.props(settingsStyles.fieldDescription)}>
+                                            <Text as="span" id={descriptionId} xstyle={settingsStyles.fieldDescription}>
                                                 {description}
-                                            </span>
+                                            </Text>
                                         )}
-                                    </div>
+                                    </Stack>
                                 )}
 
                                 {variant === 'textarea' && (
@@ -201,15 +202,15 @@ export function SettingField({
                                 )}
 
                                 {variant === 'toggle' && (
-                                    <span {...stylex.props(settingsStyles.toggle)}>
-                                        <span {...stylex.props(settingsStyles.toggleBody)}>
-                                            <span {...stylex.props(settingsStyles.fieldLabel)}>{label}</span>
+                                    <Stack as="span" xstyle={settingsStyles.toggle}>
+                                        <Stack as="span" xstyle={settingsStyles.toggleBody}>
+                                            <Text as="span" xstyle={settingsStyles.fieldLabel}>{label}</Text>
                                             {description && (
-                                                <span id={descriptionId} {...stylex.props(settingsStyles.fieldDescription)}>
+                                                <Text as="span" id={descriptionId} xstyle={settingsStyles.fieldDescription}>
                                                     {description}
-                                                </span>
+                                                </Text>
                                             )}
-                                        </span>
+                                        </Stack>
                                         <FieldSwitch
                                             checked={Boolean(currentValue)}
                                             disabled={disabled}
@@ -221,10 +222,10 @@ export function SettingField({
                                                 onValueChange?.();
                                             }}
                                         />
-                                    </span>
+                                    </Stack>
                                 )}
 
-                                {errorMessage && <span id={errorId} {...stylex.props(settingsStyles.fieldError)}>{errorMessage}</span>}
+                                {errorMessage && <Text as="span" id={errorId} xstyle={settingsStyles.fieldError}>{errorMessage}</Text>}
                             </label>
                                 );
                         }}

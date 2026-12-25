@@ -178,7 +178,7 @@ describe('settings React route flag', () => {
         expect(routeSource).not.toContain('settingsForm.reset(nextDefaults);');
         expect(routeSource).toContain('<settingsForm.Subscribe');
         expect(routeSource).toContain('selector={state => state.isPristine}');
-        expect(routeSource).toContain('disabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}');
+        expect(routeSource).toContain('isDisabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}');
         expect(routeSource).toContain('const openSettingsTab = useCallback(');
         expect(routeSource).toContain('const [isSettingsFormLoaded, setIsSettingsFormLoaded] = useState(false);');
         expect(routeSource).toContain('const isSettingsFormReady = isSettingsFormLoaded && parsedPayload !== null;');
@@ -891,7 +891,7 @@ describe('settings React route flag', () => {
 
         expect(routeSource).toContain('setHasRevisionConflict(true)');
         expect(routeSource).toContain('t(\'Reload current settings\')');
-        expect(routeSource).toContain('disabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}');
+        expect(routeSource).toContain('isDisabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}');
         // Legacy settings drawer toggles are deleted; no route-redirect listener remains.
         expect(scriptSource).not.toContain('LEGACY_SETTINGS_DRAWER_ROUTE_TARGETS');
         expect(scriptSource).toContain('openWorkspaceShellSettings');

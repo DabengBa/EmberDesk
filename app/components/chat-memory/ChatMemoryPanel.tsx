@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
@@ -117,52 +117,52 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
             }}>
             <section {...stylex.props(chrome.panel, styles.panel)}>
                 <Stack as="header" xstyle={chrome.header}>
-                    <strong {...stylex.props(chrome.title)}>对话记忆</strong><span {...stylex.props(chrome.scope)}>当前会话</span>
-                    <span {...stylex.props(chrome.spacer)} />
-                    <button type="button" aria-label="关闭对话记忆" {...stylex.props(chrome.button)} onClick={requestClose}>关闭</button>
+                    <strong {...stylex.props(chrome.title)}>对话记忆</strong><Text as="span" xstyle={chrome.scope}>当前会话</Text>
+                    <Stack as="span" xstyle={chrome.spacer} />
+                    <Button size="sm" variant="ghost" aria-label="关闭对话记忆" label="关闭" xstyle={chrome.button} onClick={requestClose} />
                 </Stack>
                 <Stack as="nav" aria-label="对话记忆视图" xstyle={chrome.header}>
-                    {['管理', '设置', '历史'].map(name => <button type="button" key={name} aria-pressed={tab === name} {...stylex.props(chrome.button, tab === name && chrome.buttonActive)} onClick={() => setTab(name)}>{name}</button>)}
+                    {['管理', '设置', '历史'].map(name => <Button key={name} size="sm" variant="ghost" aria-pressed={tab === name} label={name} xstyle={[chrome.button, tab === name && chrome.buttonActive]} onClick={() => setTab(name)} />)}
                 </Stack>
-                <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
-                    <div {...stylex.props(styles.muted)}>{view.settings.enabled ? '记忆已启用' : '记忆已关闭'} · 共 {view.stats.totalTurns} 轮 · 原文 {view.stats.verbatimTurns} 轮 · 生效摘要 {view.stats.summarizedTurns} 轮 · 队列 {view.queueDepth}{view.running ? ' · 正在处理' : ''}</div>
-                    {error && <div role="alert" {...stylex.props(styles.error)}>{error}</div>}
+                <Stack xstyle={[chrome.body, styles.body]} aria-busy={pending}>
+                    <Stack xstyle={styles.muted}>{view.settings.enabled ? '记忆已启用' : '记忆已关闭'} · 共 {view.stats.totalTurns} 轮 · 原文 {view.stats.verbatimTurns} 轮 · 生效摘要 {view.stats.summarizedTurns} 轮 · 队列 {view.queueDepth}{view.running ? ' · 正在处理' : ''}</Stack>
+                    {error && <Stack role="alert" xstyle={styles.error}>{error}</Stack>}
                     {pending && <output>正在处理，请稍候…</output>}
                     {tab === '管理' && <>
-                        <p {...stylex.props(styles.muted)}>摘要仅供查看。钉住的轮次始终保留原文；最近轮次不会参与总结。</p>
-                        {!view.turns.length && <p>当前会话还没有可管理的轮次。</p>}
+                        <Text as="p" xstyle={styles.muted}>摘要仅供查看。钉住的轮次始终保留原文；最近轮次不会参与总结。</Text>
+                        {!view.turns.length && <Text as="p">当前会话还没有可管理的轮次。</Text>}
                         {view.turns.map(turn => <article key={turn.key} {...stylex.props(styles.row)}>
-                            <div {...stylex.props(styles.toolbar)}><strong>第 {turn.index + 1} 轮</strong><span>{turn.running ? '正在总结' : states[turn.status ?? ''] ?? '尚无摘要'}</span><span {...stylex.props(styles.muted)}>{turn.pinned ? '已钉住原文' : turn.eligible ? '可总结' : '保留原文轮次'}</span></div>
-                            {turn.summary?.text ? <p {...stylex.props(styles.text)}>{turn.summary.text}</p> : <p {...stylex.props(styles.muted)}>暂无摘要</p>}
-                            <div {...stylex.props(styles.toolbar)}>
-                                <button type="button" disabled={busy || turn.running} {...stylex.props(chrome.button)} onClick={() => void run(() => bridge.setPinned(turn.key, !turn.pinned))}>{turn.pinned ? '取消钉住' : '钉住原文'}</button>
-                                <button type="button" disabled={busy || turn.running || !turn.eligible || !view.settings.enabled} {...stylex.props(chrome.button)} onClick={() => void run(() => bridge.regenerate(turn.key))}>重新总结</button>
-                                {turn.status === 'failed' && <button type="button" disabled={busy || !turn.eligible || !view.settings.enabled} {...stylex.props(chrome.button)} onClick={() => void run(() => bridge.retry(turn.key))}>重试</button>}
-                            </div>
+                            <Stack xstyle={styles.toolbar}><strong>第 {turn.index + 1} 轮</strong><Text as="span">{turn.running ? '正在总结' : states[turn.status ?? ''] ?? '尚无摘要'}</Text><Text as="span" xstyle={styles.muted}>{turn.pinned ? '已钉住原文' : turn.eligible ? '可总结' : '保留原文轮次'}</Text></Stack>
+                            {turn.summary?.text ? <Text as="p" xstyle={styles.text}>{turn.summary.text}</Text> : <Text as="p" xstyle={styles.muted}>暂无摘要</Text>}
+                            <Stack xstyle={styles.toolbar}>
+                                <Button size="sm" variant="ghost" isDisabled={busy || turn.running} label={turn.pinned ? '取消钉住' : '钉住原文'} xstyle={chrome.button} onClick={() => void run(() => bridge.setPinned(turn.key, !turn.pinned))} />
+                                <Button size="sm" variant="ghost" isDisabled={busy || turn.running || !turn.eligible || !view.settings.enabled} label="重新总结" xstyle={chrome.button} onClick={() => void run(() => bridge.regenerate(turn.key))} />
+                                {turn.status === 'failed' && <Button size="sm" variant="ghost" isDisabled={busy || !turn.eligible || !view.settings.enabled} label="重试" xstyle={chrome.button} onClick={() => void run(() => bridge.retry(turn.key))} />}
+                            </Stack>
                         </article>)}
                     </>}
                     {tab === '设置' && <form onSubmit={event => { event.preventDefault(); void run(() => bridge.updateSettings(draft), Object.keys(draft) as (keyof ChatMemorySettings)[]); }}>
-                        <p {...stylex.props(styles.muted)}>只修改当前会话。恢复默认会删除会话覆盖，继续继承全局设置。</p>
-                        {(Object.keys(labels) as (keyof ChatMemorySettings)[]).map(key => <div key={key} data-testid={`setting-${key}`} {...stylex.props(styles.row)}>
+                        <Text as="p" xstyle={styles.muted}>只修改当前会话。恢复默认会删除会话覆盖，继续继承全局设置。</Text>
+                        {(Object.keys(labels) as (keyof ChatMemorySettings)[]).map(key => <Stack key={key} data-testid={`setting-${key}`} xstyle={styles.row}>
                             <label htmlFor={`chat-memory-${key}`}>{labels[key]}</label>
                             {key === 'enabled' ? <input id={`chat-memory-${key}`} type="checkbox" checked={current.enabled} disabled={busy} {...stylex.props(styles.toggle)} onChange={event => setDraft(previous => ({ ...previous, enabled: event.target.checked }))} />
                                 : key === 'role' ? <select id={`chat-memory-${key}`} value={current.role} disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, role: event.target.value as ChatMemorySettings['role'] }))}><option value="system">system</option><option value="assistant">assistant</option><option value="user">user</option></select>
                                     : key === 'prompt' || key === 'wrap' ? <textarea id={`chat-memory-${key}`} value={current[key]} rows={key === 'prompt' ? 5 : 3} required disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, [key]: event.target.value }))} />
                                         : <input id={`chat-memory-${key}`} type="number" data-workspace-numeric="react" data-memory-numeric={key} value={Number.isNaN(current[key]) ? '' : current[key]} min={1} step={1} required disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, [key]: event.target.valueAsNumber }))} />}
-                            <div {...stylex.props(styles.toolbar)}><span {...stylex.props(styles.muted)}>{Object.hasOwn(draft, key) ? '尚未应用' : Object.hasOwn(view.overrides, key) ? '当前会话覆盖' : '继承全局设置'}</span>
-                                <button type="button" disabled={busy || !Object.hasOwn(view.overrides, key)} {...stylex.props(chrome.button)} onClick={() => void run(() => bridge.updateSettings({ [key]: null }), [key])}>恢复默认</button>
-                            </div>
-                            {key !== 'prompt' && key !== 'wrap' && <span {...stylex.props(styles.muted)}>全局默认：{key === 'enabled' ? view.globalSettings.enabled ? '开启' : '关闭' : String(view.globalSettings[key])}</span>}
-                            {key === 'wrap' && <span {...stylex.props(styles.muted)}>{'使用 {{summary}} 插入摘要。'}</span>}
-                        </div>)}
-                        <div {...stylex.props(styles.row)}><button type="submit" disabled={busy || !Object.keys(draft).length} {...stylex.props(chrome.button)}>应用设置</button></div>
+                            <Stack xstyle={styles.toolbar}><Text as="span" xstyle={styles.muted}>{Object.hasOwn(draft, key) ? '尚未应用' : Object.hasOwn(view.overrides, key) ? '当前会话覆盖' : '继承全局设置'}</Text>
+                                <Button size="sm" variant="ghost" isDisabled={busy || !Object.hasOwn(view.overrides, key)} label="恢复默认" xstyle={chrome.button} onClick={() => void run(() => bridge.updateSettings({ [key]: null }), [key])} />
+                            </Stack>
+                            {key !== 'prompt' && key !== 'wrap' && <Text as="span" xstyle={styles.muted}>全局默认：{key === 'enabled' ? view.globalSettings.enabled ? '开启' : '关闭' : String(view.globalSettings[key])}</Text>}
+                            {key === 'wrap' && <Text as="span" xstyle={styles.muted}>{'使用 {{summary}} 插入摘要。'}</Text>}
+                        </Stack>)}
+                        <Stack xstyle={styles.row}><Button type="submit" size="sm" variant="ghost" isDisabled={busy || !Object.keys(draft).length} label="应用设置" xstyle={chrome.button} /></Stack>
                     </form>}
                     {tab === '历史' && <>
-                        <p {...stylex.props(styles.muted)}>当前会话的操作记录；失败不代表已保存。</p>
-                        {!view.history.length && <p>暂无操作记录。</p>}
-                        {[...view.history].reverse().map((entry, index) => <article key={index} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{formatLocaleDateTime(entry.at)}</time><span>{entry.action} · {entry.status}</span>{entry.turnKey && <span {...stylex.props(styles.muted)}>{entry.turnKey}</span>}{entry.error && <p {...stylex.props(styles.text)}>{entry.error}</p>}</article>)}
+                        <Text as="p" xstyle={styles.muted}>当前会话的操作记录；失败不代表已保存。</Text>
+                        {!view.history.length && <Text as="p">暂无操作记录。</Text>}
+                        {[...view.history].reverse().map((entry, index) => <article key={index} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{formatLocaleDateTime(entry.at)}</time><Text as="span">{entry.action} · {entry.status}</Text>{entry.turnKey && <Text as="span" xstyle={styles.muted}>{entry.turnKey}</Text>}{entry.error && <Text as="p" xstyle={styles.text}>{entry.error}</Text>}</article>)}
                     </>}
-                </div>
+                </Stack>
             </section>
         </dialog>
     );
