@@ -16,8 +16,8 @@ function read(relativePath) {
 describe('prompt panel + side-nav defaults', () => {
     test('prompt and pipeline list geometry is owned by the React panel', () => {
         const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
-        expect(panel).toContain('stylex.props(listStyles.row, listStyles.pipelineRow)');
-        expect(panel).toContain('stylex.props(listStyles.row, listStyles.header)');
+        expect(panel).toContain('xstyle={[listStyles.row, listStyles.pipelineRow]}');
+        expect(panel).toContain('xstyle={[listStyles.row, listStyles.header]}');
         expect(read('app/styles/workspace-effects.css')).not.toMatch(/^[ \t]*\.prompt-panel-(?:root|list|list-head|item-row|pipeline-item-row)\s*[{,]/m);
     });
 

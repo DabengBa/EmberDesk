@@ -1,3 +1,4 @@
+import { Button, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -88,14 +89,16 @@ const pipelineStepId = (step: PromptPanelPipelineStep) => step.id;
 export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }) {
     useTranslated('');
     return (
-        <button
-            type="button"
-            className={`menu_button prompt-panel-add-btn ${stylex.props(listStyles.headerButton).className ?? ''}`}
-            title={translate('New prompt')}
+        <Button
+            size="sm"
+            variant="ghost"
+            className="prompt-panel-add-btn"
+            xstyle={listStyles.headerButton}
+            tooltip={translate('New prompt')}
+            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            label={translate('新增')}
             onClick={() => bridge.addPrompt()}
-        >
-            <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('新增')}
-        </button>
+        />
     );
 }
 
@@ -106,14 +109,16 @@ export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }
 export function PromptInspectorButton({ bridge }: { bridge: PromptPanelBridge }) {
     useTranslated('');
     return (
-        <button
-            type="button"
-            className={`menu_button prompt-panel-add-btn ${stylex.props(listStyles.headerButton).className ?? ''}`}
-            title={translate('Preview the request that would be sent to the AI (nothing is sent)')}
+        <Button
+            size="sm"
+            variant="ghost"
+            className="prompt-panel-add-btn"
+            xstyle={listStyles.headerButton}
+            tooltip={translate('Preview the request that would be sent to the AI (nothing is sent)')}
+            icon={<i className="fa-solid fa-eye" aria-hidden="true" />}
+            label={translate('View Prompt')}
             onClick={() => bridge.openPromptInspector?.()}
-        >
-            <i className="fa-solid fa-eye" aria-hidden="true" /> {translate('View Prompt')}
-        </button>
+        />
     );
 }
 
@@ -283,7 +288,6 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     const [contentPopup, setContentPopup] = useState<{ id: string; draft: string; presetName?: string } | null>(null);
     const knownIdsRef = useRef<Set<string> | null>(null);
     const knownStepIdsRef = useRef<Set<string> | null>(null);
-    const menuButtonStyle = stylex.props(listStyles.menuButton).className ?? '';
 
     const [contentPopupPreset, setContentPopupPreset] = useState(state.presetName);
     if (contentPopupPreset !== state.presetName) {
@@ -366,18 +370,25 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
 
 
     return (
-        <div className={`prompt-panel-root ${stylex.props(listStyles.root).className ?? ''}`}>
+        <Stack xstyle={listStyles.root}>
             <PromptOrderRows bridge={bridge} state={state} expandedId={expandedId} setExpandedId={setExpandedId} reorder={promptReorder} roleLabels={roleLabels} triggerOptions={triggerOptions} onToggleTrigger={toggleTrigger} onEditContent={(id, draft, presetName) => setContentPopup({ id, draft, presetName })} />
-            <div className={`prompt-panel-pipeline ${stylex.props(listStyles.pipeline).className ?? ''}`}>
+            <Stack className="prompt-panel-pipeline" xstyle={listStyles.pipeline}>
                 <datalist id="prompt-panel-pipeline-models">
                     {(state.pipelineModelNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
-                <div className={`prompt-panel-pipeline-head ${stylex.props(listStyles.pipelineHead).className ?? ''}`}>
-                    <span className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel, listStyles.pipelineHeadLabel).className ?? ''}`}>{translate('Reply pipeline')}</span>
+                <Stack className="prompt-panel-pipeline-head" xstyle={listStyles.pipelineHead}>
+                    <Text as="span" xstyle={[listStyles.fieldLabel, listStyles.pipelineHeadLabel]}>{translate('Reply pipeline')}</Text>
 
-                    {state.pipeline?.enabled && pipelineSteps.length > 0 && <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => bridge.addPipelineStep()} title={translate('Add a tool round')}>
-                        <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Step')}
-                    </button>}
+                    {state.pipeline?.enabled && pipelineSteps.length > 0 && <Button
+                        size="sm"
+                        variant="ghost"
+                        className="menu_button"
+                        xstyle={listStyles.menuButton}
+                        onClick={() => bridge.addPipelineStep()}
+                        tooltip={translate('Add a tool round')}
+                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                        label={translate('Step')}
+                    />}
                     <input
                         type="checkbox"
                         className="workspace-module-toggle"
@@ -385,22 +396,22 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         checked={state.pipeline?.enabled ?? false}
                         onChange={event => bridge.setPipelineEnabled(event.target.checked)}
                     />
-                </div>
-                <PipelineStepRows bridge={bridge} steps={pipelineSteps} enabled={Boolean(state.pipeline?.enabled)} expandedStepId={expandedStepId} setExpandedStepId={setExpandedStepId} reorder={stepReorder} state={state} menuButtonStyle={menuButtonStyle} />
+                </Stack>
+                <PipelineStepRows bridge={bridge} steps={pipelineSteps} enabled={Boolean(state.pipeline?.enabled)} expandedStepId={expandedStepId} setExpandedStepId={setExpandedStepId} reorder={stepReorder} state={state} />
                 <datalist id="prompt-panel-pipeline-tools">
                     {(state.bindingToolNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
-            </div>
+            </Stack>
             {editingContent ? createPortal(
                 <dialog ref={contentDialog}
-                    className={`prompt-content-overlay ${stylex.props(listStyles.overlay).className ?? ''}`}
+                    {...stylex.props(listStyles.overlay)}
                     onClose={() => setContentPopup(null)}
                     onClickCapture={event => { if (event.target === event.currentTarget) setContentPopup(null); }}
                     aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
                 >
-                    <div className={`prompt-content-modal ${stylex.props(listStyles.modal).className ?? ''}`}>
-                        <div className={`prompt-content-modal-head ${stylex.props(listStyles.modalHead).className ?? ''}`}>
-                            <span className={`prompt-content-modal-title ${stylex.props(listStyles.modalTitle).className ?? ''}`}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</span>
+                    <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
+                        <Stack xstyle={listStyles.modalHead}>
+                            <Text as="span" xstyle={listStyles.modalTitle}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</Text>
                             <ContractIconButton
                                 className="right_menu_button"
                                 label={translate('Close')}
@@ -409,32 +420,39 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                 icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
                                 onClick={() => setContentPopup(null)}
                             />
-                        </div>
-                        <textarea
-                            className={`text_pole prompt-content-modal-textarea ${stylex.props(listStyles.modalTextarea).className ?? ''}`}
+                        </Stack>
+                        <TextArea
+                            size="sm"
+                            label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
+                            isLabelHidden
                             value={contentPopup.draft}
                             aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                            onChange={event => setContentPopup({ ...contentPopup, draft: event.target.value })}
+                            onChange={value => setContentPopup({ ...contentPopup, draft: value })}
+                            controlXstyle={listStyles.modalTextarea}
                         />
-                        <div className={`prompt-content-modal-foot ${stylex.props(listStyles.modalFoot).className ?? ''}`}>
-                            <button
-                                type="button"
-                                className={`menu_button ${stylex.props(listStyles.menuButton, listStyles.primaryButton).className ?? ''}`}
+                        <Stack className="prompt-content-modal-foot" xstyle={listStyles.modalFoot}>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                xstyle={[listStyles.menuButton, listStyles.primaryButton]}
+                                label={translate('Save')}
                                 onClick={() => {
                                     bridge.updatePrompt(contentPopup.id, { content: contentPopup.draft }, { presetName: contentPopup.presetName });
                                     setContentPopup(null);
                                 }}
-                            >
-                                {translate('Save')}
-                            </button>
-                            <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => setContentPopup(null)}>
-                                {translate('Cancel')}
-                            </button>
-                        </div>
-                    </div>
+                            />
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                xstyle={listStyles.menuButton}
+                                label={translate('Cancel')}
+                                onClick={() => setContentPopup(null)}
+                            />
+                        </Stack>
+                    </Stack>
                 </dialog>,
                 document.body,
             ) : null}
-        </div>
+        </Stack>
     );
 }
