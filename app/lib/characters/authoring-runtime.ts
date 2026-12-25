@@ -233,7 +233,8 @@ function queueReactCharacterAuthoringRemount() {
 }
 
 function queueReactWorldInfoRemount() {
-    if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) {
+    const worldInfoEl = document.getElementById('WorldInfo');
+    if (worldInfoEl?.dataset.drawerOpen === 'true' || worldInfoEl?.classList.contains('openDrawer')) {
         window.setTimeout(() => void publishReactWorldInfoPanelSnapshot(), 0);
     }
 }

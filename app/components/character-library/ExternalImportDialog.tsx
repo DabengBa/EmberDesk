@@ -1,23 +1,10 @@
-import { Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
-import { translate } from '../../lib/i18n/index.ts';
-import { ContractButton } from '../contract/ContractButton';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { externalImportDialogStyles as styles } from './external-import-dialog.styles';
-
-function mergeSx(
-    legacyClass: string,
-    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
-): { className: string; style?: CSSProperties } {
-    const sx = stylex.props(...styleList);
-    return {
-        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
-        style: sx.style as CSSProperties | undefined,
-    };
-}
 
 const resultLabels = {
     character: 'Character imported', lorebook: 'World book imported', skipped: 'Skipped', failed: 'Import failed',
@@ -41,6 +28,7 @@ export function ExternalImportDialog(props: ExternalImportDialogProps) {
 }
 
 function ExternalImportDialogBody({ importLink, close, openFilePicker }: ExternalImportDialogProps) {
+    useTranslated('');
     const dialog = useRef<HTMLDialogElement>(null);
     const textarea = useRef<HTMLTextAreaElement>(null);
     const status = useRef<HTMLOutputElement>(null);
@@ -100,7 +88,10 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
         },
     ]);
 
-    return <dialog ref={dialog} {...mergeSx('external-import-dialog', styles.dialog)} aria-labelledby={titleId}
+    const dialogClass = stylex.props(styles.dialog).className;
+    const textareaClass = stylex.props(styles.textarea).className;
+
+    return <dialog ref={dialog} className={dialogClass ? `external-import-dialog ${dialogClass}` : 'external-import-dialog'} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); dismiss(); }}
         onClose={event => {
             if (busy.current) {
@@ -109,7 +100,7 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
         }}>
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
             <Heading level={2} id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</Heading>
-            {phase === 'edit' ? <textarea ref={textarea} {...mergeSx('text_pole', styles.textarea)} rows={4}
+            {phase === 'edit' ? <textarea ref={textarea} className={textareaClass ? `text_pole ${textareaClass}` : 'text_pole'} rows={4}
                 aria-label={translate('Link or ID')} placeholder={translate('Link or ID, one per line')}
                 spellCheck={false} value={input} onChange={event => setInput(event.target.value)} /> : <>
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
@@ -123,17 +114,17 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
                 </Stack>}
             </>}
             {phase === 'edit' ? <Stack as="footer" direction="horizontal" xstyle={styles.footer}>
-                <ContractButton label="Cancel" onClick={dismiss} />
-                <ContractButton label={retrying ? 'Retry' : 'Import'} variant="primary" type="submit" disabled={!input.trim()} />
+                <Button label={translate('Cancel')} onClick={dismiss} />
+                <Button label={translate(retrying ? 'Retry' : 'Import')} variant="primary" type="submit" isDisabled={!input.trim()} />
             </Stack> : phase === 'results' && <Stack as="footer" direction="horizontal" xstyle={styles.footer}>
                 {failures.length > 0 && <>
-                    <ContractButton label="Import from file" onClick={() => { close(); openFilePicker(); }} />
-                    <ContractButton label="Edit and retry" onClick={() => {
+                    <Button label={translate('Import from file')} onClick={() => { close(); openFilePicker(); }} />
+                    <Button label={translate('Edit and retry')} onClick={() => {
                         setInput(failures.map(row => row.input).join('\n'));
                         setPhase('edit');
                     }} />
                 </>}
-                <ContractButton label="Done" variant="primary" onClick={close} />
+                <Button label={translate('Done')} variant="primary" onClick={close} />
             </Stack>}
         </form>
     </dialog>;

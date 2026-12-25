@@ -1,5 +1,5 @@
 import { Button, Stack } from '@astryxdesign/core';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import * as stylex from '@stylexjs/stylex';
@@ -10,7 +10,6 @@ import { WorkspaceHostSelectChatPopup } from './WorkspaceHostSelectChatPopup';
 import { WorkspaceHostDialoguePopup } from './WorkspaceHostDialoguePopup';
 import { composerStyles } from '../../styles/composer.styles';
 import { characterShellStyles } from '../../styles/character-contract.styles';
-import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import {
     applyWorkspaceRouteTarget,
     getWorkspaceSessionStore,
@@ -49,34 +48,6 @@ import { m3ChatStyles } from '../../styles/m3-chat.styles';
 import { drawerAnimationStyles, dragDropStyles, mobileShellStyles, settingsDrawerStyles, workspaceShellStyles as shellStyles } from '@/styles/workspace-panels.styles';
 import { worldInfoDrawerGeometryStyles } from '@/styles/world-info-workbench.styles';
 import { optionsMenuStyles } from '../options-menu/options-menu.styles';
-
-type MergeStyleArg = StyleXStyles | CompiledStyles | string | false | null | undefined;
-
-function splitStyleArgs(styleList: ReadonlyArray<MergeStyleArg>): [string[], Exclude<MergeStyleArg, string>[]] {
-    const classes: string[] = [];
-    const styles: Exclude<MergeStyleArg, string>[] = [];
-    for (const item of styleList) {
-        if (typeof item === 'string') classes.push(item);
-        else styles.push(item);
-    }
-    return [classes, styles];
-}
-
-function mergeSx(
-    legacyClass: string,
-    ...styleList: MergeStyleArg[]
-): { className: string; style?: CSSProperties } {
-    const [classes, styles] = splitStyleArgs(styleList);
-    const sx = stylex.props(...styles);
-    return withLegacyClass([legacyClass, ...classes].filter(Boolean).join(' '), sx);
-}
-
-function withLegacyClass(legacyClass: string, sx: ReturnType<typeof stylex.props>) {
-    return {
-        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
-        style: sx.style as CSSProperties | undefined,
-    };
-}
 
 function drawerLegacyClass(id: string, baseClass: string, drawerState: ReadonlyMap<string, { open: boolean; pinned: boolean }>): string {
     const drawer = drawerState.get(id);
@@ -159,28 +130,28 @@ export function WorkspaceHost() {
                 {panels && <CharacterContextMenu />}
             </Stack>
             <Stack id="top-settings-holder" inert={!ready} {...stylex.props(shellStyles.topSettingsHolder, !ready && shellStyles.topSettingsHolderInert)}>
-                <Stack id="WI-SP-button" {...mergeSx('drawer', shellStyles.drawer)}>
-                    <Stack id="WorldInfo" {...withLegacyClass(drawerLegacyClass('WorldInfo', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))}>
+                <Stack id="WI-SP-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`.trim()}>
+                    <Stack id="WorldInfo" data-drawer-open={drawerState.get('WorldInfo')?.open ? 'true' : 'false'} data-drawer-pinned={drawerState.get('WorldInfo')?.pinned ? 'true' : undefined} className={`${drawerLegacyClass('WorldInfo', 'drawer-content', drawerState)} ${stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer).className ?? ''}`.trim()}>
                         <WorldInfoPanel />
                     </Stack>
                 </Stack>
-                <Stack id="settings-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <Stack id="SettingsPanel" {...withLegacyClass(drawerLegacyClass('SettingsPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.drawer, settingsDrawerStyles.legacyMaxHeight, settingsDrawerStyles.drawerLayout, settingsDrawerStyles.narrow))}>
+                <Stack id="settings-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`.trim()}>
+                    <Stack id="SettingsPanel" data-drawer-open={drawerState.get('SettingsPanel')?.open ? 'true' : 'false'} data-drawer-pinned={drawerState.get('SettingsPanel')?.pinned ? 'true' : undefined} className={`${drawerLegacyClass('SettingsPanel', 'drawer-content', drawerState)} ${stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.drawer, settingsDrawerStyles.legacyMaxHeight, settingsDrawerStyles.drawerLayout, settingsDrawerStyles.narrow).className ?? ''}`.trim()}>
                         <WorkspaceSettingsPanel />
                     </Stack>
                 </Stack>
-                <Stack id="regex-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <Stack id="RegexPanel" {...withLegacyClass(drawerLegacyClass('RegexPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.narrow, regexSettingsStyles.drawer))}>
+                <Stack id="regex-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`.trim()}>
+                    <Stack id="RegexPanel" data-drawer-open={drawerState.get('RegexPanel')?.open ? 'true' : 'false'} data-drawer-pinned={drawerState.get('RegexPanel')?.pinned ? 'true' : undefined} className={`${drawerLegacyClass('RegexPanel', 'drawer-content', drawerState)} ${stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.narrow, regexSettingsStyles.drawer).className ?? ''}`.trim()}>
                         <WorkspaceRegexPanel />
                     </Stack>
                 </Stack>
-                <Stack id="leftNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <Stack as="nav" id="left-nav-panel" {...withLegacyClass(drawerLegacyClass('left-nav-panel', 'drawer-content fillLeft', drawerState), stylex.props(shellStyles.drawerContent, shellStyles.leftNavGeometry, drawerAnimationStyles.open))}>
+                <Stack id="leftNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`.trim()}>
+                    <Stack as="nav" id="left-nav-panel" data-drawer-open={drawerState.get('left-nav-panel')?.open ? 'true' : 'false'} data-drawer-pinned={drawerState.get('left-nav-panel')?.pinned ? 'true' : undefined} className={`${drawerLegacyClass('left-nav-panel', 'drawer-content fillLeft', drawerState)} ${stylex.props(shellStyles.drawerContent, shellStyles.leftNavGeometry, drawerAnimationStyles.open).className ?? ''}`.trim()}>
                         {panels && <Stack id="emberdesk-react-prompt-panel-host" {...stylex.props(mobileShellStyles.promptHost)}><WorkspacePromptPanel {...panels.prompt} /></Stack>}
                     </Stack>
                 </Stack>
-                <Stack id="rightNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <Stack as="nav" id="right-nav-panel" {...withLegacyClass(drawerLegacyClass('right-nav-panel', 'drawer-content fillRight', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, shellStyles.rightNavPanel, characterShellStyles.authoringPanelDrawer))}>
+                <Stack id="rightNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`.trim()}>
+                    <Stack as="nav" id="right-nav-panel" data-drawer-open={drawerState.get('right-nav-panel')?.open ? 'true' : 'false'} data-drawer-pinned={drawerState.get('right-nav-panel')?.pinned ? 'true' : undefined} className={`${drawerLegacyClass('right-nav-panel', 'drawer-content fillRight', drawerState)} ${stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, shellStyles.rightNavPanel, characterShellStyles.authoringPanelDrawer).className ?? ''}`.trim()}>
                         {panels && <Stack id="emberdesk-react-right-nav-host" {...stylex.props(characterShellStyles.rightNavHost)}><RightNavPanel {...panels.library} /></Stack>}
                     </Stack>
                 </Stack>
@@ -189,13 +160,13 @@ export function WorkspaceHost() {
             <div {...{ name: 'templatesAndPopupsWrapper' }}> {/* this div is just for IDE sanity for quick collapsing */}
                 {/* Point to this element when you need a no-op selector */}
                 <template id="NULL_SELECTOR" className="displayNone"></template>
-                <Stack id="export_format_popup" {...mergeSx('list-group', shellStyles.exportFormatPopup)}>
+                <Stack id="export_format_popup" className={`list-group ${stylex.props(shellStyles.exportFormatPopup).className ?? ''}`.trim()}>
                     {panels && <ExportFormatPopup onExport={panels.exportCharacter} />}
                 </Stack>
                 <Stack id="zoomed_avatar_template" className="template_element">
-                    <Stack {...mergeSx('zoomed_avatar', shellStyles.zoomedAvatar)}>
+                    <Stack className={`zoomed_avatar ${stylex.props(shellStyles.zoomedAvatar).className ?? ''}`.trim()}>
                         <Stack className="panelControlBar flex-container">
-                            <Button variant="ghost" size="sm" isIconOnly {...mergeSx('fa-fw fa-solid fa-circle-xmark dragClose', shellStyles.zoomedAvatarClose)} id="closeZoom" label="Close avatar preview" tooltip="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview" />
+                            <Button variant="ghost" size="sm" isIconOnly className={`fa-fw fa-solid fa-circle-xmark dragClose ${stylex.props(shellStyles.zoomedAvatarClose).className ?? ''}`.trim()} id="closeZoom" label="Close avatar preview" tooltip="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview" />
                         </Stack>
                         <Stack className="zoomed_avatar_container">
                             <img className="zoomed_avatar_img" src="/img/No-Image-Placeholder.svg" alt="" />
@@ -207,7 +178,7 @@ export function WorkspaceHost() {
                     <Stack className="draggable">
                         <Stack className="dragTitle" />
                         <Stack className="panelControlBar flex-container">
-                            <Stack {...mergeSx('fa-fw fa-solid fa-grip drag-grabber', mobileShellStyles.dragHandle)} />
+                            <Stack className={`fa-fw fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`.trim()} />
                             <Stack className="fa-fw fa-solid fa-circle-xmark dragClose" />
                         </Stack>
                     </Stack>,
@@ -215,14 +186,14 @@ export function WorkspaceHost() {
                 )}
 
                 <WorkspaceHostDialoguePopup panels={panels} />
-                <Stack id="character_popup" className={mergeSx('flex-container flexFlowColumn flexNoGap', characterShellStyles.popupShell).className}>
+                <Stack id="character_popup" className={`flex-container flexFlowColumn flexNoGap ${stylex.props(characterShellStyles.popupShell).className ?? ''}`.trim()}>
                     {panels && <CharacterPopup {...panels.character} />}
                 </Stack>
 
                 <WorkspaceHostSelectChatPopup panels={panels} />
                 <WorkspaceHostTagViewTemplates />
             </div>
-            <WorkspaceHostTemplates mergeSx={mergeSx} />
+            <WorkspaceHostTemplates />
 
             <Stack id="sheld" {...stylex.props(shellStyles.shell)}>
                 <Stack id="chat" {...stylex.props(m3ChatStyles.chat, m3ChatStyles.mobileChatLayout, !ready && shellStyles.startupHidden)} inert={!ready}>
@@ -233,17 +204,17 @@ export function WorkspaceHost() {
                     {panels ? (
                         <DialogueDelMesControls {...panels.bulkDelete}>
                             {active => (
-                                <Stack id="send_form" {...mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)} hidden={active} style={{ display: active ? 'none' : undefined }}>
+                                <Stack id="send_form" className={`no-connection ${stylex.props(composerStyles.mobileForm, composerStyles.shell).className ?? ''}`.trim()} hidden={active} style={{ display: active ? 'none' : undefined }}>
                                     <Stack id="emberdesk-react-composer-host" className="wide100p"><ChatComposer {...panels.composer} /></Stack>
                                 </Stack>
                             )}
                         </DialogueDelMesControls>
-                    ) : <Stack id="send_form" {...mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)} />}
+                    ) : <Stack id="send_form" className={`no-connection ${stylex.props(composerStyles.mobileForm, composerStyles.shell).className ?? ''}`.trim()} />}
                 </Stack>
-            {!ready && <WorkspaceHostStartupOverlay mergeSx={mergeSx} startup={startup} />}
+            {!ready && <WorkspaceHostStartupOverlay startup={startup} />}
             </Stack>
             {/* popups live outside sheld to avoid blur conflicts */}
-            <Stack id="options" {...mergeSx('font-family-reset', optionsMenuStyles.shell)} style={{ display: "none" }}>
+            <Stack id="options" className={`font-family-reset ${stylex.props(optionsMenuStyles.shell).className ?? ''}`.trim()} style={{ display: "none" }}>
                 {panels && <WorkspaceOptionsMenu {...panels.options} />}
             </Stack>
             <WorkspaceAuxiliaryPanels />

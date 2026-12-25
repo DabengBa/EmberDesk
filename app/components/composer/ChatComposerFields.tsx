@@ -1,10 +1,9 @@
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Link, Stack, Text } from '@astryxdesign/core';
+import { IconButton, Link, Stack, Text } from '@astryxdesign/core';
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
-import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate } from '../../lib/i18n/index.ts';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { openWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings.ts';
 import { buildWorkspaceRoutePath, getWorkspaceSessionStore } from '../../stores/workspace-session-store';
 
@@ -27,6 +26,7 @@ export interface ChatComposerFieldsProps {
 }
 
 export function ChatComposerFields({ textareaRef, value, isDisconnected, connectedPlaceholder, attachFile, selection, composer, restoreFocusRef, stop, restoreInputFocus, send }: ChatComposerFieldsProps) {
+    useTranslated('');
     return (
         <>
             <form id="file_form" className={`wide100p displayNone ${stylex.props(fileFormStyles.form).className ?? ''}`}>
@@ -36,13 +36,13 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
                     <i className="fa-solid fa-file-alt" />
                     <Text as="span" className="file_name" xstyle={fileFormStyles.fileName}>File Name</Text>
                     <Text as="span" className="file_size" xstyle={fileFormStyles.fileSize}>File Size</Text>
-                    <ContractIconButton id="file_form_reset" type="reset" className="menu_button" label="Remove the file" title="Remove the file" icon={<i className="fa fa-times" aria-hidden="true" />} nativeTitle />
+                    <IconButton id="file_form_reset" type="reset" variant="ghost" className="menu_button" label={translate('Remove the file')} tooltip={translate('Remove the file')} icon={<i className="fa fa-times" aria-hidden="true" />} />
                 </Stack>
             </form>
             <Stack direction="horizontal" id="nonQRFormItems" xstyle={composerStyles.formItems}>
                 <Stack direction="horizontal" id="leftSendForm" xstyle={composerStyles.leftControls}>
-                    <ContractIconButton id="options_button" aria-expanded="false" aria-controls="options" className="interactable" label="Chat options" title="Chat options" icon={<i className="fa-solid fa-bars" aria-hidden="true" />} xstyle={[composerStyles.optionsButton]} nativeTitle tabIndex={0} />
-                    <ContractIconButton id="attachFile" onClick={attachFile} label="Attach a File" title="Attach a File" icon={<i className="fa-solid fa-paperclip" aria-hidden="true" />} xstyle={[composerStyles.attachButton]} nativeTitle />
+                    <IconButton id="options_button" variant="ghost" aria-expanded="false" aria-controls="options" className="interactable" label={translate('Chat options')} tooltip={translate('Chat options')} icon={<i className="fa-solid fa-bars" aria-hidden="true" />} xstyle={[composerStyles.optionsButton]} tabIndex={0} />
+                    <IconButton id="attachFile" variant="ghost" onClick={attachFile} label={translate('Attach a File')} tooltip={translate('Attach a File')} icon={<i className="fa-solid fa-paperclip" aria-hidden="true" />} xstyle={[composerStyles.attachButton]} />
                 </Stack>
                 <Stack className="send_textarea_wrap" xstyle={composerStyles.textareaWrap}>
                     <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder={isDisconnected ? translate('Not connected to API!') : connectedPlaceholder} no_connection_text="Not connected to API!" connected_text={connectedPlaceholder} autoComplete="off" enterKeyHint="enter"
@@ -83,8 +83,8 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
                     </Stack>
                 </Stack>
                 <Stack direction="horizontal" id="rightSendForm" xstyle={composerStyles.rightControls}>
-                    <ContractIconButton id="mes_stop" onClick={() => { stop(); restoreInputFocus(); }} className="mes_stop" label="Abort request" title="Abort request" icon={<i className="fa-solid fa-circle-stop" aria-hidden="true" />} xstyle={[composerStyles.stopButton]} nativeTitle tabIndex={0} />
-                    <ContractIconButton id="send_but" onClick={send} className="interactable" style={isDisconnected ? { display: 'none' } : undefined} label="Send message" title="Send a message" icon={<i className="fa-solid fa-paper-plane" aria-hidden="true" />} xstyle={value.trim() ? [composerStyles.sendButton, composerStyles.sendButtonReady] : [composerStyles.sendButton]} nativeTitle tabIndex={0} />
+                    <IconButton id="mes_stop" variant="ghost" onClick={() => { stop(); restoreInputFocus(); }} className="mes_stop" label={translate('Abort request')} tooltip={translate('Abort request')} icon={<i className="fa-solid fa-circle-stop" aria-hidden="true" />} xstyle={[composerStyles.stopButton]} tabIndex={0} />
+                    <IconButton id="send_but" variant="ghost" onClick={send} className="interactable" style={isDisconnected ? { display: 'none' } : undefined} label={translate('Send message')} tooltip={translate('Send a message')} icon={<i className="fa-solid fa-paper-plane" aria-hidden="true" />} xstyle={value.trim() ? [composerStyles.sendButton, composerStyles.sendButtonReady] : [composerStyles.sendButton]} tabIndex={0} />
                 </Stack>
             </Stack>
         </>

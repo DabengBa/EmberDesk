@@ -313,7 +313,8 @@ export async function openWorldInfoEditor(worldName: any) {
         return false;
     }
     if (!await selectWorldInfoEditorName(worldName)) return false;
-    if (!document.querySelector('#WorldInfo')?.classList.contains('openDrawer')) {
+    const worldInfoEl = document.querySelector<HTMLElement>('#WorldInfo');
+    if (!(worldInfoEl?.dataset.drawerOpen === 'true' || worldInfoEl?.classList.contains('openDrawer'))) {
         await getWorldInfoShell().openWorldInfoPanel();
     }
     return true;

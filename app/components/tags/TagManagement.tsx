@@ -1,8 +1,7 @@
-import { Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
-import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { TagColorField, TagManagementRuntime, TagSortMode } from './types';
 import { TagManagementRow } from './TagManagementRow';
@@ -28,12 +27,11 @@ type HeaderButtonProps = {
 };
 
 function HeaderButton({ disabled, stopLegacy, className, label, title, icon, onClick }: HeaderButtonProps) {
-    return <ContractButton
+    return <Button
         className={className}
-        label={label}
-        nativeTitle
-        title={title}
-        disabled={disabled}
+        label={translate(label)}
+        tooltip={translate(title)}
+        isDisabled={disabled}
         icon={icon}
         onClick={event => { stopLegacy(event); onClick(); }}
     />;

@@ -1,10 +1,8 @@
-import { Divider, Stack, Text, useCollapsible } from '@astryxdesign/core';
+import { Button, Divider, IconButton, Stack, Text, useCollapsible } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '../../lib/i18n/index.ts';
-import { ContractButton } from '../contract/ContractButton';
-import { ContractIconButton } from '../contract/ContractIconButton';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, RegexScriptType } from './regex-list-types';
 import { regexListStyles } from './regex-list.styles';
 
@@ -117,20 +115,21 @@ function recordFailure(previous: FailureMap, error: unknown, keys: Set<string>, 
 }
 
 export function RegexBulkControls({ list }: { list: List }) {
+    useTranslated('');
     const { selected, pending, snapshot } = list;
     const disabled = pending || selected.length === 0;
     return <>
         {list.bulk && <><Divider /><Stack direction="horizontal" className={`regex-react-bulk ${listClass}`}>
-            <ContractIconButton id="bulk_select_all_toggle" label="Toggle Select All" nativeTitle title="Toggle Select All" disabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
-            <ContractButton id="bulk_enable_regex" label="Enable" icon={icon('toggle-on')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
-            <ContractButton id="bulk_disable_regex" label="Disable" icon={icon('toggle-off')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />
+            <IconButton id="bulk_select_all_toggle" variant="ghost" label={translate('Toggle Select All')} tooltip={translate('Toggle Select All')} isDisabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
+            <Button id="bulk_enable_regex" label={translate('Enable')} icon={icon('toggle-on')} isDisabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
+            <Button id="bulk_disable_regex" label={translate('Disable')} icon={icon('toggle-off')} isDisabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />
             {targets.map(target => {
                 const destination = snapshot.groups.find(group => group.type === target.type);
                 const eligible = selected.some(ref => ref.groupKey !== destination?.key);
-                return <ContractButton key={target.type} id={`bulk_regex_move_to_${target.type === 0 ? 'global' : target.type === 2 ? 'preset' : 'scoped'}`} label={target.label} icon={icon(target.icon)} disabled={disabled || !destination?.available || !eligible} onClick={() => void list.execute({ kind: 'move', refs: selected.filter(ref => ref.groupKey !== destination?.key), toType: target.type })} />;
+                return <Button key={target.type} id={`bulk_regex_move_to_${target.type === 0 ? 'global' : target.type === 2 ? 'preset' : 'scoped'}`} label={translate(target.label)} icon={icon(target.icon)} isDisabled={disabled || !destination?.available || !eligible} onClick={() => void list.execute({ kind: 'move', refs: selected.filter(ref => ref.groupKey !== destination?.key), toType: target.type })} />;
             })}
-            <ContractButton id="bulk_export_regex" label="Export" icon={icon('file-export')} disabled={disabled} onClick={() => void list.execute({ kind: 'export', refs: selected })} />
-            <ContractButton id="bulk_delete_regex" label="Delete" icon={icon('trash')} disabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
+            <Button id="bulk_export_regex" label={translate('Export')} icon={icon('file-export')} isDisabled={disabled} onClick={() => void list.execute({ kind: 'export', refs: selected })} />
+            <Button id="bulk_delete_regex" label={translate('Delete')} icon={icon('trash')} isDisabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
         </Stack></>}
         <Stack className={`regex-list-status ${listClass}`} aria-live="polite">
             {pending && <Stack className="regex-list-status-pending">{translate('Saving…')}</Stack>}
@@ -147,6 +146,7 @@ export function RegexRuleGroup({ list, type }: { list: List; type: RegexScriptTy
 }
 
 function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexListGroup; rule: RegexListGroup['rules'][number]; index: number }) {
+    useTranslated('');
     const { isOpen, setIsOpen, triggerProps, regionProps } = useCollapsible({ isCollapsible: { defaultIsOpen: false } });
     const menu = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLSpanElement>(null);
@@ -180,20 +180,20 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         <Stack as="span" className="regex-react-drag" draggable={!list.pending} aria-label={translate('Drag to reorder')} onDragStart={event => { event.dataTransfer.setData('application/x-ember-regex', JSON.stringify([group.key, index])); event.dataTransfer.effectAllowed = 'move'; }}>{icon('grip-lines')}</Stack>
         <Text className="regex_script_name" aria-label={label}>{label}</Text>
         <Stack className="regex-react-actions">
-            <ContractIconButton label={`${translate('Move')} ${label} ${translate('up')}`} nativeTitle title="Move up" icon={icon('arrow-up')} disabled={list.pending || index === 0} onClick={() => list.reorder(group, index, index - 1)} />
-            <ContractIconButton label={`${translate('Move')} ${label} ${translate('down')}`} nativeTitle title="Move down" icon={icon('arrow-down')} disabled={list.pending || index === group.rules.length - 1} onClick={() => list.reorder(group, index, index + 1)} />
-            <ContractIconButton label={`${translate(rule.disabled ? 'Enable' : 'Disable')} ${label}`} nativeTitle title={rule.disabled ? 'Enable script' : 'Disable script'} icon={icon(rule.disabled ? 'toggle-off' : 'toggle-on')} disabled={list.pending} onClick={() => command({ kind: 'enable', refs: [ref], enabled: rule.disabled, authorize: true })} />
+            <IconButton variant="ghost" label={`${translate('Move')} ${label} ${translate('up')}`} tooltip={translate('Move up')} icon={icon('arrow-up')} isDisabled={list.pending || index === 0} onClick={() => list.reorder(group, index, index - 1)} />
+            <IconButton variant="ghost" label={`${translate('Move')} ${label} ${translate('down')}`} tooltip={translate('Move down')} icon={icon('arrow-down')} isDisabled={list.pending || index === group.rules.length - 1} onClick={() => list.reorder(group, index, index + 1)} />
+            <IconButton variant="ghost" label={`${translate(rule.disabled ? 'Enable' : 'Disable')} ${label}`} tooltip={translate(rule.disabled ? 'Enable script' : 'Disable script')} icon={icon(rule.disabled ? 'toggle-off' : 'toggle-on')} isDisabled={list.pending} onClick={() => command({ kind: 'enable', refs: [ref], enabled: rule.disabled, authorize: true })} />
             <Stack className="regex-react-menu" ref={menu}>
-                <Stack as="span" ref={trigger}><ContractIconButton label={`${translate('More options for')} ${label}`} nativeTitle title="Show more options" icon={icon('ellipsis')} disabled={list.pending} {...triggerProps} /></Stack>
+                <Stack as="span" ref={trigger}><IconButton variant="ghost" label={`${translate('More options for')} ${label}`} tooltip={translate('Show more options')} icon={icon('ellipsis')} isDisabled={list.pending} {...triggerProps} /></Stack>
                 <Stack {...regionProps} className="regex-react-menu-items" hidden={!isOpen}>
                     {isOpen && <>
-                        {targets.filter(target => target.type !== group.type).map(target => <ContractButton key={target.type} variant="ghost" label={target.label} icon={icon(target.icon)} disabled={list.pending || !list.snapshot.groups.find(item => item.type === target.type)?.available} onClick={() => command({ kind: 'move', refs: [ref], toType: target.type })} />)}
-                        <ContractButton variant="ghost" label="Export" icon={icon('file-export')} disabled={list.pending} onClick={() => command({ kind: 'export', refs: [ref] })} />
+                        {targets.filter(target => target.type !== group.type).map(target => <Button key={target.type} variant="ghost" label={translate(target.label)} icon={icon(target.icon)} isDisabled={list.pending || !list.snapshot.groups.find(item => item.type === target.type)?.available} onClick={() => command({ kind: 'move', refs: [ref], toType: target.type })} />)}
+                        <Button variant="ghost" label={translate('Export')} icon={icon('file-export')} isDisabled={list.pending} onClick={() => command({ kind: 'export', refs: [ref] })} />
                     </>}
                 </Stack>
             </Stack>
-            <ContractIconButton label={`${translate('Edit')} ${label}`} nativeTitle title="Edit script" icon={icon('pencil')} disabled={list.pending} onClick={() => command({ kind: 'edit', refs: [ref] })} />
-            <ContractIconButton label={`${translate('Delete')} ${label}`} nativeTitle title="Delete script" icon={icon('trash')} disabled={list.pending} onClick={() => command({ kind: 'delete', refs: [ref] })} />
+            <IconButton variant="ghost" label={`${translate('Edit')} ${label}`} tooltip={translate('Edit script')} icon={icon('pencil')} isDisabled={list.pending} onClick={() => command({ kind: 'edit', refs: [ref] })} />
+            <IconButton variant="ghost" label={`${translate('Delete')} ${label}`} tooltip={translate('Delete script')} icon={icon('trash')} isDisabled={list.pending} onClick={() => command({ kind: 'delete', refs: [ref] })} />
         </Stack>
     </Stack>;
 }

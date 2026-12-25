@@ -120,21 +120,17 @@ describe('chat workspace structure', () => {
         const settingsStore = readRepoFile('app/stores/workspace-settings-store.ts');
         const keyboardSource = readRepoFile('app/lib/keyboard.ts');
 
-        // ContractIconButton renders a real <button> (implicit button role)
+        // Native Astryx IconButton renders a real <button> (implicit button role)
         // whose `label` prop becomes aria-label — semantics preserved.
         [
             ['options_button', 'Chat options'],
             ['send_but', 'Send message'],
             ['mes_stop', 'Abort request'],
         ].forEach(([id, label]) => {
-            expect(composerSource).toMatch(new RegExp(`<ContractIconButton[\\s\\S]*?id="${id}"`));
-            expect(composerSource).toMatch(new RegExp(`id="${id}"[\\s\\S]*?label="${label}"`));
+            expect(composerSource).toMatch(new RegExp(`<IconButton[\\s\\S]*?id="${id}"`));
+            expect(composerSource).toMatch(new RegExp(`id="${id}"[\\s\\S]*?label=\\{translate\\('${label}'\\)\\}`));
             expect(composerSource).toMatch(new RegExp(`id="${id}"[\\s\\S]*?tabIndex=\\{0\\}`));
         });
-        // ContractIconButton renders real <button> elements and forwards label to aria-label.
-        const adapter = readRepoFile('app/components/contract/ContractIconButton.tsx');
-        expect(adapter).toContain('<IconButton');
-        expect(adapter).toContain('label={resolvedLabel}');
 
         expect(composerSource).toMatch(/id="send_textarea"[^>]*\baria-label="Chat message"/);
         expect(composerSource).toMatch(/id="send_textarea"[^>]*\baria-describedby="send_textarea_hint"/);
@@ -161,9 +157,9 @@ describe('chat workspace structure', () => {
             'option_select_chat',
             'option_delete_mes',
         ].forEach((id) => {
-            // ContractButton renders a real <button> — implicitly
+            // Native Astryx Button renders a real <button> — implicitly
             // keyboard-reachable; tabIndex is forwarded for parity.
-            expect(indexHtml).toMatch(new RegExp(`<ContractButton[\\s\\S]*?id="${id}"`));
+            expect(indexHtml).toMatch(new RegExp(`<Button[\\s\\S]*?id="${id}"`));
             expect(indexHtml).toMatch(new RegExp(`id="${id}"[\\s\\S]*?tabIndex=\\{0\\}`));
         });
     });

@@ -3,20 +3,8 @@ import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import type { createHistoryPanelController, HistoryExportFormat } from '../../lib/history-panel-service';
 import { selectChatListStyles as styles } from './select-chat-list.styles';
-
-function mergeSx(
-    legacyClass: string,
-    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
-): { className: string; style?: CSSProperties } {
-    const sx = stylex.props(...styleList);
-    return {
-        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
-        style: sx.style as CSSProperties | undefined,
-    };
-}
 
 /**
  * React-owned past-chat rows preserve the existing keyboard and row selectors.
@@ -96,11 +84,15 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
             globalThis.removeEventListener('resize', updatePosition);
         };
     }, [menuOpen]);
+    const blockClass = stylex.props(styles.block, isCurrent && styles.blockHighlighted).className ?? '';
+    const filenameClass = stylex.props(styles.filenameItem, styles.filename).className ?? '';
+    const morePopupClass = stylex.props(styles.morePopup).className ?? '';
+    const metaItemClass = stylex.props(styles.filenameItem, styles.metaItem).className ?? '';
     return (
         <Stack direction="horizontal" className="select_chat_block_wrapper flex-container" xstyle={styles.wrapper}>
             <fieldset
                 tabIndex={-1}
-                {...mergeSx('select_chat_block wide100p', styles.block, isCurrent && styles.blockHighlighted)}
+                className={`select_chat_block wide100p ${blockClass}`.trim()}
                 aria-label={item.fileName}
                 {...{ file_name: item.fileName }}
                 {...(isCurrent ? { highlight: 'true' } : {})}
@@ -111,7 +103,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                             event.stopPropagation();
                             void bridge.openChat?.(item.fileName);
                         } : undefined}>
-                            <span {...mergeSx('select_chat_block_filename select_chat_block_filename_item', styles.filenameItem, styles.filename)} title={item.fileName}>
+                            <span className={`select_chat_block_filename select_chat_block_filename_item ${filenameClass}`.trim()} title={item.fileName}>
                                 {baseName}
                                 {branchSuffix ? <Text as="span" className="select_chat_branch_badge" xstyle={styles.branchBadge}><i className="fa-solid fa-code-branch" aria-hidden="true" /> {translate('Branch')} {branchSuffix}</Text> : null}
                                 {isCurrent ? <Text as="span" className="select_chat_current_badge" xstyle={styles.currentBadge}>{translate('Current')}</Text> : null}
@@ -140,7 +132,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                 {portalTarget ? createPortal(
                                     <fieldset
                                         ref={popupRef}
-                                        {...mergeSx('select-chat-more-menu show', styles.morePopup)}
+                                        className={`select-chat-more-menu show ${morePopupClass}`.trim()}
                                         style={popupStyle}
                                         popover="auto"
                                         aria-label={translate('More')}
@@ -172,9 +164,9 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                         </Stack>
                     </Stack>
                     <Stack direction="horizontal" className="select_chat_details select_chat_info flex-container" xstyle={styles.info}>
-                        <small {...mergeSx('chat_messages_date select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>{item.dateLabel}</small>
-                        <small {...mergeSx('chat_messages_num select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>· {t`${item.messageCount} messages`}</small>
-                        <small {...mergeSx('chat_file_size select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>· {item.fileSize.replace(/^(\d+(?:\.\d+)?)\s*(\w+)$/, (_, amount, unit) => `${Number(amount) < 10 ? Number(amount) : Math.round(Number(amount))} ${unit}`)}</small>
+                        <small className={`chat_messages_date select_chat_block_filename_item ${metaItemClass}`.trim()}>{item.dateLabel}</small>
+                        <small className={`chat_messages_num select_chat_block_filename_item ${metaItemClass}`.trim()}>· {t`${item.messageCount} messages`}</small>
+                        <small className={`chat_file_size select_chat_block_filename_item ${metaItemClass}`.trim()}>· {item.fileSize.replace(/^(\d+(?:\.\d+)?)\s*(\w+)$/, (_, amount, unit) => `${Number(amount) < 10 ? Number(amount) : Math.round(Number(amount))} ${unit}`)}</small>
                     </Stack>
                 </Stack>
                 <Text as="div" className="select_chat_block_mes" xstyle={styles.preview}>{item.preview}</Text>
@@ -201,7 +193,7 @@ function SelectChatList({ state, bridge }: { state: SelectChatListState; bridge:
     }, [state.items, state.highlightNames, state.loading, bridge]);
     if (state.items.length === 0) {
         return (
-            <output id="select_chat_empty" {...mergeSx('select_chat_empty', styles.empty)}>
+            <output id="select_chat_empty" className={`select_chat_empty ${stylex.props(styles.empty).className ?? ''}`.trim()}>
                 <Text as="span">{state.searchQuery ? translate('No chats match your search.') : translate('No saved chats yet.')}</Text>
                 {state.searchQuery ? (
                     <Button type="button" variant="secondary" size="sm" label={translate('Clear search')} className="menu_button" xstyle={styles.emptyButton} onClick={() => bridge.clearSearch?.()}>
