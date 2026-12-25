@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { MouseEvent } from 'react';
@@ -44,7 +45,7 @@ export function FieldSwitch({
             {...stylex.props(controlStyles.switch, checked ? onStyle : null, sx ?? null)}
             onClick={event => onToggle(!checked, event)}
         >
-            <span {...stylex.props(controlStyles.switchKnob, checked ? controlStyles.switchKnobOn : null)} aria-hidden="true" />
+            <Stack as="span" direction="horizontal" {...stylex.props(controlStyles.switchKnob, checked ? controlStyles.switchKnobOn : null)} aria-hidden="true" />
         </button>
     );
 }

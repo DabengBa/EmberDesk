@@ -1,4 +1,4 @@
-import { Collapsible } from '@astryxdesign/core';
+import { Button, Collapsible, Stack, Text } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { workspacePanelStyles } from '../../styles/workspace-panels.styles.js';
@@ -84,7 +84,8 @@ export function WorkspacePanelShell({
     const fillColumnStyle = fillHeight ? stylex.props(panelShellStyles.fillColumn) : null;
 
     return (
-        <section
+        <Stack
+            as="section"
             {...(fillColumnStyle ?? {})}
             className={`emberdesk-react-workspace-panel${fillColumnStyle?.className ? ` ${fillColumnStyle.className}` : ''}`}
             data-react-workspace-panel={kind}
@@ -92,15 +93,16 @@ export function WorkspacePanelShell({
             data-workspace-panel-status={status}
             {...boundaryAttributes}
         >
-            <div
+            <Stack
                 {...(fillColumnStyle ?? {})}
                 className={`flex-container flexFlowColumn gap8${fillColumnStyle?.className ? ` ${fillColumnStyle.className}` : ''}`}
             >
                 {!hideTitle || showStatusBadge ? (
-                    <div className="flex-container justifyspacebetween alignitemscenter gap8">
-                        {!hideTitle ? <div className="title_restorable">{title}</div> : <span aria-hidden="true" />}
+                    <Stack className="flex-container justifyspacebetween alignitemscenter gap8">
+                        {!hideTitle ? <Stack className="title_restorable">{title}</Stack> : <Stack as="span" direction="horizontal" aria-hidden="true" />}
                         {showStatusBadge ? (
-                            <span
+                            <Text
+                                as="span"
                                 {...stylex.props(
                                     workspacePanelStyles.statusBadge,
                                     status === 'loading' ? workspacePanelStyles.statusBadgeLoading : workspacePanelStyles.statusBadgeError,
@@ -108,30 +110,30 @@ export function WorkspacePanelShell({
                                 data-workspace-panel-status={status}
                             >
                                 {getWorkspacePanelVisibleStatusLabel(status)}
-                            </span>
+                            </Text>
                         ) : null}
-                    </div>
+                    </Stack>
                 ) : null}
                 {actions.length > 0 ? (
-                    <div
+                    <Stack
                         {...stylex.props(workspacePanelStyles.recovery)}
                         data-workspace-panel-recovery-state={status}
                     >
-                        <div {...stylex.props(workspacePanelStyles.recoveryActions)}>
+                        <Stack {...stylex.props(workspacePanelStyles.recoveryActions)}>
                             {actions.map(action => (
-                                <button
+                                <Button
                                     key={action.id}
-                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
                                     className={`menu_button menu_button_icon ${stylex.props(workspacePanelStyles.recoveryActionButton).className ?? ''}`}
                                     data-workspace-panel-recovery-action={action.id}
                                     onClick={action.onClick}
-                                    disabled={action.disabled}
-                                >
-                                    {action.label}
-                                </button>
+                                    isDisabled={action.disabled}
+                                    label={action.label}
+                                />
                             ))}
-                        </div>
-                    </div>
+                        </Stack>
+                    </Stack>
                 ) : null}
                 {children}
                 {!hideDiagnostics && (slots.length > 0 || status !== 'idle') ? (
@@ -141,29 +143,31 @@ export function WorkspacePanelShell({
                         xstyle={panelShellStyles.diagnostics}
                         data-workspace-panel-diagnostics={kind}
                     >
-                        <div className="flex-container flexFlowColumn gap4">
-                            <div className="flex-container justifyspacebetween alignitemscenter gap8">
-                                <span>Status</span>
-                                <span
+                        <Stack className="flex-container flexFlowColumn gap4">
+                            <Stack className="flex-container justifyspacebetween alignitemscenter gap8">
+                                <Text as="span">Status</Text>
+                                <Text
+                                    as="span"
                                     {...stylex.props(
                                         workspacePanelStyles.statusBadge,
                                         status === 'loading' ? workspacePanelStyles.statusBadgeLoading : status === 'error' ? workspacePanelStyles.statusBadgeError : null,
                                     )}
                                     data-workspace-panel-status={status}
-                                >{status}</span>
-                            </div>
+                                >{status}</Text>
+                            </Stack>
                             {slots.length > 0 ? (
-                                <div className="flex-container flexFlowColumn gap4" data-workspace-legacy-slots={kind}>
+                                <Stack className="flex-container flexFlowColumn gap4" data-workspace-legacy-slots={kind}>
                                     {slots.map(slot => {
                                         return (
-                                            <div
+                                            <Stack
                                                 key={slot.id}
                                                 {...stylex.props(workspacePanelStyles.legacySlot)}
                                                 data-workspace-legacy-slot={slot.id}
                                                 data-workspace-legacy-slot-ready={slot.ready ? 'true' : 'false'}
                                             >
-                                                <span>{slot.label}</span>
-                                                <span
+                                                <Text as="span">{slot.label}</Text>
+                                                <Text
+                                                    as="span"
                                                     {...stylex.props(
                                                         workspacePanelStyles.legacySlotStatus,
                                                         slot.ready ? workspacePanelStyles.legacySlotStatusReady : workspacePanelStyles.legacySlotStatusPending,
@@ -171,16 +175,16 @@ export function WorkspacePanelShell({
                                                     data-workspace-panel-legacy-ready={slot.ready ? 'true' : 'false'}
                                                 >
                                                     {slot.ready ? 'Ready' : 'Legacy'}
-                                                </span>
-                                            </div>
+                                                </Text>
+                                            </Stack>
                                         );
                                     })}
-                                </div>
+                                </Stack>
                             ) : null}
-                        </div>
+                        </Stack>
                     </Collapsible>
                 ) : null}
-            </div>
-        </section>
+            </Stack>
+        </Stack>
     );
 }

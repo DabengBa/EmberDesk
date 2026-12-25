@@ -1,4 +1,4 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { setupMessages } from '@/lib/setup-helpers';
@@ -56,17 +56,17 @@ export function SetupForm({
     }
 
     return (
-        <section {...stylex.props(loginStyles.card)} id="setupCard" aria-labelledby="setup-title">
+        <Stack as="section" {...stylex.props(loginStyles.card)} id="setupCard" aria-labelledby="setup-title">
             <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="setup-title" {...stylex.props(loginStyles.headerTitle)}>{isSetPasswordMode ? translate('Set password') : translate('Initial setup')}</Heading>
             </Stack>
 
             <form id="setupForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>
-                <div {...stylex.props(loginStyles.fieldGroup)}>
+                <Stack {...stylex.props(loginStyles.fieldGroup)}>
                     <form.Field name="handle">
                         {(field: any) => (
-                            <div id="handleField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
+                            <Stack id="handleField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)} style={isSetPasswordMode ? { display: 'none' } : undefined}>
                                 <label htmlFor="handle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
                                 <input
                                     {...stylex.props(loginStyles.input)}
@@ -87,14 +87,14 @@ export function SetupForm({
                                         onHandleChange();
                                     }}
                                 />
-                            </div>
+                            </Stack>
                         )}
                     </form.Field>
 
                     <form.Field name="displayName">
                         {(field: any) => (
-                            <div id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
-                                <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <span {...stylex.props(loginStyles.labelNote)}>{translate('(optional)')}</span></label>
+                            <Stack id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)} style={isSetPasswordMode ? { display: 'none' } : undefined}>
+                                <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <Text as="span" {...stylex.props(loginStyles.labelNote)}>{translate('(optional)')}</Text></label>
                                 <input
                                     {...stylex.props(loginStyles.input)}
                                     id="name"
@@ -112,12 +112,12 @@ export function SetupForm({
                                         onDisplayNameChange();
                                     }}
                                 />
-                            </div>
+                            </Stack>
                         )}
                     </form.Field>
-                </div>
+                </Stack>
 
-                <div {...stylex.props(loginStyles.fieldGroup, loginStyles.fieldGroupSecurity)}>
+                <Stack {...stylex.props(loginStyles.fieldGroup, loginStyles.fieldGroupSecurity)}>
                     <form.Field name="password">
                         {(field: any) => (
                             <SetupPasswordInput
@@ -159,18 +159,16 @@ export function SetupForm({
                             />
                         )}
                     </form.Field>
-                </div>
+                </Stack>
 
-                <div {...stylex.props(loginStyles.actions)}>
-                    <button type="submit" {...stylex.props(loginStyles.btn)} id="setupButton" disabled={isSubmitting}>
-                        {buttonText}
-                    </button>
-                </div>
+                <Stack {...stylex.props(loginStyles.actions)}>
+                    <Button type="submit" variant="primary" {...stylex.props(loginStyles.btn)} id="setupButton" isDisabled={isSubmitting} label={buttonText} />
+                </Stack>
             </form>
 
-            <div {...stylex.props(loginStyles.error, errorMessage ? loginStyles.errorVisible : null)} id="errorMessage" role="alert" aria-live="assertive">
+            <Stack {...stylex.props(loginStyles.error, errorMessage ? loginStyles.errorVisible : null)} id="errorMessage" role="alert" aria-live="assertive">
                 {errorMessage}
-            </div>
-        </section>
+            </Stack>
+        </Stack>
     );
 }

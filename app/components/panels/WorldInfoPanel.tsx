@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 
 import { WorkspacePanelChrome } from './WorkspacePanelChrome';
@@ -11,10 +12,10 @@ export function WorldInfoPanel() {
     const holder = stylex.props(worldInfoDrawerGeometryStyles.holder, dragDropStyles.target);
     return (
         <WorkspacePanelChrome>
-            <div id="wi-holder" {...holder} className={`margin5 wi-workbench ${holder.className ?? ''}`}>
+            <Stack id="wi-holder" {...holder} className={`margin5 wi-workbench ${holder.className ?? ''}`}>
                 <WorkspaceWorldInfoPanel />
                 <input type="file" id="world_import_file" accept=".json,.lorebook,.png" name="avatar" multiple hidden />
-            </div>
+            </Stack>
         </WorkspacePanelChrome>
     );
 }

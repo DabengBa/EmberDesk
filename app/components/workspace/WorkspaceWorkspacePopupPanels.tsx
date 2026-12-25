@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { Component, useEffect, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -58,11 +59,11 @@ function PanelHost<K extends WorkspacePopupPanelKind>({ kind, panel, children }:
     }, [kind, panel.host, panel.props]);
 
     if (!panel.host || !panel.props) return null;
-    return <div data-react-workspace-popup-panel={kind} data-host={panel.host}>{createPortal(
+    return <Stack data-react-workspace-popup-panel={kind} data-host={panel.host}>{createPortal(
         <PopupPanelBoundary kind={kind}>{children}</PopupPanelBoundary>,
         panel.host,
         `${kind}-${panel.instance}`,
-    )}</div>;
+    )}</Stack>;
 }
 
 /** Sole React owner for regex and tool-binding popup content. */

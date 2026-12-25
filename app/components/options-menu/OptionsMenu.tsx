@@ -1,4 +1,4 @@
-import { Divider } from '@astryxdesign/core';
+import { Divider, Stack } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -87,7 +87,7 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
 
     return (
         <>
-        <div {...mergeSx('options-content', styles.content)}>
+        <Stack {...mergeSx('options-content', styles.content)}>
             <ContractButton className="displayNone" variant="ghost" xstyle={[styles.item, styles.hiddenItem]} label="Close chat" />
             <ContractButton id="option_regenerate" variant="ghost" xstyle={styles.item} label="Regenerate reply" icon={<i className="fa-solid fa-rotate-right" aria-hidden="true" />} tabIndex={0} disabled={!canRegenerate} onClick={runCommand('option_regenerate')} />
             <ContractButton id="option_continue" variant="ghost" xstyle={styles.item} label="Continue reply" icon={<i className="fa-solid fa-forward" aria-hidden="true" />} tabIndex={0} disabled={!canContinue} onClick={runCommand('option_continue')} />
@@ -102,7 +102,7 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
             <ContractButton id="option_wire_log" variant="ghost" xstyle={styles.item} label="Wire Log" icon={<i className="fa-solid fa-diagram-project" aria-hidden="true" />} tabIndex={0} onClick={runCommand('option_wire_log')} />
             <Divider variant="subtle" xstyle={styles.divider} />
             <ContractButton id="option_delete_mes" variant="ghost" xstyle={[styles.item, styles.dangerItem]} label="Delete messages" icon={<i className="fa-solid fa-trash-can" aria-hidden="true" />} tabIndex={0} className="options-menu-danger" onClick={runCommand('option_delete_mes')} />
-        </div>
+        </Stack>
         </>
     );
 }

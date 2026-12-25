@@ -1,3 +1,4 @@
+import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import { useMemo, useState } from 'react';
 import { HotkeysProvider, useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -66,7 +67,7 @@ function CharacterTagManagerDialogBody({
     };
 
     return createPortal(
-        <div
+        <Stack
             {...stylex.props(authoringStyles.modalOverlay, authoringStyles.tagManagerOverlay)}
             role="presentation"
             onMouseDown={event => {
@@ -76,19 +77,19 @@ function CharacterTagManagerDialogBody({
             }}
         >
             <dialog open aria-modal="true" aria-label={translate('Tags')} {...stylex.props(authoringStyles.modalCard, authoringStyles.tagManagerModal)}>
-                <div {...stylex.props(authoringStyles.modalHead)}>
-                    <span {...stylex.props(authoringStyles.modalTitle)}>{translate('Tags')}</span>
-                    <span {...stylex.props(authoringStyles.fieldMeta)}>{translate('${0} tags').replace('${0}', String(values.length))}</span>
-                    <button
-                        type="button"
+                <Stack {...stylex.props(authoringStyles.modalHead)}>
+                    <Text as="span" {...stylex.props(authoringStyles.modalTitle)}>{translate('Tags')}</Text>
+                    <Text as="span" {...stylex.props(authoringStyles.fieldMeta)}>{translate('${0} tags').replace('${0}', String(values.length))}</Text>
+                    <IconButton
+                        variant="ghost"
+                        size="sm"
                         {...stylex.props(authoringStyles.iconAction)}
-                        title={translate('Close')}
-                        aria-label={translate('Close')}
+                        tooltip={translate('Close')}
+                        label={translate('Close')}
                         onClick={onClose}
-                    >
-                        <i className="fa-solid fa-xmark" aria-hidden="true" />
-                    </button>
-                </div>
+                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                    />
+                </Stack>
                 <input
                     type="search"
                     className="text_pole"
@@ -115,14 +116,19 @@ function CharacterTagManagerDialogBody({
                         {...stylex.props(authoringStyles.control, authoringStyles.tagManagerInput, authoringStyles.fieldInput)}
                         onChange={event => setPending(event.target.value)}
                     />
-                    <button type="submit" className="menu_button" {...stylex.props(authoringStyles.tagManagerAction, authoringStyles.tagManagerAddAction)} disabled={!pending.trim() || values.includes(pending.trim())}>
-                        <i className="fa-solid fa-plus" aria-hidden="true" />
-                        {translate('Add')}
-                    </button>
+                    <Button
+                        type="submit"
+                        variant="ghost"
+                        size="sm"
+                        className={`menu_button ${stylex.props(authoringStyles.tagManagerAction, authoringStyles.tagManagerAddAction).className ?? ''}`}
+                        isDisabled={!pending.trim() || values.includes(pending.trim())}
+                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                        label={translate('Add')}
+                    />
                 </form>
-                <div {...stylex.props(authoringStyles.tagManagerList)}>
+                <Stack {...stylex.props(authoringStyles.tagManagerList)}>
                     {filteredValues.length > 0 ? filteredValues.map(({ value, index }) => (
-                        <div key={index} {...stylex.props(authoringStyles.tagManagerRow)}>
+                        <Stack key={index} {...stylex.props(authoringStyles.tagManagerRow)}>
                             <label {...stylex.props(authoringStyles.tagManagerChoice)}>
                                 <input
                                     type="checkbox"
@@ -133,31 +139,36 @@ function CharacterTagManagerDialogBody({
                                 />
                                 <span title={value}>{value}</span>
                             </label>
-                            <button
-                                type="button"
+                            <IconButton
+                                variant="ghost"
+                                size="sm"
                                 {...stylex.props(authoringStyles.iconAction)}
-                                title={translate('Remove tag ${0}').replace('${0}', value)}
-                                aria-label={translate('Remove tag ${0}').replace('${0}', value)}
+                                tooltip={translate('Remove tag ${0}').replace('${0}', value)}
+                                label={translate('Remove tag ${0}').replace('${0}', value)}
                                 onClick={() => {
                                     onChange(values.filter((_, valueIndex) => valueIndex !== index));
                                     setSelected(new Set());
                                 }}
-                            >
-                                <i className="fa-solid fa-xmark" aria-hidden="true" />
-                            </button>
-                        </div>
+                                icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                            />
+                        </Stack>
                     )) : (
-                        <div {...stylex.props(authoringStyles.tagManagerEmpty)}>{translate(values.length ? 'No matching tags' : 'No tags')}</div>
+                        <Stack {...stylex.props(authoringStyles.tagManagerEmpty)}>{translate(values.length ? 'No matching tags' : 'No tags')}</Stack>
                     )}
-                </div>
-                <div {...stylex.props(authoringStyles.tagManagerFooter)}>
-                    <button type="button" className="menu_button" {...stylex.props(authoringStyles.tagManagerAction)} disabled={selected.size === 0} onClick={removeSelected}>
-                        <i className="fa-solid fa-trash" aria-hidden="true" />
-                        {translate('Remove selected')} {selected.size > 0 ? `(${selected.size})` : ''}
-                    </button>
-                </div>
+                </Stack>
+                <Stack {...stylex.props(authoringStyles.tagManagerFooter)}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className={`menu_button ${stylex.props(authoringStyles.tagManagerAction).className ?? ''}`}
+                        isDisabled={selected.size === 0}
+                        onClick={removeSelected}
+                        icon={<i className="fa-solid fa-trash" aria-hidden="true" />}
+                        label={`${translate('Remove selected')}${selected.size > 0 ? ` (${selected.size})` : ''}`}
+                    />
+                </Stack>
             </dialog>
-        </div>,
+        </Stack>,
         document.body,
     );
 }

@@ -176,7 +176,7 @@ describe('chat turn card projection', () => {
         const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
         const mainChat = readRepoFile('app/components/workspace/WorkspaceMainChat.tsx');
 
-        expect(host).toMatch(/<div id="chat"[^\n]*>\s*<WorkspaceMainChat\s*\/>\s*<\/div>/);
+        expect(host).toMatch(/<(?:div|Stack) id="chat"[^\n]*>\s*<WorkspaceMainChat\s*\/>\s*<\/(?:div|Stack)>/);
         expect(mainChat).toMatch(/<ChatBoundary revision=\{revision\}>\s*<MainChatMessageListWorkspacePanel/);
         expect(mainChat).toContain('this.state.failed ? null : this.props.children');
     });

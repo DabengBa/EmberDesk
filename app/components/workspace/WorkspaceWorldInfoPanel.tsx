@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { worldInfoDrawerGeometryStyles } from '@/styles/world-info-workbench.styles';
@@ -20,7 +21,7 @@ export function WorkspaceWorldInfoPanel() {
     const bridgeState = props.state;
     const hostStyle = stylex.props(worldInfoDrawerGeometryStyles.fillColumn);
     return (
-        <div
+        <Stack
             id="emberdesk-react-world-info-panel-host"
             {...hostStyle}
             className={`emberdesk-react-world-info-panel-host ${hostStyle.className ?? ''}`}
@@ -52,6 +53,6 @@ export function WorkspaceWorldInfoPanel() {
                     )}
                 />
             </Suspense>
-        </div>
+        </Stack>
     );
 }

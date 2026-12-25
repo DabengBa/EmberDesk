@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { Component, Suspense, lazy, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
 import {
     getAuxiliaryPanels,
@@ -39,31 +40,31 @@ export function WorkspaceAuxiliaryPanels() {
         <>
             <Suspense fallback={null}><RubyPanelHost /></Suspense>
             {panels.promptInspector.bridge && (
-                <div id="emberdesk-prompt-inspector-host" data-react-auxiliary-panel="promptInspector">
+                <Stack id="emberdesk-prompt-inspector-host" data-react-auxiliary-panel="promptInspector">
                     <AuxiliaryPanelBoundary kind="promptInspector">
                         <Suspense fallback={null}>
                             <PromptInspector bridge={panels.promptInspector.bridge} />
                         </Suspense>
                     </AuxiliaryPanelBoundary>
-                </div>
+                </Stack>
             )}
             {panels.chatMemory.bridge && (
-                <div id="emberdesk-chat-memory-panel-host" data-react-auxiliary-panel="chatMemory">
+                <Stack id="emberdesk-chat-memory-panel-host" data-react-auxiliary-panel="chatMemory">
                     <AuxiliaryPanelBoundary kind="chatMemory">
                         <Suspense fallback={null}>
                             <ChatMemoryPanel bridge={panels.chatMemory.bridge} />
                         </Suspense>
                     </AuxiliaryPanelBoundary>
-                </div>
+                </Stack>
             )}
             {panels.wireLog.bridge && (
-                <div id="emberdesk-wire-log-panel-host" data-react-auxiliary-panel="wireLog">
+                <Stack id="emberdesk-wire-log-panel-host" data-react-auxiliary-panel="wireLog">
                     <AuxiliaryPanelBoundary kind="wireLog">
                         <Suspense fallback={null}>
                             <WireLogPanel bridge={panels.wireLog.bridge} />
                         </Suspense>
                     </AuxiliaryPanelBoundary>
-                </div>
+                </Stack>
             )}
         </>
     );

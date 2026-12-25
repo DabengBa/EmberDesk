@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { authoringStyles } from '../../styles/workspace-panels.styles';
@@ -20,14 +21,13 @@ export function WorkspaceCharacterAuthoringPanel({ detailActionsHost }: { detail
     if (!props) return null;
 
     return (
-        <div
+        <Stack
             id="emberdesk-react-character-authoring-panel-host"
-            className={`emberdesk-react-authoring-panel-host ${stylex.props(characterShellStyles.authoringPanelHost).className ?? ''}`}
-            {...stylex.props(authoringStyles.declarativeHost)}
+            className={`emberdesk-react-authoring-panel-host ${stylex.props(characterShellStyles.authoringPanelHost, authoringStyles.declarativeHost).className ?? ''}`}
         >
             <Suspense fallback={null}>
                 <AuthoringWorkspacePanel kind="characterAuthoring" state={props.state} commands={props.commands} detailActionsHost={detailActionsHost} />
             </Suspense>
-        </div>
+        </Stack>
     );
 }

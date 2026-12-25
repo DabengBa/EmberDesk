@@ -1,4 +1,4 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Button, Heading, Stack } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
@@ -44,17 +44,17 @@ export function LoginForm({
             : translate('Sign in');
 
     return (
-        <section {...stylex.props(loginStyles.card, !loginVisible && loginStyles.hidden)} id="loginCard" aria-labelledby="login-title">
+        <Stack as="section" {...stylex.props(loginStyles.card, !loginVisible && loginStyles.hidden)} style={!loginVisible ? { display: 'none' } : undefined} id="loginCard" aria-labelledby="login-title">
             <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="login-title" {...stylex.props(loginStyles.headerTitle)}>EmberDesk</Heading>
             </Stack>
 
             <form id="loginForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>
-                <div {...stylex.props(loginStyles.fieldStack)}>
+                <Stack {...stylex.props(loginStyles.fieldStack)}>
                     <form.Field name="handle">
                         {(field: any) => (
-                            <div {...stylex.props(loginStyles.field)} id="handleField">
+                            <Stack {...stylex.props(loginStyles.field)} id="handleField">
                                 <label htmlFor="handle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
                                 <input
                                     {...stylex.props(loginStyles.input)}
@@ -75,7 +75,7 @@ export function LoginForm({
                                     }}
                                     disabled={controlsDisabled}
                                 />
-                            </div>
+                            </Stack>
                         )}
                     </form.Field>
 
@@ -101,25 +101,20 @@ export function LoginForm({
                             />
                         )}
                     </form.Field>
-                </div>
+                </Stack>
 
-                <div {...stylex.props(loginStyles.actions)}>
-                    <button type="submit" {...stylex.props(loginStyles.btn)} id="loginButton" disabled={controlsDisabled}>
-                        {buttonLabel}
-                    </button>
-                </div>
+                <Stack {...stylex.props(loginStyles.actions)}>
+                    <Button type="submit" variant="primary" {...stylex.props(loginStyles.btn)} id="loginButton" isDisabled={controlsDisabled} label={buttonLabel} />
+                </Stack>
             </form>
 
-            <div {...stylex.props(loginStyles.error, errorMessage ? loginStyles.errorVisible : null)} id="errorMessage" role="alert" aria-live="assertive">
+            <Stack {...stylex.props(loginStyles.error, errorMessage ? loginStyles.errorVisible : null)} id="errorMessage" role="alert" aria-live="assertive">
                 {errorMessage}
-            </div>
+            </Stack>
 
-            <button type="button" {...stylex.props(loginStyles.forgot)} id="forgotLink" onClick={() => {
+            <Button variant="ghost" {...stylex.props(loginStyles.forgot)} id="forgotLink" onClick={() => {
                 onShowRecovery();
-            }}
-            >
-                {translate('Forgot your password?')}
-            </button>
-        </section>
+            }} label={translate('Forgot your password?')} />
+        </Stack>
     );
 }

@@ -1,3 +1,4 @@
+import { IconButton, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent, ComponentProps, ReactNode } from 'react';
 import type { PresetService } from '../../lib/preset-service';
@@ -60,7 +61,7 @@ function NumericInput({ current, scale = 1, commit, unit, ...props }: Omit<Compo
         event.stopPropagation();
         setError(!apply(event.currentTarget));
     }} />;
-    return <>{unit ? <div className={`input-with-unit ${stylex.props(aiConfigControlStyles.unitWrapper).className ?? ''}`} data-unit={unit}>{control}</div> : control}{error && <span id={errorId} role="alert">{translate('Enter a valid number within the allowed range and step.')}</span>}</>;
+    return <>{unit ? <Stack className={`input-with-unit ${stylex.props(aiConfigControlStyles.unitWrapper).className ?? ''}`} data-unit={unit}>{control}</Stack> : control}{error && <Text as="span" id={errorId} role="alert">{translate('Enter a valid number within the allowed range and step.')}</Text>}</>;
 }
 /**
  * AI Response Configuration drawer markup (React-owned shell inside
@@ -112,84 +113,92 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
 
     return (
         <>
-                <div className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header).className ?? ''}`}>
+                <Stack className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header).className ?? ''}`}>
 
-                    <div className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className ?? ''}`}>{translate('Presets')}</div>
-                </div>
-                <div className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.promptHostScrollable).className ?? ''}`}>
-                    <div className="flex-container flexNoGap" id="ai_response_configuration">
-                        <section className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
-                            <div id="openai_api-presets">
-                                <div>
-                                    <div className={headerClass} id="ai-config-presets-title"><span {...headerTextProps}>{translate('Preset')}</span></div>
-                                    <div className={`preset-actions-row${presetActionsRowStyle ? ` ${presetActionsRowStyle}` : ''}`}>
+                    <Stack className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className ?? ''}`}>{translate('Presets')}</Stack>
+                </Stack>
+                <Stack className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.promptHostScrollable).className ?? ''}`}>
+                    <Stack className="flex-container flexNoGap" id="ai_response_configuration">
+                        <Stack as="section" className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
+                            <Stack id="openai_api-presets">
+                                <Stack>
+                                    <Stack className={headerClass} id="ai-config-presets-title"><Text as="span" {...headerTextProps}>{translate('Preset')}</Text></Stack>
+                                    <Stack className={`preset-actions-row${presetActionsRowStyle ? ` ${presetActionsRowStyle}` : ''}`}>
                                         <select id="settings_preset_openai" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
                                             {!snapshot.names.includes(snapshot.selected) && <option value="">{snapshot.selected ? `${snapshot.selected} (${translate('not installed')})` : translate('No preset applied')}</option>}
                                             {snapshot.names.map(name => <option value={name} key={name}>{name}</option>)}
                                         </select>
                                         {presetSaveButton?.(() => void run(() => presetService.saveCurrent()), busy)}
-                                        <button type="button" id="new_oai_preset" className={`menu_button${presetActionsRowButtonStyle ? ` ${presetActionsRowButtonStyle}` : ''}`} disabled={busy} onClick={() => void run(() => presetService.create())} title={translate('New preset')} aria-label={translate('New preset')}>
-                                            <i className="fa-solid fa-file-circle-plus" aria-hidden="true" />
-                                        </button>
+                                        <IconButton
+                                            id="new_oai_preset"
+                                            variant="ghost"
+                                            size="sm"
+                                            className={`menu_button${presetActionsRowButtonStyle ? ` ${presetActionsRowButtonStyle}` : ''}`}
+                                            isDisabled={busy}
+                                            onClick={() => void run(() => presetService.create())}
+                                            tooltip={translate('New preset')}
+                                            label={translate('New preset')}
+                                            icon={<i className="fa-solid fa-file-circle-plus" aria-hidden="true" />}
+                                        />
                                         <PresetActionsMenu busy={busy} onRename={() => void run(() => presetService.renameCurrent())} onRestore={() => void run(() => presetService.restoreCurrent())} onDelete={() => void run(() => presetService.deleteCurrent())} onImport={file => void run(() => presetService.importFile(file))} onExport={() => void run(() => presetService.exportFile())} />
-                                    </div>
-                                    {fieldError && <div role="alert">{fieldError}</div>}
-                                </div>
-                            </div>
-                        </section>
-                        <section className={dividedConfigSectionClass} id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
-                            <div id="openai_settings">
-                                <div className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
-                                    <span {...headerTextProps}>{translate('Prompt Manager')}</span>
+                                    </Stack>
+                                    {fieldError && <Stack role="alert">{fieldError}</Stack>}
+                                </Stack>
+                            </Stack>
+                        </Stack>
+                        <Stack as="section" className={dividedConfigSectionClass} id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
+                            <Stack id="openai_settings">
+                                <Stack className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
+                                    <Text as="span" {...headerTextProps}>{translate('Prompt Manager')}</Text>
                                     {promptHeaderActions}
-                                </div>
-                                <div className="range-block m-b-1">
-                                    <div id="completion_prompt_manager" {...stylex.props(aiConfigControlStyles.promptManager)}>{promptList}</div>
-                                </div>
-                            </div>
-                        </section>
-                        <section className={dividedConfigSectionClass} id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
-                            <div className={headerClass} id="ai-config-parameters-title"><span {...headerTextProps}>{translate('Generation Parameters')}</span></div>
+                                </Stack>
+                                <Stack className="range-block m-b-1">
+                                    <Stack id="completion_prompt_manager" {...stylex.props(aiConfigControlStyles.promptManager)}>{promptList}</Stack>
+                                </Stack>
+                            </Stack>
+                        </Stack>
+                        <Stack as="section" className={dividedConfigSectionClass} id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
+                            <Stack className={headerClass} id="ai-config-parameters-title"><Text as="span" {...headerTextProps}>{translate('Generation Parameters')}</Text></Stack>
 
-                            <div id="range_block_openai">
-                                <div className={rangePairClass}>
-                                    <div className={gridRangeClass}>
-                                        <div className="range-block-title" >{translate('Context')}</div>
+                            <Stack id="range_block_openai">
+                                <Stack className={rangePairClass}>
+                                    <Stack className={gridRangeClass}>
+                                        <Stack className="range-block-title" >{translate('Context')}</Stack>
                                         <NumericInput key={snapshot.selected} id="openai_max_context" className="text_pole" unit="k" data-unit="k" min="0.5" step="0.5" {...numeric('openai_max_context', 1000)} />
-                                    </div>
-                                    <div className={gridRangeClass}>
-                                        <div className="range-block-title" >{translate('Max Response')}</div>
+                                    </Stack>
+                                    <Stack className={gridRangeClass}>
+                                        <Stack className="range-block-title" >{translate('Max Response')}</Stack>
                                         <NumericInput key={snapshot.selected} id="openai_max_tokens" className="text_pole" unit="k" data-unit="k" min="0.1" max="128" step="0.1" {...numeric('openai_max_tokens', 1000)} />
-                                    </div>
-                                </div>
-                                <div className="range-block">
+                                    </Stack>
+                                </Stack>
+                                <Stack className="range-block">
                                     <label htmlFor="stream_toggle" title="Enable OpenAI completion streaming" data-i18n="[title]Enable OpenAI completion streaming" className={`ai-switch-row widthFreeExpand ${stylex.props(aiConfigControlStyles.switchRow).className ?? ''}`}>
-                                        <span >{translate('Streaming')}</span>
+                                        <Text as="span">{translate('Streaming')}</Text>
                                         <input id="stream_toggle" type="checkbox" className="workspace-module-toggle" {...checkbox('stream_openai')} />
                                     </label>
-                                </div>
-                                <div className="range-block" data-source="openai">
-                                    <div className="range-block-title" >{translate('Reasoning Effort')}</div>
-                                    <div className="wide100p">
-                                        <div className={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_reasoning_effort">
+                                </Stack>
+                                <Stack className="range-block" data-source="openai">
+                                    <Stack className="range-block-title" >{translate('Reasoning Effort')}</Stack>
+                                    <Stack className="wide100p">
+                                        <Stack className={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_reasoning_effort">
                                             <SlidingHighlight selected="label:has(input:checked)" />
                                             {reasoningOptions.map(option => {
                                                 const selected = value('reasoning_effort') === option;
-                                                return <label key={option} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle}`}><input type="radio" name="reasoning_effort_ui" className={segmentedRadioStyle} {...radio('reasoning_effort', option)} /><span >{translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')}</span></label>;
+                                                return <label key={option} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle}`}><input type="radio" name="reasoning_effort_ui" className={segmentedRadioStyle} {...radio('reasoning_effort', option)} /><Text as="span">{translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')}</Text></label>;
                                             })}
-                                        </div>
+                                        </Stack>
                                         <select id="openai_reasoning_effort" className="displayNone" {...text('reasoning_effort')}>
                                             <option value="auto">Auto</option>
                                             <option value="low">Low</option>
                                             <option value="medium">Medium</option>
                                             <option value="high">High</option>
                                         </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </div>
+                                    </Stack>
+                                </Stack>
+                            </Stack>
+                        </Stack>
+                    </Stack>
+                </Stack>
         </>
     );
 }
