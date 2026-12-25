@@ -168,8 +168,9 @@ test('the actual React folder row renders and opens through its bridge without a
     const req = createRequire(new URL('../package.json', import.meta.url));
     const React = req('react');
     const { jsx, jsxs } = req('react/jsx-runtime');
+    const { Stack } = await import('@astryxdesign/core');
     const stylex = { props: () => ({ className: '' }) };
-    const folderRow = new Function('_jsx', '_jsxs', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, stylex, {}, {});
+    const folderRow = new Function('_jsx', '_jsxs', 'Stack', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, Stack, stylex, {}, {});
     const onOpen = vi.fn();
     const originalDollar = globalThis.$;
     globalThis.$ = () => { throw new Error('React folder row must not use jQuery'); };

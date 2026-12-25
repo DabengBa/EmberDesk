@@ -1,7 +1,6 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack } from '@astryxdesign/core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
@@ -98,7 +97,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
     const disabled = busy !== null;
 
     return (
-        <div id="bulk_tag_popup_holder" className={stylex.props(characterOverlayStyles.bulkPopup).className}>
+        <Stack id="bulk_tag_popup_holder" xstyle={characterOverlayStyles.bulkPopup}>
             <Heading level={3} id="bulk_tag_popup_title" className="marginBot5">
                 {t`Modify tags of ${snapshot.characterCount} characters`}
             </Heading>
@@ -107,12 +106,12 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
             </small>
             <BulkTagEditorAvatars avatars={avatars} />
             <br />
-            <div
+            <Stack
                 id="bulk_tags_div"
                 className="marginBot5"
                 data-character-count={String(snapshot.characterCount)}
             >
-                <div className={`tag_controls ${stylex.props(tagStyles.tagControls).className ?? ''}`}>
+                <Stack direction="horizontal" className="tag_controls" xstyle={tagStyles.tagControls}>
                     <BulkTagEditorInput
                         inputRef={inputRef}
                         query={query}
@@ -139,10 +138,10 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                             onOpenTagManager?.();
                         }}
                     />
-                </div>
+                </Stack>
                 <BulkTagEditorTagList tags={snapshot.selectedTags} removeTag={id => commands.removeTag(id)} />
-            </div>
-            <div id="dialogue_popup_controls" className="m-t-1">
+            </Stack>
+            <Stack id="dialogue_popup_controls" direction="horizontal" className="m-t-1">
                 <ContractButton
                     id="bulk_tag_popup_reset"
                     xstyle={characterOverlayStyles.bulkDanger}
@@ -189,7 +188,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                     label="Close"
                     onClick={onClose}
                 />
-            </div>
-        </div>
+            </Stack>
+        </Stack>
     );
 }

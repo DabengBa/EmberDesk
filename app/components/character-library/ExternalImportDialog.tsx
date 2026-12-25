@@ -1,4 +1,4 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
@@ -117,15 +117,15 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
                 </output>
                 {rows.length > 0 && <Stack as="ul" className="external-import-results" xstyle={styles.results}>
                     {rows.map((row, index) => <Stack as="li" key={index} xstyle={styles.resultRow}>
-                        <span>{row.input}</span>
+                        <Text as="span">{row.input}</Text>
                         <strong>{translate(resultLabels[row.result])}</strong>
                     </Stack>)}
                 </Stack>}
             </>}
-            {phase === 'edit' ? <footer {...stylex.props(styles.footer)}>
+            {phase === 'edit' ? <Stack as="footer" direction="horizontal" xstyle={styles.footer}>
                 <ContractButton label="Cancel" onClick={dismiss} />
                 <ContractButton label={retrying ? 'Retry' : 'Import'} variant="primary" type="submit" disabled={!input.trim()} />
-            </footer> : phase === 'results' && <footer {...stylex.props(styles.footer)}>
+            </Stack> : phase === 'results' && <Stack as="footer" direction="horizontal" xstyle={styles.footer}>
                 {failures.length > 0 && <>
                     <ContractButton label="Import from file" onClick={() => { close(); openFilePicker(); }} />
                     <ContractButton label="Edit and retry" onClick={() => {
@@ -134,7 +134,7 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
                     }} />
                 </>}
                 <ContractButton label="Done" variant="primary" onClick={close} />
-            </footer>}
+            </Stack>}
         </form>
     </dialog>;
 }

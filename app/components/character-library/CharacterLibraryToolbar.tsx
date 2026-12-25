@@ -1,3 +1,4 @@
+import { Stack, Text } from '@astryxdesign/core';
 import { useForm } from '@tanstack/react-form';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -83,7 +84,7 @@ function ToolbarActionButton({
             aria-disabled={disabled}
         >
             <i className={`fa-solid ${icon} ${stylex.props(characterLibraryStyles.toolbarActionIcon).className ?? ''}`} aria-hidden="true" />
-            {label && <span className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</span>}
+            {label && <Text as="span" className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</Text>}
         </button>
     );
 }
@@ -254,7 +255,7 @@ function CharacterTagFilterPopover({
             className={`character-tag-filter-popover ${stylex.props(characterLibraryStyles.tagFilterPopover).className ?? ''}`}
             style={{ top: position.top, right: position.right }}
         >
-            <div {...stylex.props(characterLibraryStyles.tagFilterPopoverHead)}>
+            <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverHead}>
                 <input
                     type="search"
                     className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.tagFilterPopoverSearch).className ?? ''}`}
@@ -273,21 +274,23 @@ function CharacterTagFilterPopover({
                 >
                     <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" />
                 </button>
-            </div>
-            <div {...stylex.props(characterLibraryStyles.tagFilterPopoverList)} aria-label={translate('Tag filters')}>
+            </Stack>
+            <Stack xstyle={characterLibraryStyles.tagFilterPopoverList} aria-label={translate('Tag filters')}>
                 {visibleTags.length === 0 ? (
-                    <div {...stylex.props(characterLibraryStyles.tagFilterPopoverEmpty)}>{translate('No tags match')}</div>
+                    <Stack xstyle={characterLibraryStyles.tagFilterPopoverEmpty}>{translate('No tags match')}</Stack>
                 ) : visibleTags.map(tag => {
                     const state = String(tag.filterState ?? TAG_FILTER_STATE_KEYS.UNDEFINED).toUpperCase();
                     return (
                         <fieldset key={tag.id} aria-label={tag.name} {...stylex.props(characterLibraryStyles.tagFilterRow)}>
-                            <span
-                                {...stylex.props(characterLibraryStyles.tagFilterRowDot)}
+                            <Stack
+                                as="span"
+                                direction="horizontal"
+                                xstyle={characterLibraryStyles.tagFilterRowDot}
                                 style={{ backgroundColor: tag.color || 'var(--SmartThemeEmColor)' }}
                                 aria-hidden="true"
                             />
                             <span {...stylex.props(characterLibraryStyles.tagFilterRowName)} title={tag.name}>{tag.name}</span>
-                            <span {...stylex.props(characterLibraryStyles.tagFilterSeg)}>
+                            <Stack as="span" direction="horizontal" xstyle={characterLibraryStyles.tagFilterSeg}>
                                 <button
                                     type="button"
                                     {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.SELECTED && characterLibraryStyles.tagFilterSegSelected)}
@@ -304,13 +307,13 @@ function CharacterTagFilterPopover({
                                 >
                                     {translate('Exclude')}
                                 </button>
-                            </span>
+                            </Stack>
                         </fieldset>
                     );
                 })}
-            </div>
-            <div {...stylex.props(characterLibraryStyles.tagFilterPopoverFoot)}>
-                <span>{translate('${0} tags in use').replace('${0}', String(filters.tags.length))}</span>
+            </Stack>
+            <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverFoot}>
+                <Text as="span">{translate('${0} tags in use').replace('${0}', String(filters.tags.length))}</Text>
                 <button
                     type="button"
                     {...stylex.props(characterLibraryStyles.tagFilterPopoverManage)}
@@ -321,7 +324,7 @@ function CharacterTagFilterPopover({
                 >
                     {translate('Manage tags')}
                 </button>
-            </div>
+            </Stack>
         </dialog>,
         document.body,
     );
@@ -368,9 +371,9 @@ function CharacterTagFilterChips({
                 onClick={() => setPickerOpen(open => !open)}
             >
                 <i className="fa-solid fa-tag" aria-hidden="true" />
-                <span className="character-tag-filter-picker-label">
+                <Text as="span" className="character-tag-filter-picker-label">
                     {translate('Tag filters')}{activeCount > 0 ? ` (${activeCount})` : ''}
-                </span>
+                </Text>
                 {activeCount > 0 && <small aria-hidden="true">{activeCount}</small>}
             </button>
             {filters.activeTags.map(chip => (
@@ -453,21 +456,21 @@ export function CharacterLibraryToolbar({
     }, [nextDefaults, toolbarForm]);
 
     return (
-        <div className={`emberdesk-react-character-library-toolbar ${stylex.props(characterLibraryStyles.toolbar, libraryRefinementStyles.toolbar).className ?? ''}`}>
-            <div {...stylex.props(characterLibraryStyles.toolbarActions, libraryRefinementStyles.manageRow)}>
-                <div {...stylex.props(characterLibraryStyles.toolbarActionsInner, libraryRefinementStyles.manageActions)}>
+        <Stack className="emberdesk-react-character-library-toolbar" xstyle={[characterLibraryStyles.toolbar, libraryRefinementStyles.toolbar]}>
+            <Stack direction="horizontal" xstyle={[characterLibraryStyles.toolbarActions, libraryRefinementStyles.manageRow]}>
+                <Stack direction="horizontal" xstyle={[characterLibraryStyles.toolbarActionsInner, libraryRefinementStyles.manageActions]}>
                     <ToolbarActionButton label="New" labelKey="Character Toolbar New" icon="fa-plus" title="Create New Character" onClick={bridge.onCreateCharacter} />
                     <ToolbarActionButton icon="fa-file-arrow-up" title="Import Character from File" onClick={bridge.openCharacterFilePicker} />
                     <ToolbarActionButton icon="fa-link" title="Import content from external URL" onClick={bridge.openExternalCharacterImport} />
                     <ToolbarActionButton icon="fa-list-check" title="Bulk edit characters" titleKey="Bulk_edit_characters" command="bulk-toggle" onClick={bridge.toggleBulkEdit} />
                     {manageTags && <CharacterTagFilterChip chip={manageTags} onActivate={() => bridge.runTagFilterAction?.(manageTags.id)} />}
-                    <div id="rm_buttons_container" className={`character-library-extension-buttons ${stylex.props(characterShellStyles.buttonsContainer).className ?? ''}`} />
-                </div>
+                    <Stack direction="horizontal" id="rm_buttons_container" className="character-library-extension-buttons" xstyle={characterShellStyles.buttonsContainer} />
+                </Stack>
                 {state.isBulkEdit ? (
-                    <div {...stylex.props(characterLibraryStyles.toolbarActionsInner)}>
-                        <span id="character-library-bulk-selection-hint" className="character-library-bulk-selection-hint" aria-live="polite">
+                    <Stack direction="horizontal" xstyle={characterLibraryStyles.toolbarActionsInner}>
+                        <Text as="span" id="character-library-bulk-selection-hint" className="character-library-bulk-selection-hint" aria-live="polite">
                             {translate('Click character cards to select')}
-                        </span>
+                        </Text>
                         <output
                             data-character-library-command="bulk-selected-count"
                             className={`character-library-bulk-selected-count paginationjs-nav ${stylex.props(characterLibraryStyles.bulkSelectedCount).className ?? ''}`}
@@ -491,11 +494,11 @@ export function CharacterLibraryToolbar({
                             onClick={() => bridge.deleteSelectedInBulkMode()}
                             disabled={state.bulkSelectedCount === 0}
                         />
-                    </div>
+                    </Stack>
                 ) : null}
-            </div>
-            <div {...stylex.props(characterLibraryStyles.toolbarFields, libraryRefinementStyles.searchRow)}>
-                <div {...stylex.props(characterLibraryStyles.toolbarSearchField)}>
+            </Stack>
+            <Stack direction="horizontal" xstyle={[characterLibraryStyles.toolbarFields, libraryRefinementStyles.searchRow]}>
+                <Stack xstyle={characterLibraryStyles.toolbarSearchField}>
                     <toolbarForm.Field name="searchQuery">
                         {field => (
                             <input
@@ -514,20 +517,22 @@ export function CharacterLibraryToolbar({
                         )}
                     </toolbarForm.Field>
 
-                    <span
+                    <Text
+                        as="span"
                         data-character-library-command="search-status"
-                        className={`character-library-search-status character_search_status ${stylex.props(characterLibraryStyles.searchStatus).className ?? ''}`}
+                        className="character-library-search-status character_search_status"
+                        xstyle={characterLibraryStyles.searchStatus}
                         aria-live="polite"
                         hidden
                     >
                         {translate('Filtering characters…')}
-                    </span>
-                </div>
+                    </Text>
+                </Stack>
                 <HostedDomSlot
                     className={`character-library-toolbar-filters ${stylex.props(characterLibraryStyles.toolbarFilters).className ?? ''}`}
                     factory={tagControlsFactory}
                 />
-                <div {...stylex.props(characterLibraryStyles.toolbarField)}>
+                <Stack xstyle={characterLibraryStyles.toolbarField}>
                     <toolbarForm.Field name="sortValue">
                         {field => (
                             <select
@@ -560,10 +565,10 @@ export function CharacterLibraryToolbar({
                             </select>
                         )}
                     </toolbarForm.Field>
-                </div>
-            </div>
+                </Stack>
+            </Stack>
             <CharacterTagFilterChips filters={state.tagFilters} container={tagFilterElement} bridge={bridge} />
             <CharacterTagDrilldownChips filters={state.tagFilters} container={tagDrilldownElement} />
-        </div>
+        </Stack>
     );
 }

@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 
@@ -57,16 +58,16 @@ export function CharacterLibraryFolderRow({
             >
                 <i className={`bogus_folder_icon fa-solid fa-xl ${iconClass}`} />
             </div>
-            <div className={`flex-container wide100pLess70px character_select_container ${stylex.props(characterListStyles.rowContent).className ?? ''}`}>
-                <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock).className ?? ''}`}>
+            <Stack className="flex-container wide100pLess70px character_select_container" xstyle={characterListStyles.rowContent}>
+                <Stack direction="horizontal" className="wide100p character_name_block" xstyle={characterListStyles.nameBlock}>
                     <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName).className ?? ''}`} title={`[Folder] ${name}`}>{name}</span>
                     <small className={`ch_additional_info bogus_folder_counter ${stylex.props(characterListStyles.additionalInfo, characterListStyles.nameLastChild).className ?? ''}`}>{counter}</small>
-                </div>
-                <small className={`character_name_block_sub_line bogus_folder_hidden_counter ${stylex.props(characterListStyles.subLine).className ?? ''}`}>
+                </Stack>
+                <Stack as="small" direction="horizontal" className="character_name_block_sub_line bogus_folder_hidden_counter" xstyle={characterListStyles.subLine}>
                     {hiddenCount > 0 ? `${hiddenCount} hidden` : ''}
-                </small>
-                <div className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${stylex.props(characterListStyles.rowInlineTags, tagStyles.tagsInline, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`} />
-            </div>
+                </Stack>
+                <Stack direction="horizontal" className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${stylex.props(characterListStyles.rowInlineTags, tagStyles.tagsInline, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`} />
+            </Stack>
         </button>
     );
 }

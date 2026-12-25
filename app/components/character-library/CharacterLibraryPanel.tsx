@@ -1,7 +1,6 @@
 import { Link, Stack } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as stylex from '@stylexjs/stylex';
 import {
     Virtualizer,
     elementScroll,
@@ -148,10 +147,10 @@ function CharacterLibraryPagination({
     };
 
     return createPortal(
-        <div className="paginationjs" data-react-pagination-owner="react">
-            <div className="paginationjs-nav J-paginationjs-nav">{pagination.label}</div>
+        <Stack direction="horizontal" className="paginationjs" data-react-pagination-owner="react">
+            <Stack className="paginationjs-nav J-paginationjs-nav">{pagination.label}</Stack>
             {totalPages > 1 && (
-                <div className="paginationjs-pages">
+                <Stack className="paginationjs-pages">
                     <Stack as="ul" direction="horizontal">
                         <PaginationNavItem
                             className={`paginationjs-first${isFirstPage ? ' disabled' : ' J-paginationjs-first'}`}
@@ -186,9 +185,9 @@ function CharacterLibraryPagination({
                             onNavigate={goToPage}
                         />
                     </Stack>
-                </div>
+                </Stack>
             )}
-            <div className="paginationjs-size-changer">
+            <Stack className="paginationjs-size-changer">
                 <select
                     className="J-paginationjs-size-select"
                     aria-label="Characters per page"
@@ -199,8 +198,8 @@ function CharacterLibraryPagination({
                         <option key={option} value={String(option)}>{`${option} ${translate('/ page')}`}</option>
                     ))}
                 </select>
-            </div>
-        </div>,
+            </Stack>
+        </Stack>,
         container,
     );
 }
@@ -360,7 +359,7 @@ function CharacterLibraryVirtualRows({
     }, [virtualizer, state.scrollElement]);
 
     return (
-        <div
+        <Stack
             className="character-library-react-panel"
             style={{ height: `${totalSize}px`, position: 'relative', width: '100%' }}
         >
@@ -372,9 +371,10 @@ function CharacterLibraryVirtualRows({
                 }
 
                 return (
-                    <div
+                    <Stack
                         key={rowEntities[0]?.renderKey ?? `${rowEntities[0]?.type}:${rowEntities[0]?.id}`}
-                        className={`character-library-react-panel__row ${stylex.props(characterLibraryStyles.panelRow, characterListStyles.virtualRow).className ?? ''}`}
+                        className="character-library-react-panel__row"
+                        xstyle={[characterLibraryStyles.panelRow, characterListStyles.virtualRow]}
                         data-index={item.index}
                         ref={virtualizer.measureElement}
                         style={{
@@ -386,8 +386,9 @@ function CharacterLibraryVirtualRows({
                         }}
                     >
                         {rowEntities.map(rowEntity => (
-                            <div
-                                className={`character-library-react-panel__cell ${stylex.props(characterLibraryStyles.panelCell).className ?? ''}`}
+                            <Stack
+                                className="character-library-react-panel__cell"
+                                xstyle={characterLibraryStyles.panelCell}
                                 key={rowEntity.renderKey ?? `${rowEntity.type}:${rowEntity.id}`}
                             >
                                 <EntityRow
@@ -397,12 +398,12 @@ function CharacterLibraryVirtualRows({
                                     selectedCharacterIds={selectedCharacterIds}
                                     activeCharacterId={activeCharacterId}
                                 />
-                            </div>
+                            </Stack>
                         ))}
-                    </div>
+                    </Stack>
                 );
             })}
-        </div>
+        </Stack>
     );
 }
 
