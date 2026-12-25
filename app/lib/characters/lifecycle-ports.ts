@@ -227,7 +227,7 @@ export function installCharacterLifecycle() {
         renameTagKey: forward(renameTagKey),
         cancelCharacterSave: () => cancelDebounce(saveCharacterDebounced),
         saveChatConditional: forward(saveChatConditional),
-        saveSettingsDebounced: forward(saveSettingsDebounced),
+        saveSettingsDebounced: (...args: unknown[]) => saveSettingsDebounced(...args),
         selectCharacterById: forward(selectCharacterById),
         select_rm_characters: forward(select_rm_characters),
         select_rm_create: forward(select_rm_create),

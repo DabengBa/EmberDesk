@@ -127,7 +127,7 @@ const openedKeys: Record<string, string> = {
     WorldInfo: 'WINavOpened', RegexPanel: 'RegexNavOpened', SettingsPanel: 'SettingsNavOpened',
 };
 const lockedKeys: Record<string, string> = { 'left-nav-panel': 'LNavLockOn', 'right-nav-panel': 'NavLockOn' };
-const outsidePointerExclusions = '#character_cross, #avatar-and-name-block, #shadow_popup, .popup, #world_popup, .ui-widget, .text_pole, #toast-container, .wi-content-editor-modal, dialog[data-local-dialog], [data-react-workspace-shell-chrome]';
+const outsidePointerExclusions = '#character_cross, #avatar-and-name-block, #export_format_popup, #shadow_popup, .popup, #world_popup, .ui-widget, .text_pole, #toast-container, .wi-content-editor-modal, dialog[data-local-dialog], [data-react-workspace-shell-chrome]';
 
 export function bindWorkspacePanelDismissal(ports: {
     page: Document;
