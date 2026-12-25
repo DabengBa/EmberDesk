@@ -79,6 +79,7 @@ import { SlidingHighlight } from './components/controls/SlidingHighlight';
 import { Button, Stack, Theme, ToggleButton } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 interface WorkspacePanelDockDispatchResult {
     locked?: boolean;
@@ -373,7 +374,7 @@ export function ReactWorkspaceShellChrome({
                         }, 0);
                     };
                     const navXstyle = [workspaceShellStyles.navButton, isNavActive ? workspaceShellStyles.navButtonActive : null];
-                    const navIcon = <i className={`fa-solid ${entry.icon}`} aria-hidden="true" />;
+                    const navIcon = <AppIcon name={entry.icon} />;
                     const navLabel = <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>;
                     return (
                         <Fragment key={entry.command}>
@@ -427,7 +428,7 @@ export function ReactWorkspaceShellChrome({
                         openHotkeysCheatSheet();
                     }}
                 >
-                    <i className="fa-solid fa-keyboard" aria-hidden="true" />
+                    <AppIcon name="keyboard" />
                     <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{translate('Shortcuts')}</span>
                 </button>
             </Stack>

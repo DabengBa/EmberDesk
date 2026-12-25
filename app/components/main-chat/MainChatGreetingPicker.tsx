@@ -7,6 +7,7 @@ import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { MainChatGreetingsSnapshot } from '../../stores/chat-store';
 import { getAdjacentGreetingIndex } from '../../lib/chat/greetings';
 import { mainChatGreetingPickerStyles as styles } from './MainChatGreetingPicker.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 function greetingSummary(text: string, query: string) {
     const normalized = text.replace(/\s+/g, ' ').trim();
@@ -147,7 +148,7 @@ export function MainChatGreetingPicker({
                     xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
                     label={translate('Previous greeting')}
                     aria-disabled={busy || !greetings.canSelect}
-                    icon={<i className="fa-solid fa-chevron-left" aria-hidden="true" />}
+                    icon={<AppIcon name="chevron-left" />}
                     onPointerDown={markUserInteraction}
                     onClick={() => switchGreeting(-1)}
                 />
@@ -162,7 +163,7 @@ export function MainChatGreetingPicker({
                     xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
                     label={translate('Next greeting')}
                     aria-disabled={busy || !greetings.canSelect}
-                    icon={<i className="fa-solid fa-chevron-right" aria-hidden="true" />}
+                    icon={<AppIcon name="chevron-right" />}
                     onPointerDown={markUserInteraction}
                     onClick={() => switchGreeting(1)}
                 />
@@ -179,7 +180,7 @@ export function MainChatGreetingPicker({
                     label={translate('Select greeting')}
                     aria-keyshortcuts="ArrowLeft ArrowRight"
                     aria-disabled={busy || !greetings.canSelect}
-                    icon={<i className="fa-solid fa-chevron-down" aria-hidden="true" />}
+                    icon={<AppIcon name="chevron-down" />}
                     onPointerDown={markUserInteraction}
                     onClick={openPicker}
                     onKeyDown={event => {
@@ -214,7 +215,7 @@ export function MainChatGreetingPicker({
                                 xstyle={styles.closeButton}
                                 label={translate('Cancel and close')}
                                 isDisabled={busy}
-                                icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                                icon={<AppIcon name="xmark" />}
                                 onClick={close}
                             />
                         </Stack>
@@ -265,7 +266,7 @@ export function MainChatGreetingPicker({
                                 <Text as="p" xstyle={styles.previewText}>{previewGreeting?.text ?? translate('Change or clear the search to see more.')}</Text>
                             </Stack>
                         </Stack>
-                        {error ? <Text as="p" xstyle={styles.status} role="alert"><i className="fa-solid fa-circle-exclamation" aria-hidden="true" /> {error}</Text> : null}
+                        {error ? <Text as="p" xstyle={styles.status} role="alert"><AppIcon name="circle-exclamation" /> {error}</Text> : null}
                         <Stack direction="horizontal" xstyle={styles.actions}>
                             <Button type="button" variant="secondary" size="sm" label={translate('Cancel')} className="menu_button" xstyle={styles.action} isDisabled={busy} onClick={close}>{translate('Cancel')}</Button>
                             <Button

@@ -12,6 +12,7 @@ import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.
 import { aiConfigControlStyles } from './ai-config-controls.styles';
 import { presetActionStyles } from './preset-actions.styles';
 import { toSafeString } from '../../lib/utils/string.ts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 let lastNumericWheel = 0;
 
@@ -138,7 +139,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                             onClick={() => void run(() => presetService.create())}
                                             tooltip={translate('New preset')}
                                             label={translate('New preset')}
-                                            icon={<i className="fa-solid fa-file-circle-plus" aria-hidden="true" />}
+                                            icon={<AppIcon name="file-circle-plus" />}
                                         />
                                         <PresetActionsMenu busy={busy} onRename={() => void run(() => presetService.renameCurrent())} onRestore={() => void run(() => presetService.restoreCurrent())} onDelete={() => void run(() => presetService.deleteCurrent())} onImport={file => void run(() => presetService.importFile(file))} onExport={() => void run(() => presetService.exportFile())} />
                                     </Stack>

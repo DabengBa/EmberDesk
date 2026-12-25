@@ -7,6 +7,7 @@ import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterPopupStyles as styles } from './character-popup.styles';
 import { animation_duration, animation_easing } from '../../lib/workspace-motion';
 import { transitionOpacity } from '../../lib/chat/ui-motion';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 type PromptFieldProps = {
     id: string;
@@ -21,7 +22,7 @@ function PromptField({ id, name, label, placeholder, rows, onFieldInput }: Promp
     return <Stack>
         <Heading level={4} className="flex-container alignItemsBaseline">
             <Text as="span">{translate(label)}</Text>
-            <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for={id} label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+            <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for={id} label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
         </Heading>
         <textarea id={id} onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name={name} data-macros data-i18n={`[placeholder]${placeholder}`} placeholder={placeholder} form="form_create" className="text_pole" autoComplete="off" rows={rows}></textarea>
         <Stack direction="horizontal" className="extension_token_counter">
@@ -62,14 +63,14 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
                 <Heading level={3} id="character_popup-button-h3" className="margin0" xstyle={styles.title}>Character</Heading> <Text as="span">{translate('- Advanced Definitions')}</Text>
             </Stack>
             <Divider />
-            <IconButton id="character_cross" variant="ghost" label={translate('Close')} onClick={onClose} icon={<i className="fa-solid fa-circle-xmark" aria-hidden="true" />} />
+            <IconButton id="character_cross" variant="ghost" label={translate('Close')} onClick={onClose} icon={<AppIcon name="circle-xmark" />} />
             <Stack className="inline-drawer">
                 <button type="button" className="inline-drawer-toggle inline-drawer-header" data-workspace-inline="react" aria-label={translate('Prompt Overrides')} aria-expanded={prompts.open} onClick={prompts.onClick}>
                     <Heading level={4}>
                         <Text as="span">{translate('Prompt Overrides')}</Text>
                         <small>{translate('(For Chat Completion and Instruct Mode)')}</small>
                     </Heading>
-                    <Stack as="span" direction="horizontal" className={`inline-drawer-icon fa-solid ${prompts.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`} />
+                    <Stack as="span" direction="horizontal" className={`inline-drawer-icon ${prompts.open ? 'up' : 'down'}`}><AppIcon name={prompts.open ? 'circle-chevron-up' : 'circle-chevron-down'} /></Stack>
                 </button>
                 <Stack ref={prompts.content} hidden={!prompts.open} xstyle={!prompts.open ? styles.hidden : undefined} className={`inline-drawer-content${prompts.open ? ' openInlineDrawer' : ''}`}>
                     <small>{translate("Insert {{original}} into either box to include the respective default prompt from system settings.")}</small>
@@ -84,7 +85,7 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
                         <Text as="span">{translate("Creator's Metadata")}</Text>
                         <small>{translate('(Not sent with the AI Prompt)')}</small>
                     </Heading>
-                    <Stack as="span" direction="horizontal" className={`inline-drawer-icon fa-solid ${metadata.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`} />
+                    <Stack as="span" direction="horizontal" className={`inline-drawer-icon ${metadata.open ? 'up' : 'down'}`}><AppIcon name={metadata.open ? 'circle-chevron-up' : 'circle-chevron-down'} /></Stack>
                 </button>
                 <Stack ref={metadata.content} hidden={!metadata.open} xstyle={!metadata.open ? styles.hidden : undefined} className={`inline-drawer-content${metadata.open ? ' openInlineDrawer' : ''}`}>
                     <small>{translate('Everything here is optional')}</small>
@@ -102,14 +103,14 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
                         <Stack className="flex1">
                             <Heading level={4} className="flex-container alignItemsBaseline">
                                 <Text as="span">{translate("Creator's Notes")}</Text>
-                                <IconButton variant="ghost" className="editor_maximize" xstyle={styles.maximizeButton} data-for="creator_notes_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                <IconButton variant="ghost" className="editor_maximize" xstyle={styles.maximizeButton} data-for="creator_notes_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
                             </Heading>
                             <textarea id="creator_notes_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="creator_notes" data-i18n="[placeholder](Describe the bot, give use tips, or list the chat models it has been tested on. This will be displayed in the character list.)" placeholder="(Describe the bot, give use tips, or list the chat models it has been tested on. This will be displayed in the character list.)" form="form_create" className="text_pole" autoComplete="off" rows={4}></textarea>
                         </Stack>
                         <Stack className="flex1">
                             <Heading level={4} className="flex-container alignItemsBaseline">
                                 <Text as="span">{translate('Tags to Embed')}</Text>
-                                <IconButton variant="ghost" className="editor_maximize" xstyle={styles.maximizeButton} data-for="tags_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                <IconButton variant="ghost" className="editor_maximize" xstyle={styles.maximizeButton} data-for="tags_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
                             </Heading>
                             <textarea id="tags_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="tags" data-i18n="[placeholder](Write a comma-separated list of tags)" placeholder="(Write a comma-separated list of tags)" form="form_create" className="text_pole" autoComplete="off" rows={4}></textarea>
                         </Stack>
@@ -120,9 +121,9 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
             <Stack id="scenario_div">
                 <Heading level={4} className="flex-container alignItemsBaseline">
                     <Text as="span">{translate('Scenario')}</Text>
-                    <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="scenario_pole" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                    <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="scenario_pole" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
                     <Link href="usage/core-concepts/characterdesign/#scenario" className="notes-link" target="_blank" rel="noreferrer" aria-label="Scenario documentation">
-                        <Stack as="span" direction="horizontal" className="fa-solid fa-circle-question note-link-span" aria-hidden="true" />
+                        <Stack as="span" direction="horizontal" className="note-link-span" aria-hidden="true"><AppIcon name="circle-question" /></Stack>
                     </Link>
                 </Heading>
                 <textarea id="scenario_pole" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="scenario" data-macros data-i18n="[placeholder](Circumstances and context of the interaction)" placeholder="(Circumstances and context of the interaction)" className={`text_pole ${stylex.props(styles.scenarioTextarea).className ?? ''}`} defaultValue="" autoComplete="off" form="form_create" rows={4}></textarea>
@@ -134,7 +135,7 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
                 <Stack className="flex1">
                     <Heading level={4} className="flex-container alignItemsBaseline">
                         <Text as="span">{translate("Character's Note")}</Text>
-                        <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="depth_prompt_prompt" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                        <IconButton variant="ghost" className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="depth_prompt_prompt" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
                     </Heading>
                     <textarea id="depth_prompt_prompt" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="depth_prompt_prompt" data-macros className="text_pole" rows={5} autoComplete="off" form="form_create" data-i18n="[placeholder](Text to be inserted in-chat @ designated depth and role)" placeholder="(Text to be inserted in-chat @ designated depth and role)"></textarea>
                 </Stack>

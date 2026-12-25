@@ -7,6 +7,7 @@ import * as stylex from '@stylexjs/stylex';
 import { listStyles } from './prompt-list.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { PipelineStepRows, PromptOrderRows, type RowReorder } from './PromptPanelRows';
+import { AppIcon } from '@/components/icons/AppIcon';
 // Row geometry contract: listStyles.row + pipelineRow and the model input binding are owned by this panel.
 
 export interface PromptPanelPrompt {
@@ -94,7 +95,7 @@ export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }
             className="prompt-panel-add-btn"
             xstyle={listStyles.headerButton}
             tooltip={translate('New prompt')}
-            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            icon={<AppIcon name="plus" />}
             label={translate('新增')}
             onClick={() => bridge.addPrompt()}
         />
@@ -114,7 +115,7 @@ export function PromptInspectorButton({ bridge }: { bridge: PromptPanelBridge })
             className="prompt-panel-add-btn"
             xstyle={listStyles.headerButton}
             tooltip={translate('Preview the request that would be sent to the AI (nothing is sent)')}
-            icon={<i className="fa-solid fa-eye" aria-hidden="true" />}
+            icon={<AppIcon name="eye" />}
             label={translate('View Prompt')}
             onClick={() => bridge.openPromptInspector?.()}
         />
@@ -385,7 +386,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         xstyle={listStyles.menuButton}
                         onClick={() => bridge.addPipelineStep()}
                         tooltip={translate('Add a tool round')}
-                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                        icon={<AppIcon name="plus" />}
                         label={translate('Step')}
                     />}
                     <input
@@ -416,7 +417,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                 className="right_menu_button"
                                 label={translate('Close')}
                                 tooltip={translate('Close')}
-                                icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                                icon={<AppIcon name="xmark" />}
                                 onClick={() => setContentPopup(null)}
                             />
                         </Stack>

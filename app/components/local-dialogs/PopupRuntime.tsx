@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent,
 import DOMPurify from 'dompurify';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
 import { Button, IconButton, Stack, Text, Theme } from '@astryxdesign/core';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -202,7 +203,7 @@ function CustomInput({ input, translate }: { input: CustomPopupInput; translate:
         {!checkbox && (input.type === 'textarea'
             ? <textarea {...field} className="text_pole result-control" rows={input.rows ?? 1} placeholder={input.tooltip ?? ''} defaultValue={String(input.defaultState ?? '')} />
             : <input {...field} className="text_pole result-control" type={input.type ?? 'text'} min={input.min ?? undefined} max={input.max ?? undefined} step={input.step ?? undefined} placeholder={input.tooltip ?? ''} defaultValue={String(input.defaultState ?? '')} />)}
-        {checkbox && input.tooltip ? <i className="fa-solid fa-circle-info opacity50p" aria-label={input.tooltip} title={input.tooltip} /> : null}
+        {checkbox && input.tooltip ? <span className="opacity50p" aria-label={input.tooltip} title={input.tooltip}><AppIcon name="circle-info" /></span> : null}
     </label>;
 }
 
@@ -310,7 +311,7 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
     const customButton = (button: CustomPopupButton, index: number) => <Button key={index} variant="ghost" size="sm"
         className={`menu_button popup-button-custom result-control ${button.result === popup.defaultResult ? 'menu_button_default' : ''} ${Array.isArray(button.classes) ? button.classes.join(' ') : button.classes ?? ''} ${button.icon ? 'menu_button_icon' : ''} ${stylex.props(m3DeleteDialogStyles.dangerButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`}
         data-result={button.result === null ? 'null' : button.result} data-i18n={button.text} tooltip={button.tooltip ?? undefined}
-        icon={button.icon ? <i className={`fa-solid ${button.icon}`} aria-hidden="true" /> : undefined}
+        icon={button.icon ? <AppIcon name={button.icon} /> : undefined}
         label={translate(button.text)}
         onClick={event => {
             event.stopPropagation();
@@ -361,7 +362,7 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
             {popup.type === CROP ? <fieldset className={`popup-crop-controls ${stylex.props(popupCropStyles.controls, popupCropStyles.group).className ?? ''}`} aria-label={translate('Adjust crop selection')}>
                 {cropActions.map(([label, icon, x, y, scale]) => <IconButton key={label} variant="ghost" size="sm" className={`menu_button ${stylex.props(popupCropStyles.button).className ?? ''}`} tooltip={translate(label)} label={translate(label)} isDisabled={!cropReady} onClick={() => {
                     cropperRef.current?.adjust(x, y, scale);
-                }} icon={<i className={`fa-solid ${icon}`} aria-hidden="true" />} />)}
+                }} icon={<AppIcon name={icon} />} />)}
             </fieldset> : null}
             <textarea ref={attach.mainInput} className={`popup-input text_pole result-control auto-select ${stylex.props(m3PopupStyles.input, popupControlStyles.input, popupLayoutStyles.maximizedTextarea).className ?? ''}`} rows={options.rows ?? 1}
                 data-result="1" data-result-event="submit" style={{ display: popup.type === INPUT ? 'block' : 'none' }}
@@ -380,8 +381,8 @@ function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, ca
                 {customButtons.filter(button => !button.beforeCancel && button.appendAtEnd).map(customButton)}
             </Stack>
         </Stack>
-        <button ref={attach.closeButton} type="button" className={`popup-button-close right_menu_button fa-solid fa-circle-xmark ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"
-            title={translate('Close popup')} aria-label={translate('Close popup')} style={{ display: popup.type === DISPLAY ? 'block' : 'none' }} />
+        <button ref={attach.closeButton} type="button" className={`popup-button-close right_menu_button ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"
+            title={translate('Close popup')} aria-label={translate('Close popup')} style={{ display: popup.type === DISPLAY ? 'block' : 'none' }}><AppIcon name="circle-xmark" /></button>
     </dialog>;
 }
 

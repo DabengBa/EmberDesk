@@ -5,6 +5,7 @@ import { styles } from './tag-management.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { TagColorField, TagManagementRuntime, TagSortMode } from './types';
 import { TagManagementRow } from './TagManagementRow';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 type ToastrLike = {
     error?(message: string): void;
@@ -148,10 +149,10 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
             <Stack direction="horizontal" className="title_restorable alignItemsBaseline" xstyle={styles.header}>
                 <Heading level={3}>{translate('Tag Management')}</Heading>
                 <Stack direction="horizontal" className="flex-container alignItemsBaseline" xstyle={styles.actions}>
-                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<i className="fa-solid fa-scissors" aria-hidden="true" />} onClick={handlePrune} />
-                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} onClick={() => commands.backupTags()} />
-                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_restore" label="Restore" title="Restore tags from a file" icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} onClick={restoreClick} />
-                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_create" label="Create" title="Create a new tag" icon={<i className="fa-solid fa-plus" aria-hidden="true" />} onClick={handleCreate} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<AppIcon name="scissors" />} onClick={handlePrune} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<AppIcon name="file-export" />} onClick={() => commands.backupTags()} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_restore" label="Restore" title="Restore tags from a file" icon={<AppIcon name="file-import" />} onClick={restoreClick} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_create" label="Create" title="Create a new tag" icon={<AppIcon name="plus" />} onClick={handleCreate} />
                     <input
                         ref={restoreInputRef}
                         type="file"

@@ -2,6 +2,7 @@ import { Button, Stack, Text } from '@astryxdesign/core';
 import type { KeyboardEvent } from 'react';
 import type { MainChatTurnSummaryRecord } from '../../stores/chat-store';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { turnSummaryCardStyles as styles } from './turn-summary-card.styles';
 
 // Native buttons dispatch their own click for Enter/Space; keep those keydowns
@@ -64,7 +65,7 @@ export function TurnSummaryCard({
                 <Text as="span" className="turn-summary-text" xstyle={[styles.text, expanded && styles.textExpanded]}>{summary.text || translate('Summarizing…')}</Text>
                 <Stack as="span" direction="horizontal" className="turn-summary-action" xstyle={styles.action}>
                     {expanded ? translate('Collapse') : translate('${0} msgs').replace('${0}', String(summary.coveredMessageIds.length))}
-                    <i className={`fa-solid ${expanded ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
+                    <AppIcon name={expanded ? 'chevron-up' : 'chevron-down'} />
                 </Stack>
             </Button>
         </Stack>

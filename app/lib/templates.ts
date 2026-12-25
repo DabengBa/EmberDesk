@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { inlineSvgIcon } from './icons/inline-svg';
 import { applyLocale } from './i18n/runtime';
 import { toSafeString } from './utils/string.ts';
 
@@ -38,11 +39,11 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
         <b data-i18n="Note:">Note:</b> <span data-i18n="this chat is temporary and will be deleted as soon as you leave it.">this chat is temporary and will be deleted as soon as you leave it.</span>
     </div>
     <button class="assistant_note_import menu_button menu_button_icon margin0" data-i18n="[title]Import from JSONL" title="Import from JSONL">
-        <i class="fa-solid fa-file-import"></i>
+        ${inlineSvgIcon('file-import')}
         <span data-i18n="Load">Load</span>
     </button>
     <button class="assistant_note_export menu_button menu_button_icon margin0" data-i18n="[title]Export as JSONL" title="Export as JSONL">
-        <i class="fa-solid fa-file-export"></i>
+        ${inlineSvgIcon('file-export')}
         <span data-i18n="Save">Save</span>
     </button>
 </div>`,
@@ -160,7 +161,7 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
         <span data-i18n="To change the preference later, use the">
             To change the preference later, use the
         </span>
-        <code class="fa-solid fa-palette"></code>
+        <code>${inlineSvgIcon('palette')}</code>
         <span data-i18n="button in the Creator's Notes block.">
             button in the Creator's Notes block.
         </span>
@@ -227,7 +228,7 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
 <div>
     <small>
         <span data-i18n="help_hotkeys_21">Works in the chatbar and textareas marked with this icon:</span>
-        <code><i class="fa-brands fa-markdown"></i></code>
+        <code>${inlineSvgIcon('markdown')}</code>
     </small>
 </div>
 <ul>
@@ -252,14 +253,14 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
         <h3 data-i18n="Sampler Select">Sampler Select</h3>
         <div class="flex-container alignItemsBaseline">
             <div id="resetSelectedSamplers" class="menu_button menu_button_icon" data-i18n="[title]Reset custom sampler selection" title="Reset custom sampler selection">
-                <i class="fa-solid fa-recycle"></i>
+                ${inlineSvgIcon('recycle')}
                 <span data-i18n="Reset">Reset</span>
             </div>
             <div id="prioritizeManuallySelectedSamplers" class="menu_button menu_button_icon" data-i18n="[title]Prioritize showing samplers manually selected from this popup." title="Prioritize showing samplers manually selected from this popup.">
-                <i class="fa-solid fa-lock"></i>
+                ${inlineSvgIcon('lock')}
                 <span data-i18n="Prioritize">Prioritize</span>
             </div>
-            <div class="margin5 fa-solid fa-exclamation-circle" data-i18n="[title]Toggle on to force the samplers selected in this menu to be shown when switching to the current API Type (API Connections Panel). By default, EmberDesk automatically selects samplers used or needed by the selected API Type." title="Toggle on to force the samplers selected in this menu to be shown when switching to the current API Type (API Connections Panel). By default, EmberDesk automatically selects samplers used or needed by the selected API Type."></div>
+            <div class="margin5" data-i18n="[title]Toggle on to force the samplers selected in this menu to be shown when switching to the current API Type (API Connections Panel). By default, EmberDesk automatically selects samplers used or needed by the selected API Type." title="Toggle on to force the samplers selected in this menu to be shown when switching to the current API Type (API Connections Panel). By default, EmberDesk automatically selects samplers used or needed by the selected API Type.">${inlineSvgIcon('exclamation-circle')}</div>
         </div>
     </div>
     <small data-i18n="Here you can toggle the display of individual samplers. (WIP)">Here you can toggle the display of individual samplers. (WIP)</small>
@@ -270,7 +271,7 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
     <div class="title_restorable alignItemsBaseline">
         <h3><span data-i18n="Chat Character Settings Override" class="margin0">Chat Character Settings Override</span></h3>
         <div class="menu_button menu_button_icon remove_scenario_override">
-            <i class="fa-solid fa-trash-can "></i>
+            ${inlineSvgIcon('trash-can')}
             <span data-i18n="Remove">Remove</span>
         </div>
     </div>
@@ -283,7 +284,7 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
     <div class="wide100p flex-container flexFlowColumn">
         <h4 class="flex-container alignItemsBaseline">
             <span data-i18n="Scenario">Scenario</span>
-            <i class="editor_maximize fa-solid fa-expand right_menu_button" data-for="chat_scenario_override" title="Expand the editor" data-i18n="[title]Expand the editor"></i>
+            <span class="editor_maximize right_menu_button" data-for="chat_scenario_override" title="Expand the editor" data-i18n="[title]Expand the editor">${inlineSvgIcon('expand')}</span>
         </h4>
         <div>
             <textarea id="chat_scenario_override" class="chat_scenario text_pole" rows="6" data-i18n="[placeholder]Type Scenario here..." placeholder="Type Scenario here..."></textarea>
@@ -292,11 +293,11 @@ const BUILTIN_TEMPLATES: Record<TemplateId, TemplateBuilder> = {
             <span data-i18n="Main Prompt">Main Prompt</span>
             <small>
                 <small>&mdash;</small>
-                <i class="fa-solid fa-user-cog"></i>
+                ${inlineSvgIcon('user-cog')}
                 <b data-i18n="Prefer Char. Prompt">Prefer Char. Prompt</b>
                 <span data-i18n="MUST be enabled!">MUST be enabled!</span>
             </small>
-            <i class="editor_maximize fa-solid fa-expand right_menu_button" data-for="chat_system_prompt_override" title="Expand the editor" data-i18n="[title]Expand the editor"></i>
+            <span class="editor_maximize right_menu_button" data-for="chat_system_prompt_override" title="Expand the editor" data-i18n="[title]Expand the editor">${inlineSvgIcon('expand')}</span>
         </h4>
         <div>
             <textarea id="chat_system_prompt_override" class="chat_system_prompt text_pole" rows="6" data-i18n="[placeholder]Type System Prompt here..." placeholder="Type System Prompt here..."></textarea>

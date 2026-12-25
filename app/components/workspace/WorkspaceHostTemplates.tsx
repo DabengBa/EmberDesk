@@ -1,6 +1,7 @@
 import { Button, Divider, Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 // Native-reuse entity/tag templates still cloned by legacy tag and avatar helpers.
 function WorkspaceHostEntityTemplates() {
@@ -12,13 +13,13 @@ function WorkspaceHostEntityTemplates() {
             <Stack id="tag_template" className="template_element">
                 <Stack as="span" direction="horizontal" id="" className="tag">
                     <Stack as="span" direction="horizontal" className="tag_name" />
-                    <i className="fa-solid fa-circle-xmark tag_remove"></i>
+                    <AppIcon name="circle-xmark" size="sm" className="tag_remove" />
                 </Stack>
             </Stack>
             <Stack id="bogus_folder_template" className="template_element">
                 <Stack className="bogus_folder_select entity_block flex-container wide100p alignitemsflexstart">
                     <Stack className="avatar flex alignitemscenter textAlignCenter">
-                        <i className="bogus_folder_icon fa-solid fa-xl"></i>
+                        <AppIcon name="folder" size="lg" className="bogus_folder_icon" />
                     </Stack>
                     <Stack className="flex-container wide100pLess70px character_select_container">
                         <Stack className="wide100p character_name_block">
@@ -48,7 +49,7 @@ function WorkspaceHostGreetingTemplates() {
                     <Stack className="title_restorable">
                         <Heading level={3}><Text as="span" data-i18n="Alternate Greetings" className="mdhotkey_location">Alternate Greetings</Text></Heading>
                         <Stack className="menu_button menu_button_icon add_alternate_greeting">
-                            <i className="fa-solid fa-plus"></i>
+                            <AppIcon name="plus" />
                             <Text as="span" data-i18n="Add">Add</Text>
                         </Stack>
                     </Stack>
@@ -58,7 +59,7 @@ function WorkspaceHostGreetingTemplates() {
                     <Divider />
                     <Stack className="alternate_greetings_list flexFlowColumn flex-container wide100p">
                         <strong className="alternate_grettings_hint margin-bot-10px">
-                            <Text as="span" data-i18n="alternate_greetings_hint_1">Click the</Text> <i className="fa-solid fa-plus"></i> <Text as="span" data-i18n="alternate_greetings_hint_2">button to get started!</Text>
+                            <Text as="span" data-i18n="alternate_greetings_hint_1">Click the</Text> <AppIcon name="plus" /> <Text as="span" data-i18n="alternate_greetings_hint_2">button to get started!</Text>
                         </strong>
                     </Stack>
                 </Stack>
@@ -70,17 +71,17 @@ function WorkspaceHostGreetingTemplates() {
                             <Stack className="title_restorable gap5px">
                                 <Stack className="flex-container alignItemsCenter">
                                     <strong id="alternate_greeting_title"><Text as="span" data-i18n="Alternate Greeting #">Alternate Greeting #</Text><Stack as="span" direction="horizontal" className="greeting_index" /></strong>
-                                    <Button variant="ghost" size="sm" isIconOnly className="editor_maximize fa-solid fa-expand right_menu_button" tooltip="Expand the editor" label="Expand the editor" data-i18n="[title]Expand the editor;[aria-label]Expand the editor" />
+                                    <Button variant="ghost" size="sm" isIconOnly icon={<AppIcon name="expand" />} className="editor_maximize right_menu_button" tooltip="Expand the editor" label="Expand the editor" data-i18n="[title]Expand the editor;[aria-label]Expand the editor" />
                                 </Stack>
                                 <Stack as="span" direction="horizontal" className="expander" />
                                 <div className="menu_button menu_button_icon move_up_alternate_greeting" title="Move up" data-i18n="[title]Move up">
-                                    <i className="fa-solid fa-chevron-up"></i>
+                                    <AppIcon name="chevron-up" />
                                 </div>
                                 <div className="menu_button menu_button_icon move_down_alternate_greeting" title="Move down" data-i18n="[title]Move down">
-                                    <i className="fa-solid fa-chevron-down"></i>
+                                    <AppIcon name="chevron-down" />
                                 </div>
                                 <Stack className="menu_button menu_button_icon delete_alternate_greeting">
-                                    <i className="fa-solid fa-trash-alt"></i>
+                                    <AppIcon name="trash-alt" />
                                     <Text as="span" data-i18n="Delete">Delete</Text>
                                 </Stack>
                             </Stack>

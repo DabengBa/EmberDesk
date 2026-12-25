@@ -8,6 +8,7 @@ import { formatLocaleDateTime, translate as t } from '../../lib/i18n/index.ts';
 import { chatBackupsQueryKey } from '../../lib/workspace-queries';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
 import { ChatBackupsBrowserList, type ChatBackupInfo } from './ChatBackupsBrowserList';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export interface ChatBackupsCommands {
     restoreChatBackup(name: string): Promise<string[] | null>;
@@ -238,7 +239,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                 size="sm"
                 label={t('Backups')}
                 tooltip={t('Browse chat backups')}
-                icon={<i className="fa-solid fa-box-open" aria-hidden="true" />}
+                icon={<AppIcon name="box-open" />}
                 className="menu_button"
                 xstyle={triggerStyle}
                 data-chat-backups-toggle="true"

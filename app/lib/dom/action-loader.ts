@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import { actionLoaderStyles } from '@/styles/action-loader.styles';
 
 import toastr from '../notifications.ts';
+import { inlineSvgIcon } from '../icons/inline-svg';
 import { t } from '../i18n/runtime.ts';
 import { stopGeneration } from '../generation/facade.ts';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.ts';
@@ -131,7 +132,8 @@ export class ActionLoaderHandle {
         if (toastMode === ActionLoaderToastMode.STOPPABLE) {
             const stopButton = document.createElement('button');
             stopButton.type = 'button';
-            stopButton.className = 'fa-solid fa-stop-circle action-loader-stop interactable';
+            stopButton.className = 'action-loader-stop interactable';
+            stopButton.innerHTML = inlineSvgIcon('stop-circle');
             className(stopButton, classes.stop);
             stopButton.title = stopTooltip;
             stopButton.setAttribute('aria-label', stopTooltip);
@@ -253,7 +255,8 @@ export function createDefaultLoaderOverlay(): HTMLDivElement {
     loaderElement.id = 'loader';
     const spinnerElement = document.createElement('div');
     spinnerElement.id = 'load-spinner';
-    spinnerElement.className = 'fa-solid fa-gear fa-spin fa-3x';
+    spinnerElement.className = 'action-loader-spinner';
+    spinnerElement.innerHTML = inlineSvgIcon('gear', { size: '2.5em' });
     className(spinnerElement, classes.spinner);
     loaderElement.appendChild(spinnerElement);
     return loaderElement;

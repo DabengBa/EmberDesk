@@ -1,4 +1,5 @@
 import { t } from '../i18n/runtime.ts';
+import { inlineSvgIcon } from '../icons/inline-svg';
 import { escapeHtml } from '../utils/index.ts';
 import { POPUP_RESULT } from './popup.ts';
 import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.ts';
@@ -129,7 +130,7 @@ export function buildCascadeSectionHtml(worldInfos: WorldCascadeItem[] | null | 
 
     let html = '<div class="world-cascade-section">';
     html += '<div class="world-cascade-section-header">';
-    html += '<i class="fa-solid fa-book fa-fw"></i>';
+    html += inlineSvgIcon('book');
     html += `<span>${t`Linked World Info`}</span>`;
     html += '</div>';
     html += '<div class="world-cascade-list">';
@@ -147,7 +148,7 @@ export function buildCascadeSectionHtml(worldInfos: WorldCascadeItem[] | null | 
 
         if (hasWarning) {
             html += '<div class="world-cascade-warning">';
-            html += '<i class="fa-solid fa-triangle-exclamation fa-fw"></i>';
+            html += inlineSvgIcon('triangle-exclamation');
             html += `<span>${otherCount} ${t`other character(s) are still using this world info.`}</span>`;
             html += '</div>';
         }

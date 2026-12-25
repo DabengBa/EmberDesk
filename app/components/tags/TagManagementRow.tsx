@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { tagSurfaceStyles as s } from '../../styles/tags.styles';
 import { tagStyles } from '@/styles/character-contract.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 import {
     TAG_FOLDER_DEFAULT_VIEW,
     TAG_FOLDER_VIEWS,
@@ -77,7 +78,7 @@ function TagColorPicker({ field, value, onChange }: {
             />
             {value ? (
                 <IconAction
-                    className={`fas fa-link fa-xs link_icon right_menu_button ${stylex.props(tagStyles.tagViewColorIcon).className ?? ''}`}
+                    className={`link_icon right_menu_button ${stylex.props(tagStyles.tagViewColorIcon).className ?? ''}`}
                     title={translate('Link to theme color')}
                     ariaLabel={translate('Link to theme color')}
                     onMouseDown={event => {
@@ -87,7 +88,9 @@ function TagColorPicker({ field, value, onChange }: {
                         event.stopPropagation();
                     }}
                     onClick={() => onChange('')}
-                />
+                >
+                    <AppIcon name="link" size="xsm" />
+                </IconAction>
             ) : null}
         </>
     );
@@ -209,11 +212,12 @@ export function TagManagementRow({
                 ☰
             </button>
             <IconAction
-                className={`tag_as_folder fa-solid right_menu_button ${folder.className} ${stylex.props(tagStyles.tagAsFolder).className ?? ''}`}
+                className={`tag_as_folder right_menu_button ${stylex.props(tagStyles.tagAsFolder).className ?? ''}`}
                 title={translate(folder.tooltip)}
                 ariaLabel={translate(folder.tooltip)}
                 onClick={() => onCycleFolder(tag.id)}
             >
+                <AppIcon name={folder.className} />
                 <Text
                     as="span"
                     className="tag_folder_indicator"
@@ -223,11 +227,13 @@ export function TagManagementRow({
                 </Text>
             </IconAction>
             <IconAction
-                className={`right_menu_button fa-solid fa-fw eye-toggle ${hidden ? 'fa-eye-slash' : 'fa-eye'}`}
+                className="right_menu_button eye-toggle"
                 title={hideTooltip}
                 ariaLabel={hideTooltip}
                 onClick={() => onToggleHidden(tag.id)}
-            />
+            >
+                <AppIcon name={hidden ? 'eye-slash' : 'eye'} />
+            </IconAction>
             <Stack direction="horizontal" className="tag_view_color_picker" xstyle={[s.pickerAnchor, tagStyles.tagViewColorPicker]} data-value="color">
                 <TagColorPicker
                     field="color"
@@ -289,11 +295,13 @@ export function TagManagementRow({
                 <Text as="span" data-i18n="tag_entries">{translate('entries')}</Text>
             </Stack>
             <IconAction
-                className={`tag_delete fa-solid fa-trash-can right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`}
+                className={`tag_delete right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`}
                 title={translate('Delete tag')}
                 ariaLabel={`${translate('Delete tag')}: ${tag.name}`}
                 onClick={() => onDelete(tag.id)}
-            />
+            >
+                <AppIcon name="trash-can" />
+            </IconAction>
         </Stack>
     );
 }

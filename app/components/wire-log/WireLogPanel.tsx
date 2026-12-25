@@ -6,6 +6,7 @@ import { WireLogBrowser } from './WireLogBrowser';
 import { panelStyles as styles } from './wire-log-panel.styles';
 import type { WireLogConfig } from './types';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 /**
  * Wire Log overlay.
@@ -85,7 +86,7 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
                         label={translate('Close')}
                         size="sm"
                         isIconOnly
-                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                        icon={<AppIcon name="xmark" />}
                         xstyle={styles.button}
                         tooltip={translate('Close')}
                         onClick={close}

@@ -47,9 +47,9 @@ describe('chat backups React surface (Wave A)', () => {
         expect(component).toContain('\'/api/backups/chat/download\'');
         expect(component).toContain('\'/api/backups/chat/delete\'');
         expect(component).toContain('xstyle={triggerStyle}');
-        expect(component).toContain('right_menu_button fa-solid fa-eye');
-        expect(component).toContain('right_menu_button fa-solid fa-rotate-left');
-        expect(component).toContain('right_menu_button fa-solid fa-trash');
+        expect(component).toContain('<AppIcon name="eye"');
+        expect(component).toContain('<AppIcon name="rotate-left"');
+        expect(component).toContain('<AppIcon name="trash"');
         expect(component).toContain('createPortal');
 
         expect(styles).toContain('stylex.create');

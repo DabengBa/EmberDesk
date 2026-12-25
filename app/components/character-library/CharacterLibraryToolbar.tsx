@@ -17,6 +17,7 @@ import { characterShellStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { HostedDomSlot } from './HostedDomSlot';
 import { libraryRefinementStyles } from './character-library.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export interface CharacterLibraryToolbarBridge {
     onCreateCharacter: () => void;
@@ -83,7 +84,7 @@ function ToolbarActionButton({
             disabled={disabled}
             aria-disabled={disabled}
         >
-            <i className={`fa-solid ${icon} ${stylex.props(characterLibraryStyles.toolbarActionIcon).className ?? ''}`} aria-hidden="true" />
+            <AppIcon name={icon} xstyle={characterLibraryStyles.toolbarActionIcon} />
             {label && <Text as="span" className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</Text>}
         </button>
     );
@@ -123,7 +124,7 @@ function CharacterTagFilterChip({
             <span className={chip.icon ? `tag_name ${chip.icon}` : 'tag_name'} title={iconTitle}>
                 {chip.icon ? '' : chip.name}
             </span>
-            <i className="fa-solid fa-circle-xmark tag_remove" style={chip.removable ? undefined : { display: 'none' }} />
+            <span className="tag_remove" style={chip.removable ? undefined : { display: 'none' }}><AppIcon name="circle-xmark" size="xsm" /></span>
         </>
     );
     // Non-actionable chips are hidden by the legacy stylesheet when the tag list
@@ -272,7 +273,7 @@ function CharacterTagFilterPopover({
                     disabled={!filters.hasActiveTagFilters}
                     onClick={() => bridge.clearAllTagFilters?.()}
                 >
-                    <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" />
+                    <AppIcon name="filter-circle-xmark" />
                 </button>
             </Stack>
             <Stack xstyle={characterLibraryStyles.tagFilterPopoverList} aria-label={translate('Tag filters')}>
@@ -370,7 +371,7 @@ function CharacterTagFilterChips({
                 data-filter-active={activeCount > 0}
                 onClick={() => setPickerOpen(open => !open)}
             >
-                <i className="fa-solid fa-tag" aria-hidden="true" />
+                <AppIcon name="tag" />
                 <Text as="span" className="character-tag-filter-picker-label">
                     {translate('Tag filters')}{activeCount > 0 ? ` (${activeCount})` : ''}
                 </Text>

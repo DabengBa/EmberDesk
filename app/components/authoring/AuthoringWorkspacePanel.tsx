@@ -17,6 +17,7 @@ import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, Auth
 import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
 import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
 const localStyles = stylex.create({
@@ -322,7 +323,7 @@ function AuthoringWorkspacePanelBody({
                             data-character-export-trigger=""
                             label={translate('Export')}
                             tooltip={translate('Export')}
-                            icon={<i className="fa-solid fa-file-export" aria-hidden="true" />}
+                            icon={<AppIcon name="file-export" />}
                             onClick={() => void (async () => {
                                 if (!characterToolActionPayload) return;
                                 const generation = saveGenerationRef.current;
@@ -352,7 +353,7 @@ function AuthoringWorkspacePanelBody({
                             isDisabled={isActionPending}
                             label={translate('Find and replace')}
                             tooltip={translate('Find and replace text in the character card, bound world book, and current chat')}
-                            icon={<i className="fa-solid fa-magnifying-glass" aria-hidden="true" />}
+                            icon={<AppIcon name="magnifying-glass" />}
                             onClick={() => setTextReplaceOpen(true)}
                         />
                     ) : null}
@@ -512,7 +513,7 @@ function AuthoringWorkspacePanelBody({
                                 size="sm"
                                 variant="ghost"
                                 xstyle={authoringStyles.greetingAdd}
-                                icon={<i className="fa-solid fa-pen-to-square" aria-hidden="true" />}
+                                icon={<AppIcon name="pen-to-square" />}
                                 label={translate(greetings.length > 0 ? 'Manage greetings' : 'Add alternate greetings')}
                                 onClick={() => void commands?.openAlternateGreetings?.(characterToolActionPayload)}
                             />
@@ -651,7 +652,7 @@ function AuthoringWorkspacePanelBody({
                                     xstyle={authoringStyles.iconAction}
                                     label={translate("Close editor")}
                                     tooltip={translate("Close editor")}
-                                    icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                                    icon={<AppIcon name="xmark" />}
                                     onClick={() => setExpandedField(null)}
                                 />
                             </Stack>

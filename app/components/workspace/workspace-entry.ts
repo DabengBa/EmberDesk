@@ -43,9 +43,8 @@ import { animation_duration, animation_easing } from '../../lib/workspace-motion
 import { updateOptionsMenuState } from '../options-menu/options-menu-state';
 import { getWorkspaceHistoryProps } from '../../lib/chat/history-ops.ts';
 
-/* Font Awesome variants were previously injected alongside the retired legacy
-   stylesheet; they only need a stable insertion point in the document head. */
-const legacyFontStylesheets = ['/css/brands.min.css', '/css/bright.min.css'] as const;
+/* Syntax-highlighting stylesheet injected for the workspace view. */
+const workspaceStylesheets = ['/css/bright.min.css'] as const;
 
 export function useWorkspacePresentation() {
     useLayoutEffect(() => {
@@ -53,16 +52,11 @@ export function useWorkspacePresentation() {
         body.classList.remove('login');
         body.classList.add('no-blur');
 
-        const fontAwesomeAnchor = document.head.querySelector('link[rel="stylesheet"][href="/css/fontawesome.min.css"]');
-        const links = legacyFontStylesheets.map(path => {
+        const links = workspaceStylesheets.map(path => {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = path;
-            if (fontAwesomeAnchor) {
-                document.head.insertBefore(link, fontAwesomeAnchor.nextSibling);
-            } else {
-                document.head.append(link);
-            }
+            document.head.append(link);
             return link;
         });
 

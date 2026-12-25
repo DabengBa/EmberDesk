@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import type { AuthoringCommands } from '../../lib/workspace/commands';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
 
 export function AuthoringWorkspacePanelAdvanced({
@@ -50,9 +51,9 @@ export function AuthoringWorkspacePanelAdvanced({
                     aria-expanded={advancedOpen}
                     aria-controls="character-authoring-advanced-body"
                     icon={(
-                        <i
-                            className={`fa-solid fa-chevron-down ${stylex.props(authoringStyles.advancedToggleIcon, advancedOpen ? authoringStyles.advancedToggleIconOpen : null).className ?? ''}`}
-                            aria-hidden="true"
+                        <AppIcon
+                            name="chevron-down"
+                            xstyle={[authoringStyles.advancedToggleIcon, advancedOpen ? authoringStyles.advancedToggleIconOpen : null]}
                         />
                     )}
                     label={translate("Advanced")}

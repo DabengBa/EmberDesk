@@ -5,6 +5,7 @@ import type { ToolBindingsService } from '@/lib/tool-bindings-service';
 import { FieldSwitch } from '../fields/FieldSwitch';
 import { regexSettingsStyles } from './regex-settings.styles';
 import { toolBindingStyles } from './tool-bindings.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export type ToolBindingsBridge = {
     service: ToolBindingsService;
@@ -25,7 +26,7 @@ export function ToolBindingsToolbar({ bridge }: { bridge: ToolBindingsBridge }) 
             size="sm"
             variant="ghost"
             label={translate('Add tool')}
-            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            icon={<AppIcon name="plus" />}
             xstyle={[regexSettingsStyles.button, regexSettingsStyles.create, toolBindingStyles.add]}
             onClick={() => void bridge.openEditor(null)}
         />
@@ -40,7 +41,7 @@ export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
             size="sm"
             variant="ghost"
             label={translate('No tool bindings yet. Click to add.')}
-            icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+            icon={<AppIcon name="plus" />}
             xstyle={[regexSettingsStyles.button, toolBindingStyles.emptySlot]}
             onClick={() => void bridge.openEditor(null)}
         />}
@@ -49,7 +50,7 @@ export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
             return <Stack key={binding.id} data-tool-binding-row="" xstyle={toolBindingStyles.row}>
                 <Stack data-tool-binding-name="" xstyle={[toolBindingStyles.name, !binding.enabled && toolBindingStyles.disabledName]}>
                     <Text xstyle={toolBindingStyles.nameText} aria-label={name}>{name}</Text>
-                    {binding.stealth && <i className="fa-solid fa-ghost fa-sm" title={translate('Stealth: hidden from chat, no follow-up generation')} />}
+                    {binding.stealth && <span title={translate('Stealth: hidden from chat, no follow-up generation')}><AppIcon name="ghost" size="xsm" /></span>}
                 </Stack>
                 <Stack xstyle={regexSettingsStyles.actions}>
                     <FieldSwitch variant="success" checked={binding.enabled} ariaLabel={`${translate('Enabled')}: ${binding.displayName || binding.name}`} onToggle={enabled => service.save({ ...binding, enabled })} />
@@ -59,7 +60,7 @@ export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
                         variant="ghost"
                         label={translate('Edit')}
                         tooltip={translate('Edit')}
-                        icon={<i className="fa-solid fa-pencil" aria-hidden="true" />}
+                        icon={<AppIcon name="pencil" />}
                         xstyle={[regexSettingsStyles.button, regexSettingsStyles.presetAction]}
                         onClick={() => void bridge.openEditor(binding.id)}
                     />
@@ -69,7 +70,7 @@ export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
                         variant="ghost"
                         label={translate('Delete')}
                         tooltip={translate('Delete')}
-                        icon={<i className="fa-solid fa-trash" aria-hidden="true" />}
+                        icon={<AppIcon name="trash" />}
                         xstyle={[regexSettingsStyles.button, regexSettingsStyles.presetAction, regexSettingsStyles.danger]}
                         onClick={() => void bridge.deleteBinding(binding.id)}
                     />

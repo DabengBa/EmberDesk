@@ -4,6 +4,7 @@ import { Badge, Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import { listStyles } from './prompt-list.styles';
 import { translate } from '../../lib/i18n/index.ts';
 import type { PromptPanelBridge, PromptPanelPipelineStep, PromptPanelPrompt, PromptPanelState } from './PromptPanel';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const INJECTION_POSITION_RELATIVE = 0;
 const INJECTION_POSITION_ABSOLUTE = 1;
@@ -63,7 +64,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                 xstyle={[listStyles.dragHandle, !entry.enabled && listStyles.itemDisabledHandle]}
                                 label={translate('Drag to reorder ${0}').replace('${0}', displayName)}
                                 tooltip={translate('Drag to reorder, or use the up and down arrow keys')}
-                                icon={<i className="fa-solid fa-grip-vertical" aria-hidden="true" />}
+                                icon={<AppIcon name="grip-vertical" />}
                                 {...reorder.getDragHandleProps(entry.identifier, index)}
                             />
                             <input
@@ -79,7 +80,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     xstyle={[listStyles.itemName, listStyles.lockedName, !entry.enabled && listStyles.itemDisabledName]}
                                     aria-label={`${translate('Locked')} · ${translate('Placeholder')}`}
                                 >
-                                    <i className="fa-solid fa-lock" aria-hidden="true" title={`${translate('Locked')} · ${translate('Placeholder')}`} />
+                                    <span title={`${translate('Locked')} · ${translate('Placeholder')}`}><AppIcon name="lock" /></span>
                                     <Text as="span" className="prompt-panel-item-name-text" xstyle={listStyles.itemNameText}>{displayName}</Text>
                                 </Stack>
                             ) : (
@@ -138,7 +139,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                                     xstyle={listStyles.expand}
                                                     label={translate('Maximize editing ${0} content').replace('${0}', prompt.name ?? entry.identifier)}
                                                     tooltip={translate('Maximize editing')}
-                                                    icon={<i className="fa-solid fa-expand" aria-hidden="true" />}
+                                                    icon={<AppIcon name="expand" />}
                                                     onClick={event => {
                                                         event.currentTarget.focus({ preventScroll: true });
                                                         onEditContent(entry.identifier, prompt.content ?? '', state.presetName);
@@ -204,7 +205,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                                 variant="ghost"
                                                 className="red_button"
                                                 xstyle={listStyles.menuButton}
-                                                icon={<i className="fa-solid fa-trash-can" aria-hidden="true" />}
+                                                icon={<AppIcon name="trash-can" />}
                                                 label={translate('Delete prompt')}
                                                 onClick={() => {
                                                     bridge.deletePrompt(entry.identifier);
@@ -259,7 +260,7 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                                 xstyle={listStyles.dragHandle}
                                 label={translate('Drag to reorder ${0}').replace('${0}', step.tool || translate('Step ${0}').replace('${0}', String(index + 1)))}
                                 tooltip={translate('Drag to reorder, or use the up and down arrow keys')}
-                                icon={<i className="fa-solid fa-grip-vertical" aria-hidden="true" />}
+                                icon={<AppIcon name="grip-vertical" />}
                                 {...reorder.getDragHandleProps(step.id, index)}
                             />
                             <Text as="span" xstyle={listStyles.pipelineIndex}>{index + 1}</Text>
@@ -303,7 +304,7 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                                         variant="ghost"
                                         className="red_button"
                                         xstyle={listStyles.menuButton}
-                                        icon={<i className="fa-solid fa-trash-can" aria-hidden="true" />}
+                                        icon={<AppIcon name="trash-can" />}
                                         label={translate('Delete step')}
                                         onClick={() => {
                                             bridge.deletePipelineStep(index);
@@ -322,7 +323,7 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                         size="sm"
                         variant="ghost"
                         xstyle={[listStyles.menuButton, listStyles.pipelineEmpty]}
-                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                        icon={<AppIcon name="plus" />}
                         label={translate('Add step')}
                         onClick={() => bridge.addPipelineStep()}
                     />

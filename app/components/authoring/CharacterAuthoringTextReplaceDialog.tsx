@@ -11,6 +11,7 @@ import {
   type AppliedAreas, type ReplaceIntent, type TextReplaceMatch, type TextReplaceResult,
 } from './text-replace-model';
 import { TextReplaceCheckRow, TextReplaceMatchRow } from './CharacterAuthoringTextReplaceParts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const localStyles = stylex.create({
     hidden: { display: 'none' },
@@ -297,7 +298,7 @@ export function CharacterAuthoringTextReplaceDialog({
                         label={translate('Close')}
                         tooltip={translate('Close')}
                         isDisabled={busy !== '' || finalizing || !!uncertain}
-                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                        icon={<AppIcon name="xmark" />}
                         onClick={() => void handleClose()}
                     />
                 </Stack>

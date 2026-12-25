@@ -1,4 +1,5 @@
 import { Button, Stack, Text } from '@astryxdesign/core';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { countRegexKeywords } from './lib/world-info-workbench-helpers';
@@ -9,7 +10,7 @@ import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import { KeywordField, SectionHeader } from './world-info-workbench-parts';
-import { iconClass, POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';
+import { POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';
 import type { WorldInfoWorkbenchEntryDetail } from './world-info-workbench-types';
 
 export function EntryEditor({
@@ -101,7 +102,7 @@ export function EntryEditor({
     if (!entry || !draft) {
         return (
             <Stack xstyle={[s.editor, s.editorEmpty]} data-world-info-react-editor="empty">
-                <i className={iconClass('fa-pen-to-square', s.emptyIcon)} aria-hidden="true" />
+                <AppIcon name={'fa-pen-to-square'} className={stylex.props(s.emptyIcon).className} />
                 <Text as="p">{emptyMessage}</Text>
                 {worldName && canCreateEntry ? (
                     <Button
@@ -114,7 +115,7 @@ export function EntryEditor({
                         data-world-info-react-action="new-entry-editor"
                         onClick={() => runCommand(() => commands.createEntry())}
                     >
-                        <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
+                        <AppIcon name={'fa-plus'} className={stylex.props(s.buttonIconSlot).className} />
                         {translate('Create the first entry')}
                     </Button>
                 ) : null}
@@ -187,7 +188,7 @@ export function EntryEditor({
                     data-world-info-react-action="back-to-list"
                     onClick={() => { if (isSaveBlocked()) { flush(); return; } onBack(); }}
                 >
-                    <i className={iconClass('fa-arrow-left', s.buttonIconSlot)} aria-hidden="true" />
+                    <AppIcon name={'fa-arrow-left'} className={stylex.props(s.buttonIconSlot).className} />
                     {translate('Back to entry list')}
                 </Button>
             ) : null}
@@ -236,14 +237,14 @@ export function EntryEditor({
 
                         {regexKeywordCount > 0 ? (
                             <Stack as="p" direction="horizontal" xstyle={s.callout} data-world-info-react-regex-hint>
-                                <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
+                                <AppIcon name={'fa-circle-info'} className={stylex.props(s.calloutIcon).className} />
                                 <Text as="span">{translate('Keywords include ${0} regular expressions (/pattern/flags take effect directly)').replace('${0}', String(regexKeywordCount))}</Text>
                             </Stack>
                         ) : null}
                     </>
                 ) : (
                     <Stack as="p" direction="horizontal" xstyle={s.callout}>
-                        <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-circle-info'} className={stylex.props(s.calloutIcon).className} />
                         <Text as="span">{translate('Always-injected entries skip keyword matching.')}</Text>
                     </Stack>
                 )}
@@ -346,7 +347,7 @@ export function EntryEditor({
                 data-world-info-react-action="move-copy-entry"
                 onClick={() => { if (isSaveBlocked()) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
             >
-                <i className={iconClass('fa-folder-tree', s.buttonIconSlot)} aria-hidden="true" />
+                <AppIcon name={'fa-folder-tree'} className={stylex.props(s.buttonIconSlot).className} />
                 {translate('Move / copy')}
             </Button>
             <Button
@@ -366,7 +367,7 @@ export function EntryEditor({
                     });
                 }}
             >
-                <i className={iconClass('fa-trash-can', s.buttonIconSlot)} aria-hidden="true" />
+                <AppIcon name={'fa-trash-can'} className={stylex.props(s.buttonIconSlot).className} />
                 {translate('Delete')}
             </Button>
             <Stack as="span" direction="horizontal" xstyle={s.statusMeta} aria-live="polite">

@@ -1,4 +1,5 @@
 import toastr from '../notifications.ts';
+import { inlineSvgIcon } from '../icons/inline-svg';
 import { DOMPurify } from '../shared-libs.ts';
 import { eventSource, event_types } from '../events.ts';
 import { getTokenCountAsync } from '../tokenizers/index.ts';
@@ -205,7 +206,7 @@ export async function favsToHotswap(): Promise<void> {
     // helpful instruction message if no characters are favorited
     if (favs.length == 0) {
         const label = DOMPurify.sanitize(containers[0]?.getAttribute('no_favs') ?? '');
-        containers.forEach(container => { container.innerHTML = `<small><span><i class="fa-solid fa-star"></i>&nbsp;${label}</span></small>`; });
+        containers.forEach(container => { container.innerHTML = `<small><span>${inlineSvgIcon('star')}&nbsp;${label}</span></small>`; });
         return;
     }
 

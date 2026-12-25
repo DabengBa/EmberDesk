@@ -76,7 +76,7 @@ export function getPasswordVisibilityState(currentType: string): PasswordVisibil
     if (currentType === 'password') {
         return {
             type: 'text',
-            iconClassName: 'fa-solid fa-eye-slash',
+            iconClassName: 'eye-slash',
             ariaPressed: 'true',
             ariaLabel: loginMessages.hidePassword,
         };
@@ -84,7 +84,7 @@ export function getPasswordVisibilityState(currentType: string): PasswordVisibil
 
     return {
         type: 'password',
-        iconClassName: 'fa-solid fa-eye',
+        iconClassName: 'eye',
         ariaPressed: 'false',
         ariaLabel: loginMessages.showPassword,
     };
@@ -148,7 +148,7 @@ export function getSetupPasswordVisibilityState(currentType: string): PasswordVi
     if (currentType === 'password') {
         return {
             type: 'text',
-            iconClassName: 'fa-solid fa-eye-slash',
+            iconClassName: 'eye-slash',
             ariaPressed: 'true',
             ariaLabel: setupMessages.hidePassword,
         };
@@ -156,7 +156,7 @@ export function getSetupPasswordVisibilityState(currentType: string): PasswordVi
 
     return {
         type: 'password',
-        iconClassName: 'fa-solid fa-eye',
+        iconClassName: 'eye',
         ariaPressed: 'false',
         ariaLabel: setupMessages.showPassword,
     };

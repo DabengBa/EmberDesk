@@ -4,6 +4,7 @@ import { Button } from '@astryxdesign/core';
 import { useTranslated } from '../../lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export function MainChatReplyViewport({
     questionId, replyId, questionUid, replyUid, finished,
@@ -222,7 +223,7 @@ export function MainChatReplyViewport({
             id="chat_show_new_reply"
             variant="ghost"
             label={jumpLabel}
-            icon={<i className="fa-solid fa-arrow-down" aria-hidden="true" />}
+            icon={<AppIcon name="arrow-down" />}
             className={`menu_button ${stylex.props(m3ChatStyles.showNewReply).className ?? ''}`}
             onClick={() => jump.current?.()}
         />,

@@ -1,4 +1,5 @@
 /** Detail-panel warning and argument-hint helpers for EnhancedMacroAutoCompleteOption. */
+import { inlineSvgIcon } from '../../icons/inline-svg';
 
 /** @param {string} tag @param {string} text */
 function textElement(tag: any, text: any) {
@@ -70,8 +71,8 @@ export function renderWarning(message: any) {
     const warning = document.createElement('div');
     warning.classList.add('macro-ac-warning');
 
-    const icon = document.createElement('i');
-    icon.classList.add('fa-solid', 'fa-triangle-exclamation');
+    const icon = document.createElement('span');
+    icon.innerHTML = inlineSvgIcon('triangle-exclamation');
     warning.append(icon);
 
     const text = document.createElement('span');
@@ -100,8 +101,8 @@ export function renderScopedContentInfo(context: any) {
         info.append(optionalBadge);
     }
 
-    const icon = document.createElement('i');
-    icon.classList.add('fa-solid', 'fa-layer-group');
+    const icon = document.createElement('span');
+    icon.innerHTML = inlineSvgIcon('layer-group');
     info.append(icon);
 
     const text = document.createElement('span');
@@ -129,8 +130,8 @@ export function renderArgumentHint(context: any, macro: any) {
     const hint = document.createElement('div');
     hint.classList.add('macro-ac-arg-hint');
 
-    const icon = document.createElement('i');
-    icon.classList.add('fa-solid', 'fa-arrow-right');
+    const icon = document.createElement('span');
+    icon.innerHTML = inlineSvgIcon('arrow-right');
     hint.append(icon);
 
     if (isListArg) {

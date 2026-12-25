@@ -5,6 +5,7 @@ import type { CompiledStyles } from '@stylexjs/stylex';
 import Fuse from 'fuse.js';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { macroBrowserStyles as styles } from './macro-browser.styles.js';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export type MacroBrowserMacro = import('../../lib/macros/engine/MacroRegistry.ts').MacroDefinition;
 
@@ -29,7 +30,7 @@ function categoryConfigOf(config: MacroBrowserProps['categoryConfig'], category:
 function SourceIndicator({ macro, details = false }: { macro: MacroBrowserMacro; details?: boolean }) {
     useTranslated('');
     const { isExtension, isThirdParty, name } = macro.source ?? {};
-    const iconClass = isExtension ? 'fa-solid fa-cubes' : 'fa-solid fa-star-of-life';
+    const iconName = isExtension ? 'cubes' : 'star-of-life';
     const visualClasses: CompiledStyles[] = [styles.source];
     if (isExtension) {
         visualClasses.push(isThirdParty ? styles.sourceExtensionThirdParty : styles.sourceExtensionCore);
@@ -42,11 +43,12 @@ function SourceIndicator({ macro, details = false }: { macro: MacroBrowserMacro;
         name,
     ].filter(Boolean).join('\n');
     return (
-        <i
-            className={`${iconClass} ${stylex.props(...visualClasses, details && styles.detailSource).className ?? ''}`}
-            aria-hidden="true"
+        <span
+            className={stylex.props(...visualClasses, details && styles.detailSource).className}
             title={title}
-        />
+        >
+            <AppIcon name={iconName} size="sm" />
+        </span>
     );
 }
 
@@ -76,7 +78,7 @@ function MacroItem({ macro, selected, filtered, onSelect, formatSignature, detai
             <Code xstyle={styles.signature}>{formatSignature(macro)}</Code>
             <Text xstyle={[styles.description, selected && styles.descriptionSelected]}>{macro.description || translate('No description')}</Text>
             {macro.aliasOf && (
-                <i className="fa-solid fa-arrow-turn-up" title={t`Alias of ${'{{' + macro.aliasOf + '}}'}`} aria-hidden="true" />
+                <span title={t`Alias of ${'{{' + macro.aliasOf + '}}'}`}><AppIcon name="arrow-turn-up" /></span>
             )}
             <SourceIndicator macro={macro} />
         </Button>
@@ -98,7 +100,7 @@ function MacroDetails({ macro, formatSignature, categoryConfig }: { macro: Macro
             <Text xstyle={styles.detailCategory}>{translate(categoryConfigOf(categoryConfig, macro.category).label)}</Text>
             {macro.aliasOf && (
                 <Stack xstyle={styles.detailAliasOf}>
-                    <i className={`fa-solid fa-arrow-turn-up ${stylex.props(styles.detailAliasIcon).className ?? ''}`} aria-hidden="true" />
+                    <AppIcon name="arrow-turn-up" xstyle={styles.detailAliasIcon} />
                     {' Alias of '}
                     <Code xstyle={styles.detailAliasCode}>{`{{${macro.aliasOf}}}`}</Code>
                 </Stack>
@@ -258,7 +260,7 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
                 <Button
                     label={translate('Sort A-Z')}
                     size="sm"
-                    icon={<i className="fa-solid fa-arrow-down-a-z" aria-hidden="true" />}
+                    icon={<AppIcon name="arrow-down-a-z" />}
                     xstyle={[styles.sortButton, sorted && styles.sortButtonActive]}
                     tooltip={translate('Sort macros alphabetically within each category')}
                     aria-pressed={sorted}

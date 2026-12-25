@@ -6,6 +6,7 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useAutosizeTextareaRef } from '../../lib/autosize-textarea';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export interface AuthoringWorkspacePanelState {
     externalMediaAllowed?: boolean;
@@ -91,7 +92,7 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
                 tooltip={translate('More character actions')}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                icon={<i className="fa-solid fa-ellipsis" aria-hidden="true" />}
+                icon={<AppIcon name="ellipsis" />}
                 onClick={() => {
                     const next = !open;
                     if (next) onOpen?.();
@@ -160,7 +161,7 @@ export function AuthoringFieldLabel({ text, dirty, meta, onExpand }: { text: str
                     xstyle={[authoringStyles.iconAction, authoringStyles.fieldExpandButton]}
                     label={translate('Maximize editing ${0}').replace('${0}', translate(text))}
                     tooltip={translate('Maximize editing')}
-                    icon={<i className="fa-solid fa-expand" aria-hidden="true" />}
+                    icon={<AppIcon name="expand" />}
                     onClick={onExpand}
                 />
             ) : null}

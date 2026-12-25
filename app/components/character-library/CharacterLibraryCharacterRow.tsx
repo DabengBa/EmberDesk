@@ -10,6 +10,7 @@ import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { libraryRefinementStyles } from './character-library.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const rowButtonStyles = stylex.create({
     interactable: {
@@ -131,7 +132,11 @@ export function CharacterLibraryCharacterRow({
                     <Stack direction="horizontal" className="wide100p character_name_block" xstyle={[characterListStyles.nameBlock, characterListStyles.rowNameContainer]}>
                         <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`}>{translate('Character')}</small>
                         <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
-                        {model.isFav && <span className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} title={translate('Favorite')} />}
+                        {model.isFav && (
+                            <span className={`ch_fav_icon ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} title={translate('Favorite')}>
+                                <AppIcon name="star" size="sm" />
+                            </span>
+                        )}
                         <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
                         {model.auxFieldValue
                             ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>

@@ -7,6 +7,7 @@ import type { AuthoringCommands } from '../../lib/workspace/commands';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { chipInputStyles } from '../../styles/fields.styles.js';
 import { AuthoringFieldLabel } from './AuthoringWorkspacePanelParts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export function AuthoringWorkspacePanelBasics({
     draft,
@@ -89,7 +90,7 @@ export function AuthoringWorkspacePanelBasics({
                         }}
                     />
                     <Stack as="span" direction="horizontal" xstyle={authoringStyles.heroAvatarOverlay} aria-hidden="true">
-                        <i className="fa-solid fa-camera" />
+                        <AppIcon name="camera" />
                     </Stack>
                     <input
                         id="authoring-avatar-file"
@@ -169,7 +170,7 @@ export function AuthoringWorkspacePanelBasics({
                             aria-pressed={Boolean(draft.favorite)}
                             tooltip={translate("Toggle favorite")}
                             data-react-authoring-field="favorite"
-                            icon={<i className={`fa-${draft.favorite ? 'solid' : 'regular'} fa-star`} aria-hidden="true" />}
+                            icon={<AppIcon name="star" />}
                             label={translate('Favorite')}
                             onClick={() => updateDraft({ favorite: !draft.favorite })}
                         />
@@ -182,7 +183,7 @@ export function AuthoringWorkspacePanelBasics({
                             label={`${translate('Manage tags')} (${tagCount}${tagsDirty ? `, ${translate('Unsaved change')}` : ''})`}
                             onClick={() => setTagManagerOpen(true)}
                         >
-                            <i className="fa-solid fa-tag" aria-hidden="true" />
+                            <AppIcon name="tag" />
                             <Text as="span">{translate('Tags')} · {tagCount}</Text>
                             {tagsDirty ? <Stack as="span" direction="horizontal" xstyle={authoringStyles.dirtyDot} aria-hidden="true" /> : null}
                         </Button>
@@ -238,7 +239,7 @@ export function AuthoringWorkspacePanelBasics({
                             tooltip={boundWorldInfoBookName
                                 ? translate('Open bound World Info book')
                                 : translate('No bound world book to open')}
-                            icon={<i className="fa-solid fa-book-open" aria-hidden="true" />}
+                            icon={<AppIcon name="book-open" />}
                             onClick={() => void commands?.openBoundWorldInfo?.(characterToolActionPayload)}
                         />
                     </Stack>

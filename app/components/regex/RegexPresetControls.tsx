@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import { translate } from '../../lib/i18n/index.ts';
 import type { RegexPresetController } from './regex-types';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { regexSettingsStyles as sx } from './regex-settings.styles';
 
 const actions = [
@@ -39,7 +40,7 @@ export function RegexPresetControls({ controller, onError }: { controller?: Rege
                 variant="ghost"
                 label={translate(label)}
                 tooltip={translate(label)}
-                icon={<i className={`fa-solid fa-${icon}`} aria-hidden="true" />}
+                icon={<AppIcon name={icon} />}
                 xstyle={[sx.button, sx.presetAction, key === 'delete' && sx.danger]}
                 isDisabled={!controller || pending || (key !== 'create' && !state.selected)}
                 onClick={() => void command(() => controller?.[key]())}

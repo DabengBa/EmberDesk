@@ -51,7 +51,3 @@ type StyleArg = null | undefined | boolean | CompiledStyles;
 export function buttonClass(...styles: StyleArg[]): string {
     return `menu_button ${stylex.props(...styles).className ?? ''}`;
 }
-
-export function iconClass(faIcon: string, ...styles: StyleArg[]): string {
-    return `fa-solid ${faIcon} ${stylex.props(...styles).className ?? ''}`;
-}

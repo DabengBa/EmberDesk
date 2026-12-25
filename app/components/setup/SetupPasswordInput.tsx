@@ -3,6 +3,7 @@ import type { ChangeEventHandler } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { getSetupPasswordVisibilityState } from '@/lib/setup-helpers';
 import { loginStyles } from '@/styles/login.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 type SetupPasswordInputProps = {
     id: string;
@@ -59,7 +60,7 @@ export function SetupPasswordInput({
                     aria-pressed={state.ariaPressed === 'true'}
                     isDisabled={disabled}
                     onClick={onToggle}
-                    icon={<i className={state.iconClassName}></i>}
+                    icon={<AppIcon name={state.iconClassName} />}
                 />
             </Stack>
         </Stack>

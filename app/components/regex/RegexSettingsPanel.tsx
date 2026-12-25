@@ -11,6 +11,7 @@ import type { RegexListBridge } from './regex-list-types';
 import type { RegexPresetController, RegexToolbar } from './regex-types';
 import { RegexPresetControls } from './RegexPresetControls';
 import { ToolBindingsPanel, ToolBindingsToolbar, type ToolBindingsBridge } from './ToolBindingsPanel';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const scopes = [
     { type: 0, id: 'global_scripts_block', list: 'saved_regex_scripts', create: 'open_regex_editor', toggle: 'regex_global_toggle', title: 'Global Scripts', allowed: 'globalAllowed', setAllowed: 'setGlobalAllowed', newTitle: 'New global regex script' },
@@ -83,7 +84,7 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
                                 label={translate('New script', 'regex_scope_new')}
                                 tooltip={translate(scope.newTitle)}
                                 aria-label={translate(scope.newTitle)}
-                                icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                                icon={<AppIcon name="plus" />}
                                 xstyle={[sx.button, sx.create]}
                                 isDisabled={!available}
                                 onClick={() => dispatch(() => toolbar?.openEditor(scope.type))}
