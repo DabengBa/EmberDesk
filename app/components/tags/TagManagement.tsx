@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Heading, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
@@ -147,9 +147,9 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
 
     return (
         <>
-            <div className={`title_restorable alignItemsBaseline ${stylex.props(styles.header).className}`}>
+            <Stack direction="horizontal" className="title_restorable alignItemsBaseline" xstyle={styles.header}>
                 <Heading level={3}>{translate('Tag Management')}</Heading>
-                <div className={`flex-container alignItemsBaseline ${stylex.props(styles.actions).className}`}>
+                <Stack direction="horizontal" className="flex-container alignItemsBaseline" xstyle={styles.actions}>
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<i className="fa-solid fa-scissors" aria-hidden="true" />} onClick={handlePrune} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} onClick={() => commands.backupTags()} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_restore" label="Restore" title="Restore tags from a file" icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} onClick={restoreClick} />
@@ -168,11 +168,11 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
                             }
                         }}
                     />
-                </div>
-            </div>
-            <div className="justifyLeft m-b-1">
-                <div className={`flex-container alignItemsBaseline ${stylex.props(styles.sortRow).className}`}>
-                    <span>{translate('Sort mode:')}</span>
+                </Stack>
+            </Stack>
+            <Stack className="justifyLeft m-b-1">
+                <Stack direction="horizontal" className="flex-container alignItemsBaseline" xstyle={styles.sortRow}>
+                    <Text as="span">{translate('Sort mode:')}</Text>
                     <select
                         id="tag_sort_mode_select"
                         className={`flex1 text_pole ${stylex.props(styles.sortSelect).className}`}
@@ -188,13 +188,13 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
                         <option value="alphabetical">{translate('Alphabetical (A-Z)')}</option>
                         <option value="by_entries">{translate('Most Used (By Count)')}</option>
                     </select>
-                </div>
+                </Stack>
                 <small>
-                    <span>{translate('Drag handle to reorder. Click name to rename. Click color to change display.')}</span><br />
-                    {bogusFolders && <><span>{translate('Click on the folder icon to use this tag as a folder.')}</span><br /></>}
+                    <Text as="span">{translate('Drag handle to reorder. Click name to rename. Click color to change display.')}</Text><br />
+                    {bogusFolders && <><Text as="span">{translate('Click on the folder icon to use this tag as a folder.')}</Text><br /></>}
                 </small>
-            </div>
-            <div className="tag_view_list_tags">
+            </Stack>
+            <Stack className="tag_view_list_tags">
                 {tags.map(tag => (
                     <TagManagementRow
                         key={tag.id}
@@ -213,7 +213,7 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
                         onDrop={handleDrop}
                     />
                 ))}
-            </div>
+            </Stack>
         </>
     );
 }

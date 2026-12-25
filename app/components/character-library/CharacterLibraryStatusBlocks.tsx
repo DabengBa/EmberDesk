@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -17,13 +18,13 @@ export function CharacterLibraryEmptyBlock({
 }: EmptyBlockProps) {
     useTranslated('');
     return (
-        <div className={`character_list_empty empty_block flex-container flexFlowColumn alignItemsCenter justifyCenter gap10p ${stylex.props(characterListStyles.rowEmpty).className ?? ''}`}>
-            <div className="empty_block_text">{text}</div>
-            <div className={`empty_block_message ${stylex.props(characterListStyles.rowEmptyMessage).className ?? ''}`}>{message}</div>
+        <Stack className="character_list_empty empty_block flex-container flexFlowColumn alignItemsCenter justifyCenter gap10p" xstyle={characterListStyles.rowEmpty}>
+            <Stack className="empty_block_text">{text}</Stack>
+            <Stack className="empty_block_message" xstyle={characterListStyles.rowEmptyMessage}>{message}</Stack>
             {showClearFilters ? (
                 <button type="button" className={`menu_button clear_character_filters ${stylex.props(characterListStyles.clearFilters).className ?? ''}`}  onClick={onClearFilters}>{translate('Clear filters')}</button>
             ) : null}
-        </div>
+        </Stack>
     );
 }
 
@@ -48,12 +49,12 @@ export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
                 }
             }}
         >
-            <div className={`avatar flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar).className ?? ''}`}>
+            <Stack direction="horizontal" className="avatar flex alignitemscenter textAlignCenter" xstyle={[characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar]}>
                 <i className="bogus_folder_icon fa-solid fa-xl fa-right-from-bracket fa-flip-horizontal" />
-            </div>
-            <div className={`bogus_folder_back_placeholder flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.backPlaceholder).className ?? ''}`}>
+            </Stack>
+            <Stack direction="horizontal" className="bogus_folder_back_placeholder flex alignitemscenter textAlignCenter" xstyle={characterListStyles.backPlaceholder}>
                 Back
-            </div>
+            </Stack>
         </button>
     );
 }

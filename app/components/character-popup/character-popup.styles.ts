@@ -1,6 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const characterPopupStyles = stylex.create({
+    hidden: {
+        display: 'none',
+    },
     headerRow: {
         alignItems: 'center',
     },

@@ -1,3 +1,4 @@
+import { Stack, Text } from '@astryxdesign/core';
 import {
     buildCharacterRowClassName,
     buildCharacterRowDomId,
@@ -9,6 +10,28 @@ import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { libraryRefinementStyles } from './character-library.styles';
+
+const rowButtonStyles = stylex.create({
+    interactable: {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'inherit',
+        justifyContent: 'inherit',
+        gap: 'inherit',
+        flex: '1 1 auto',
+        minWidth: 0,
+        padding: 0,
+        borderWidth: 0,
+        backgroundColor: 'transparent',
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        fontWeight: 'inherit',
+        lineHeight: 'inherit',
+        color: 'inherit',
+        textAlign: 'inherit',
+        cursor: 'inherit',
+    },
+});
 interface CharacterLibraryCharacterRowProps {
     model: CharacterLibraryCharacterRowModel;
     selected?: boolean;
@@ -43,7 +66,8 @@ export function CharacterLibraryCharacterRow({
     ].filter(Boolean).join(' ');
 
     return (
-        <div
+        <Stack
+            direction="horizontal"
             role="presentation"
             className={className}
             data-chid={String(model.id)}
@@ -96,32 +120,16 @@ export function CharacterLibraryCharacterRow({
                 same as before. */}
             <button
                 type="button"
-                className="interactable"
+                className={`interactable ${stylex.props(rowButtonStyles.interactable).className ?? ''}`}
                 aria-pressed={selected}
                 aria-current={model.isActive ? 'true' : undefined}
-                style={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'inherit',
-                    justifyContent: 'inherit',
-                    gap: 'inherit',
-                    flex: '1 1 auto',
-                    minWidth: 0,
-                    padding: 0,
-                    border: 0,
-                    background: 'none',
-                    font: 'inherit',
-                    color: 'inherit',
-                    textAlign: 'inherit',
-                    cursor: 'inherit',
-                }}
             >
                 <div className={`avatar ${stylex.props(characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive).className ?? ''}`} title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
                     <img {...stylex.props(characterListStyles.rowAvatarImage)} src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
                 </div>
-                <div className={`flex-container wide100pLess70px character_select_container ${stylex.props(characterListStyles.rowContent, characterListStyles.rowContentGrid).className ?? ''}`}>
-                    <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock, characterListStyles.rowNameContainer).className ?? ''}`}>
-                        <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`} >{translate('Character')}</small>
+                <Stack className="flex-container wide100pLess70px character_select_container" xstyle={[characterListStyles.rowContent, characterListStyles.rowContentGrid]}>
+                    <Stack direction="horizontal" className="wide100p character_name_block" xstyle={[characterListStyles.nameBlock, characterListStyles.rowNameContainer]}>
+                        <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`}>{translate('Character')}</small>
                         <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
                         {model.isFav && <span className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} title={translate('Favorite')} />}
                         <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
@@ -131,25 +139,25 @@ export function CharacterLibraryCharacterRow({
                         {model.showAvatarUrl
                             ? <small className={`ch_additional_info ch_avatar_url ${stylex.props(characterListStyles.additionalInfo, characterListStyles.avatarUrl, characterListStyles.nameLastChild).className ?? ''}`}>{model.avatar}</small>
                             : null}
-                    </div>
+                    </Stack>
                     <input className="ch_fav" value={String(model.isFav)} hidden readOnly />
                     <div className={`ch_description ${stylex.props(characterListStyles.rowDescription).className ?? ''}`} title={model.description || undefined}>
                         {model.description || ''}
                     </div>
                     <div className={`tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags).className ?? ''}`} title={visible.map(tag => tag.name).join('、') || undefined}>
                         {visible.map(tag => (
-                            <span className={`tag ${stylex.props(tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag).className ?? ''}`} id={tag.id} key={tag.id}>
-                                <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
-                            </span>
+                            <Stack as="span" direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]} id={tag.id} key={tag.id}>
+                                <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
+                            </Stack>
                         ))}
                         {skipped > 0 ? (
-                            <span className={`tag tag_placeholder ${stylex.props(tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag).className ?? ''}`}>
-                                <span className="tag_name">+{skipped}</span>
-                            </span>
+                            <Stack as="span" direction="horizontal" className="tag tag_placeholder" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]}>
+                                <Text as="span" className="tag_name">+{skipped}</Text>
+                            </Stack>
                         ) : null}
                     </div>
-                </div>
+                </Stack>
             </button>
-        </div>
+        </Stack>
     );
 }

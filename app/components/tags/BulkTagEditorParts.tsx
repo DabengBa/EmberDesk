@@ -1,3 +1,4 @@
+import { Stack, Text } from '@astryxdesign/core';
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
@@ -14,13 +15,21 @@ export interface BulkTagEditorAvatarsProps {
 /** Selected character avatars shown above the bulk tag editor. */
 export function BulkTagEditorAvatars({ avatars }: BulkTagEditorAvatarsProps) {
     return (
-        <div id="bulk_tags_avatars_block" className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterOverlayStyles.bulkAvatars, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`}>
+        <Stack
+            id="bulk_tags_avatars_block"
+            direction="horizontal"
+            className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterOverlayStyles.bulkAvatars, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`}
+        >
             {avatars.map(avatar => (
-                <div key={avatar.id} className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''} ${stylex.props(characterListStyles.inlineAvatar).className ?? ''}`} title={avatar.name}>
+                <div
+                    key={avatar.id}
+                    className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''} ${stylex.props(characterListStyles.inlineAvatar).className ?? ''}`}
+                    title={avatar.name}
+                >
                     <img className={stylex.props(characterListStyles.inlineAvatarImage).className ?? ''} src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
                 </div>
             ))}
-        </div>
+        </Stack>
     );
 }
 
@@ -62,7 +71,7 @@ export function BulkTagEditorInput({ inputRef, query, suggestions, activeIndex, 
         }
     };
     return (
-        <div {...stylex.props(s.suggestionAnchor)}>
+        <Stack xstyle={s.suggestionAnchor}>
             <input
                 ref={inputRef}
                 id="bulkTagInput"
@@ -83,7 +92,7 @@ export function BulkTagEditorInput({ inputRef, query, suggestions, activeIndex, 
             {showSuggestions && suggestions.length > 0 && (
                 <BulkTagEditorSuggestions suggestions={suggestions} activeIndex={activeIndex} query={query} inputRef={inputRef} selectSuggestion={selectSuggestion} />
             )}
-        </div>
+        </Stack>
     );
 }
 
@@ -100,7 +109,7 @@ interface BulkTagEditorSuggestionsProps {
 
 function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, selectSuggestion }: BulkTagEditorSuggestionsProps) {
     return (
-        <div id="bulkTagSuggestions" {...stylex.props(s.suggestionList)}>
+        <Stack id="bulkTagSuggestions" xstyle={s.suggestionList}>
             <output {...stylex.props(s.activeSuggestion)}>
                 {suggestions[activeIndex]?.type === 'existing' ? suggestions[activeIndex].tag.name : activeIndex >= 0 ? `${translate('Create')}: ${query}` : ''}
             </output>
@@ -123,7 +132,7 @@ function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, s
                     {suggestion.type === 'create' ? `${translate('Create')}: ${suggestion.name}` : suggestion.tag.name}
                 </button>
             ))}
-        </div>
+        </Stack>
     );
 }
 
@@ -134,13 +143,13 @@ export interface BulkTagEditorTagListProps {
 
 export function BulkTagEditorTagList({ tags, removeTag }: BulkTagEditorTagListProps) {
     return (
-        <div id="bulkTagList" className={`m-t-1 tags ${stylex.props(tagStyles.tags).className ?? ''}`}>
+        <Stack id="bulkTagList" direction="horizontal" className="m-t-1 tags" xstyle={tagStyles.tags}>
             {tags.map(tag => (
-                <div key={tag.id} className={`tag ${stylex.props(tagStyles.tag, tagStyles.tagSelected).className ?? ''}`} id={tag.id} style={{ backgroundColor: tag.color, color: tag.color2 }}>
-                    <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
+                <Stack key={tag.id} direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.tagSelected]} id={tag.id} style={{ backgroundColor: tag.color, color: tag.color2 }}>
+                    <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
                     <button type="button" className={`fa-solid fa-circle-xmark tag_remove ${stylex.props(s.focusable).className ?? ''}`} tabIndex={0} title={translate('Remove tag')} aria-label={`${translate('Remove tag')}: ${tag.name}`} onClick={event => { event.stopPropagation(); removeTag(tag.id); }} />
-                </div>
+                </Stack>
             ))}
-        </div>
+        </Stack>
     );
 }

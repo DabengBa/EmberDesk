@@ -1,3 +1,4 @@
+import { Stack, Text } from '@astryxdesign/core';
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -165,8 +166,10 @@ export function TagManagementRow({
     };
 
     return (
-        <div
-            className={`tag_view_item ${stylex.props(tagStyles.tagViewItem, dragging && s.dragging).className ?? ''}`}
+        <Stack
+            direction="horizontal"
+            className="tag_view_item"
+            xstyle={[tagStyles.tagViewItem, dragging && s.dragging]}
             id={tag.id}
             data-tag-id={tag.id}
             aria-busy={disabled || undefined}
@@ -211,12 +214,13 @@ export function TagManagementRow({
                 ariaLabel={translate(folder.tooltip)}
                 onClick={() => onCycleFolder(tag.id)}
             >
-                <span
+                <Text
+                    as="span"
                     className="tag_folder_indicator"
                     style={{ color: folder.color, fontSize: `calc(var(--mainFontSize) * ${folder.size})` }}
                 >
                     {folder.icon}
-                </span>
+                </Text>
             </IconAction>
             <IconAction
                 className={`right_menu_button fa-solid fa-fw eye-toggle ${hidden ? 'fa-eye-slash' : 'fa-eye'}`}
@@ -224,20 +228,20 @@ export function TagManagementRow({
                 ariaLabel={hideTooltip}
                 onClick={() => onToggleHidden(tag.id)}
             />
-            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor, tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color">
+            <Stack direction="horizontal" className="tag_view_color_picker" xstyle={[s.pickerAnchor, tagStyles.tagViewColorPicker]} data-value="color">
                 <TagColorPicker
                     field="color"
                     value={tag.color ?? ''}
                     onChange={value => onColorChange(tag.id, 'color', value)}
                 />
-            </div>
-            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor, tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color2">
+            </Stack>
+            <Stack direction="horizontal" className="tag_view_color_picker" xstyle={[s.pickerAnchor, tagStyles.tagViewColorPicker]} data-value="color2">
                 <TagColorPicker
                     field="color2"
                     value={tag.color2 ?? ''}
                     onChange={value => onColorChange(tag.id, 'color2', value)}
                 />
-            </div>
+            </Stack>
             {editing ? (
                 <input
                     ref={inputRef}
@@ -280,16 +284,16 @@ export function TagManagementRow({
                     {tag.name}
                 </button>
             )}
-            <div className={`tag_view_counter ${stylex.props(s.counter, tagStyles.tagViewCounter).className ?? ''}`}>
-                <span className="tag_view_counter_value">{tag.count}</span>&nbsp;
-                <span data-i18n="tag_entries">{translate('entries')}</span>
-            </div>
+            <Stack direction="horizontal" className="tag_view_counter" xstyle={[s.counter, tagStyles.tagViewCounter]}>
+                <Text as="span" className="tag_view_counter_value">{tag.count}</Text>&nbsp;
+                <Text as="span" data-i18n="tag_entries">{translate('entries')}</Text>
+            </Stack>
             <IconAction
                 className={`tag_delete fa-solid fa-trash-can right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`}
                 title={translate('Delete tag')}
                 ariaLabel={`${translate('Delete tag')}: ${tag.name}`}
                 onClick={() => onDelete(tag.id)}
             />
-        </div>
+        </Stack>
     );
 }

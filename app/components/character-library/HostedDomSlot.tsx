@@ -1,3 +1,4 @@
+import { Stack } from '@astryxdesign/core';
 import { useEffect, useRef } from 'react';
 
 interface HostedDomSlotProps {
@@ -49,5 +50,5 @@ export function HostedDomSlot({ className, factory }: HostedDomSlotProps) {
         };
     }, [factory]);
 
-    return <div ref={hostRef} className={className} />;
+    return <Stack ref={hostRef} className={className} />;
 }
