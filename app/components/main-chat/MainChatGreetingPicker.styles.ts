@@ -16,9 +16,11 @@ export const mainChatGreetingPickerStyles = stylex.create({
         margin: 0,
         padding: 0,
         outline: {
+            default: null,
             ':focus-visible': '2px solid var(--interactable-outline-color, var(--SmartThemeQuoteColor))',
         },
         outlineOffset: {
+            default: null,
             ':focus-visible': '1px',
         },
     },
@@ -136,9 +138,11 @@ export const mainChatGreetingPickerStyles = stylex.create({
         textAlign: 'left',
         cursor: 'pointer',
         outline: {
+            default: null,
             ':focus-visible': '2px solid var(--interactable-outline-color, var(--SmartThemeQuoteColor))',
         },
         outlineOffset: {
+            default: null,
             ':focus-visible': '1px',
         },
     },

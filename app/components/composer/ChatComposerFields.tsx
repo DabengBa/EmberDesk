@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@astryxdesign/core';
+import { Link, Stack, Text } from '@astryxdesign/core';
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
@@ -30,21 +30,21 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
     return (
         <>
             <form id="file_form" className={`wide100p displayNone ${stylex.props(fileFormStyles.form).className ?? ''}`}>
-                <div className={`file_attached ${stylex.props(fileFormStyles.attached).className ?? ''}`}>
+                <Stack direction="horizontal" className="file_attached" xstyle={fileFormStyles.attached}>
                     <input id="file_form_input" type="file" multiple hidden />
                     <input id="embed_file_input" type="file" multiple hidden />
                     <i className="fa-solid fa-file-alt" />
-                    <span className={`file_name ${stylex.props(fileFormStyles.fileName).className ?? ''}`}>File Name</span>
-                    <span className={`file_size ${stylex.props(fileFormStyles.fileSize).className ?? ''}`}>File Size</span>
+                    <Text as="span" className="file_name" xstyle={fileFormStyles.fileName}>File Name</Text>
+                    <Text as="span" className="file_size" xstyle={fileFormStyles.fileSize}>File Size</Text>
                     <ContractIconButton id="file_form_reset" type="reset" className="menu_button" label="Remove the file" title="Remove the file" icon={<i className="fa fa-times" aria-hidden="true" />} nativeTitle />
-                </div>
+                </Stack>
             </form>
-            <div id="nonQRFormItems" {...stylex.props(composerStyles.formItems)}>
-                <div id="leftSendForm" {...stylex.props(composerStyles.leftControls)}>
+            <Stack direction="horizontal" id="nonQRFormItems" xstyle={composerStyles.formItems}>
+                <Stack direction="horizontal" id="leftSendForm" xstyle={composerStyles.leftControls}>
                     <ContractIconButton id="options_button" aria-expanded="false" aria-controls="options" className="interactable" label="Chat options" title="Chat options" icon={<i className="fa-solid fa-bars" aria-hidden="true" />} xstyle={[composerStyles.optionsButton]} nativeTitle tabIndex={0} />
                     <ContractIconButton id="attachFile" onClick={attachFile} label="Attach a File" title="Attach a File" icon={<i className="fa-solid fa-paperclip" aria-hidden="true" />} xstyle={[composerStyles.attachButton]} nativeTitle />
-                </div>
-                <div className={`send_textarea_wrap ${stylex.props(composerStyles.textareaWrap).className ?? ''}`}>
+                </Stack>
+                <Stack className="send_textarea_wrap" xstyle={composerStyles.textareaWrap}>
                     <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder={isDisconnected ? translate('Not connected to API!') : connectedPlaceholder} no_connection_text="Not connected to API!" connected_text={connectedPlaceholder} autoComplete="off" enterKeyHint="enter"
                         {...stylex.props(composerStyles.textarea, composerStyles.textareaFocus)}
                         hidden={isDisconnected}
@@ -59,7 +59,7 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
                         onBlur={event => { restoreFocusRef.current = event.relatedTarget instanceof Element && Boolean(event.relatedTarget.closest('#send_but, #mes_stop')); composer.updateComposerInteraction({ focused: false, composing: false }); }}
                         onKeyDown={event => { if (event.key === 'Enter' && event.ctrlKey && composer.getComposerSnapshot().composing) event.stopPropagation(); }}
                     ></textarea>
-                    <div id="composer_disconnected_menu" hidden={!isDisconnected} {...stylex.props(composerStyles.connectionMenu, !isDisconnected && composerStyles.connectionMenuHidden)}>
+                    <Stack direction="horizontal" id="composer_disconnected_menu" hidden={!isDisconnected} xstyle={[composerStyles.connectionMenu, !isDisconnected && composerStyles.connectionMenuHidden]}>
                         <small id="send_textarea_hint" aria-live="polite" {...stylex.props(composerStyles.connectionHint, isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden)}>{isDisconnected ? translate('Connect an API to send messages') : ''}</small>
                         {isDisconnected ? (
                             <Link
@@ -80,13 +80,13 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
                                 xstyle={[composerStyles.connectionHint, composerStyles.connectLink]}
                             >{translate('Connection settings →')}</Link>
                         ) : null}
-                    </div>
-                </div>
-                <div id="rightSendForm" {...stylex.props(composerStyles.rightControls)}>
+                    </Stack>
+                </Stack>
+                <Stack direction="horizontal" id="rightSendForm" xstyle={composerStyles.rightControls}>
                     <ContractIconButton id="mes_stop" onClick={() => { stop(); restoreInputFocus(); }} className="mes_stop" label="Abort request" title="Abort request" icon={<i className="fa-solid fa-circle-stop" aria-hidden="true" />} xstyle={[composerStyles.stopButton]} nativeTitle tabIndex={0} />
                     <ContractIconButton id="send_but" onClick={send} className="interactable" style={isDisconnected ? { display: 'none' } : undefined} label="Send message" title="Send a message" icon={<i className="fa-solid fa-paper-plane" aria-hidden="true" />} xstyle={value.trim() ? [composerStyles.sendButton, composerStyles.sendButtonReady] : [composerStyles.sendButton]} nativeTitle tabIndex={0} />
-                </div>
-            </div>
+                </Stack>
+            </Stack>
         </>
     );
 }

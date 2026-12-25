@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,10 +67,10 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
             onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
             onClickCapture={event => { if (event.target === event.currentTarget) onClose(); }}
         >
-            <div {...stylex.props(styles.dialog, destructive && styles.dialogCompact)}>
-                <Heading level={3} id={titleId} {...stylex.props(styles.dialogTitle)}>{title}</Heading>
+            <Stack xstyle={[styles.dialog, destructive && styles.dialogCompact]}>
+                <Heading level={3} id={titleId} xstyle={styles.dialogTitle}>{title}</Heading>
                 {children}
-            </div>
+            </Stack>
         </dialog>,
         document.body,
     );
@@ -232,27 +232,28 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
 
     return (
         <>
-            <button
+            <Button
                 type="button"
+                variant="ghost"
+                size="sm"
+                label={t('Backups')}
+                tooltip={t('Browse chat backups')}
+                icon={<i className="fa-solid fa-box-open" aria-hidden="true" />}
                 className="menu_button"
-                {...stylex.props(triggerStyle)}
+                xstyle={triggerStyle}
                 data-chat-backups-toggle="true"
                 aria-expanded={isOpen}
                 aria-controls={listId}
-                disabled={busy !== null}
+                isDisabled={busy !== null}
                 onClick={toggleOpen}
-            >
-                <i className="fa-solid fa-box-open" aria-hidden="true" />
-                <span title={t('Browse chat backups')}>{t('Backups')}</span>
-                <i className={`fa-solid fa-sm ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-            </button>
+            />
             {isOpen && (
-                <section id={listId} {...stylex.props(styles.list)} data-chat-backups-list="true" aria-label={t('Chat backups')} aria-busy={busy !== null || isLoadingBackups}>
-                    {loadError ? <div role="alert" {...stylex.props(styles.feedback)}><span>{t('Could not load chat backups. Try again.')}</span><button type="button" className="menu_button" onClick={refresh}>{t('Retry')}</button></div>
+                <Stack as="section" id={listId} xstyle={styles.list} data-chat-backups-list="true" aria-label={t('Chat backups')} aria-busy={busy !== null || isLoadingBackups}>
+                    {loadError ? <Stack role="alert" xstyle={styles.feedback}><Text as="span">{t('Could not load chat backups. Try again.')}</Text><Button type="button" variant="secondary" size="sm" label={t('Retry')} className="menu_button" onClick={refresh} /></Stack>
                         : backups === null ? <output {...stylex.props(styles.feedback)}>{t('Loading chat backups…')}</output>
                             : backups.length === 0 ? <output {...stylex.props(styles.feedback)}>{t('No chat backups yet.')}</output> : null}
                     {busy !== null || status ? <output {...stylex.props(styles.feedback)}>{busy ? t({ view: 'Loading backup preview…', restore: 'Restoring backup…', delete: 'Deleting backup…' }[busy]) : status}</output> : null}
-                    {actionError && !confirmingDelete ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}
+                    {actionError && !confirmingDelete ? <Text as="p" role="alert" xstyle={styles.feedback}>{actionError}</Text> : null}
                     {backups !== null ? (
                         <ChatBackupsBrowserList
                             backups={backups}
@@ -263,7 +264,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                             confirmDelete={(name, trigger) => { dialogTriggerRef.current = trigger; setActionError(''); setConfirmingDelete(name); }}
                         />
                     ) : null}
-                </section>
+                </Stack>
             )}
             {viewing !== null && (
                 <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef} onClose={() => setViewing(null)}>
@@ -273,21 +274,21 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                         value={viewing.content}
                         aria-label={t('Backup content')}
                     />
-                    <div {...stylex.props(styles.dialogActions)}>
-                        <button type="button" className="menu_button" onClick={() => setViewing(null)}>{t('Close')}</button>
-                    </div>
+                    <Stack direction="horizontal" xstyle={styles.dialogActions}>
+                        <Button type="button" variant="secondary" size="sm" label={t('Close')} className="menu_button" onClick={() => setViewing(null)}>{t('Close')}</Button>
+                    </Stack>
                 </BackupDialog>
             )}
             {confirmingDelete !== null && (
                 <BackupDialog title={t('Delete backup?')} returnFocus={dialogTriggerRef} destructive onClose={() => { if (!busyRef.current && busy === null) setConfirmingDelete(null); }}>
-                    <p {...stylex.props(styles.dialogText)}>{confirmingDelete}</p>
-                    <p {...stylex.props(styles.dialogText)}>{t('This permanently deletes the backup file. Your current chat is not deleted.')}</p>
-                    {actionError ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}
+                    <Text as="p" xstyle={styles.dialogText}>{confirmingDelete}</Text>
+                    <Text as="p" xstyle={styles.dialogText}>{t('This permanently deletes the backup file. Your current chat is not deleted.')}</Text>
+                    {actionError ? <Text as="p" role="alert" xstyle={styles.feedback}>{actionError}</Text> : null}
                     {busy === 'delete' ? <output>{t('Deleting backup…')}</output> : null}
-                    <div {...stylex.props(styles.dialogActions)}>
-                        <button type="button" className="menu_button" disabled={busy !== null} onClick={() => setConfirmingDelete(null)}>{t('Cancel')}</button>
-                        <button type="button" className="menu_button chat-action-danger" {...stylex.props(styles.destructiveAction)} disabled={busy !== null} onClick={() => deleteBackup(confirmingDelete)}>{t('Delete backup')}</button>
-                    </div>
+                    <Stack direction="horizontal" xstyle={styles.dialogActions}>
+                        <Button type="button" variant="secondary" size="sm" label={t('Cancel')} className="menu_button" isDisabled={busy !== null} onClick={() => setConfirmingDelete(null)}>{t('Cancel')}</Button>
+                        <Button type="button" variant="destructive" size="sm" label={t('Delete backup')} className="menu_button chat-action-danger" xstyle={styles.destructiveAction} isDisabled={busy !== null} onClick={() => deleteBackup(confirmingDelete)}>{t('Delete backup')}</Button>
+                    </Stack>
                 </BackupDialog>
             )}
         </>

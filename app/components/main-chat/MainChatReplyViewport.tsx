@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Button } from '@astryxdesign/core';
 import { useTranslated } from '../../lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
@@ -216,10 +217,15 @@ export function MainChatReplyViewport({
 
     const actions = showJump ? document.getElementById('chat_reply_actions') : null;
     return actions && createPortal(
-        <button type="button" id="chat_show_new_reply" className={`menu_button ${stylex.props(m3ChatStyles.showNewReply).className ?? ''}`} onClick={() => jump.current?.()}>
-            <i className="fa-solid fa-arrow-down" aria-hidden="true" />
-            {jumpLabel}
-        </button>,
+        <Button
+            type="button"
+            id="chat_show_new_reply"
+            variant="ghost"
+            label={jumpLabel}
+            icon={<i className="fa-solid fa-arrow-down" aria-hidden="true" />}
+            className={`menu_button ${stylex.props(m3ChatStyles.showNewReply).className ?? ''}`}
+            onClick={() => jump.current?.()}
+        />,
         actions,
     );
 }
