@@ -56,10 +56,6 @@ export const m3ChatStylesPart2 = stylex.create({
     fileWrapper: {
         marginBlockStart: '0.5em',
     },
-    mediaGallery: { display: 'none' },
-    mediaList: { display: 'none' },
-    mediaGalleryVisible: { display: 'flex' },
-    mediaListVisible: { display: 'flex' },
     imgContainer: {
         display: 'flex',
         maxWidth: '100%',
@@ -365,6 +361,7 @@ export const m3ChatStylesPart2 = stylex.create({
         },
     },
     generationFailure: {
+        display: 'block',
         width: 'fit-content',
         maxWidth: '100%',
         marginBlockStart: '8px',

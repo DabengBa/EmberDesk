@@ -17,9 +17,6 @@ export const characterEditorStyles = stylex.create({
         padding: '0 2px',
         gap: '10px',
     },
-    formHidden: {
-        display: 'none',
-    },
     identity: {
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',

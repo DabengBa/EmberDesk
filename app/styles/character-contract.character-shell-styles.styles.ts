@@ -126,12 +126,6 @@ export const characterShellStyles = stylex.create({
         gap: '5px',
         alignItems: 'center',
     },
-    toolGroup: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '5px',
-        minWidth: 0,
-    },
     createGroup: {
         gridArea: 'create',
         flexWrap: 'nowrap',
@@ -157,13 +151,6 @@ export const characterShellStyles = stylex.create({
         [narrowScreen]: {
             justifySelf: 'stretch',
         },
-    },
-    sortLabel: {
-        flex: '0 0 auto',
-        color: 'var(--SmartThemeEmColor)',
-        fontSize: 'calc(var(--mainFontSize) * 0.78)',
-        fontWeight: 600,
-        lineHeight: 1,
     },
     actionLabel: {
         fontFamily: 'var(--mainFontFamily)',
@@ -212,33 +199,6 @@ export const characterShellStyles = stylex.create({
         lineHeight: 1,
         whiteSpace: 'nowrap',
         fontVariantNumeric: 'tabular-nums',
-    },
-    searchForm: {
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'stretch',
-        columnGap: '5px',
-    },
-    searchSort: {
-        flex: 1,
-        minWidth: '75px',
-        alignSelf: 'stretch',
-        margin: 0,
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
-        borderRadius: '5px',
-        backgroundColor: 'var(--SmartThemeBlurTintColor)',
-        color: 'var(--SmartThemeBodyColor)',
-        fontSize: 'calc(var(--mainFontSize) * 0.9)',
-    },
-    searchBar: {
-        flex: 1,
-        marginBottom: 0,
-    },
-    searchButton: {
-        fontSize: '1.1em',
-        margin: '0 2px',
     },
     searchStatus: {
         flex: '0 0 auto',

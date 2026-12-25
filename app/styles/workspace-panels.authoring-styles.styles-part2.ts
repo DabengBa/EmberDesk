@@ -158,18 +158,6 @@ export const authoringStylesPart2 = stylex.create({
     textareaPreview: {
         maxHeight: 'min(50vh, 400px)',
     },
-    textareaPreviewExpanded: {
-        maxHeight: 'min(75vh, 600px)',
-        backgroundColor: {
-            default: 'color-mix(in srgb, black 22%, var(--SmartThemeBlurTintColor))',
-            ':hover': 'color-mix(in srgb, black 16%, var(--SmartThemeBlurTintColor))',
-        },
-        boxShadow: {
-            default: 'inset 0 2px 8px rgb(0 0 0 / 22%)',
-            ':hover': 'inset 0 1px 5px rgb(0 0 0 / 16%)',
-        },
-        transition: 'background-color 0.15s ease, box-shadow 0.15s ease',
-    },
     modalOverlay: {
         position: 'fixed',
         top: 0,

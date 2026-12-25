@@ -29,6 +29,8 @@ const userTypography = {
     '--font-size-base': 'var(--mainFontSize, 15px)',
 };
 
+export const colorModes = ['dark'] as const;
+
 export const emberDeskTheme = defineTheme({
     name: 'emberdesk',
     extends: neutralBase,
@@ -42,24 +44,30 @@ export const emberDeskTheme = defineTheme({
     },
     tokens: {
         ...userTypography,
-        '--color-accent': smartThemeVar('--SmartThemeBorderColor', '#2694FE'),
+        // Midnight Studio palette with live SmartTheme runtime overrides.
+        '--color-accent': smartThemeVar('--SmartThemeBorderColor', '#C88A3B'),
         // SmartTheme's accent can be translucent black, not Neutral's pale blue.
         '--color-on-accent': '#FFFFFF',
-        '--color-text-accent': smartThemeVar('--SmartThemeBorderColor', '#3E9EFB'),
-        '--color-icon-accent': smartThemeVar('--SmartThemeBorderColor', '#2694FE'),
-        '--color-text-primary': smartThemeVar('--SmartThemeBodyColor', '#DFE2E5'),
-        '--color-text-secondary': smartThemeVar('--SmartThemeFadedColor', '#AAAFB5'),
-        '--color-icon-primary': smartThemeVar('--SmartThemeBodyColor', '#DFE2E5'),
-        '--color-icon-secondary': smartThemeVar('--SmartThemeFadedColor', '#AAAFB5'),
-        '--color-background-surface': smartThemeVar('--SmartThemeBlurTintColor', '#1F1F22'),
-        '--color-background-body': smartThemeVar('--SmartThemeBlurTintColor', '#111112'),
-        '--color-background-card': smartThemeVar('--SmartThemeBlurTintColor', '#1F1F22'),
-        '--color-background-popover': smartThemeVar('--SmartThemeBlurTintColor', '#28292C'),
-        '--color-overlay': smartThemeVar('--SmartThemeBlurTintColor', '#11111299'),
-        '--color-border': smartThemeVar('--SmartThemeBorderColor', '#F2F4F619'),
-        '--color-border-emphasized': smartThemeVar('--SmartThemeBorderColor', '#494D53'),
-        '--color-shadow': smartThemeVar('--SmartThemeShadowColor', 'rgba(0, 0, 0, 0.3)'),
-        '--color-background-muted': smartThemeVar('--SmartThemeChatTintColor', '#1111127F'),
+        '--color-text-accent': smartThemeVar('--SmartThemeBorderColor', '#D6A36B'),
+        '--color-icon-accent': smartThemeVar('--SmartThemeBorderColor', '#C88A3B'),
+        '--color-text-primary': smartThemeVar('--SmartThemeBodyColor', '#DCDCD2'),
+        '--color-text-secondary': smartThemeVar('--SmartThemeFadedColor', '#919191'),
+        '--color-icon-primary': smartThemeVar('--SmartThemeBodyColor', '#DCDCD2'),
+        '--color-icon-secondary': smartThemeVar('--SmartThemeFadedColor', '#919191'),
+        '--color-background-surface': smartThemeVar('--SmartThemeBlurTintColor', '#1A1816'),
+        '--color-background-body': smartThemeVar('--SmartThemeBlurTintColor', '#141312'),
+        '--color-background-card': smartThemeVar('--SmartThemeBlurTintColor', '#1A1816'),
+        '--color-background-popover': smartThemeVar('--SmartThemeBlurTintColor', '#221F1D'),
+        '--color-overlay': smartThemeVar('--SmartThemeBlurTintColor', 'rgba(20, 19, 18, 0.72)'),
+        '--color-border': smartThemeVar('--SmartThemeBorderColor', 'rgb(255 244 230 / 10%)'),
+        '--color-border-emphasized': smartThemeVar('--SmartThemeBorderColor', 'rgb(255 244 230 / 18%)'),
+        '--color-shadow': smartThemeVar('--SmartThemeShadowColor', 'rgba(0, 0, 0, 0.5)'),
+        '--color-background-muted': smartThemeVar('--SmartThemeChatTintColor', 'rgba(23, 23, 23, 0.85)'),
+
+        // Midnight Studio radii aligned with workspace cards and controls.
+        '--radius-inner': '5px',
+        '--radius-element': '6px',
+        '--radius-container': '10px',
 
         // Status colors — legacy runtime vars (--error-color may be unset;
         // --ember-red is the canonical red).

@@ -92,12 +92,6 @@ export const macroAutocompleteStyles = stylex.create({
         margin: 0,
         opacity: 0.9,
     },
-    closingTagItem: {
-        backgroundColor: 'var(--ac-color-matchedText, var(--SmartThemeBorderColor))',
-        padding: '0.25em 0.5em',
-        margin: '0 -0.5em',
-        borderRadius: '4px',
-    },
 
     // Banners and badges.
     warning: {

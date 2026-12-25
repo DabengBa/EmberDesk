@@ -129,9 +129,6 @@ export const m3ChatStylesPart1 = stylex.create({
             textAlign: 'left',
         },
     },
-    pipelineHidden: {
-        display: 'none',
-    },
     row: {
         display: 'flex',
         alignItems: 'flex-start',

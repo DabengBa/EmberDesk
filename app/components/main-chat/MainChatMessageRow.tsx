@@ -645,9 +645,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                 {message.failureNoticeVisible ? (
                     <output
                         className={appendSx('generation_failure_notice', m3ChatStyles.generationFailure)}
-                        style={{ display: 'block' }}
-
->{translate('Generation failed. You can retry by sending a new message or keep chatting.')}</output>
+                    >{translate('Generation failed. You can retry by sending a new message or keep chatting.')}</output>
                 ) : null}
                 <StaticHtml className={appendSx('mes_media_wrapper', m3ChatStyles.mediaWrapper)} html={render.mediaHtml} />
                 <StaticHtml className={appendSx('mes_file_wrapper', m3ChatStyles.fileWrapper)} html={render.fileHtml} />

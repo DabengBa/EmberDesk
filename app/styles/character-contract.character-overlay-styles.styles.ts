@@ -1,20 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const characterOverlayStyles = stylex.create({
-    groupOverlay: {
-        backgroundColor: 'rgba(170, 170, 170, 0.15)',
-        transition: 'background var(--animation-duration-3x)',
-    },
-    groupOverlayBogusFolder: {
-        cursor: 'default',
-        filter: 'brightness(0.75)',
-    },
-    groupOverlayBulkCheckbox: {
-        display: 'none',
-    },
-    groupOverlaySelectedName: {
-        color: 'var(--SmartThemeBodyColor)',
-    },
     contextMenu: {
         position: 'absolute',
         zIndex: 9998,
@@ -52,9 +38,6 @@ export const characterOverlayStyles = stylex.create({
     },
     contextMenuDelete: {
         color: 'var(--fullred)',
-    },
-    bulkButtonActive: {
-        color: 'var(--golden)',
     },
     bulkShadow: {
         position: 'fixed',
@@ -101,9 +84,5 @@ export const characterOverlayStyles = stylex.create({
     bulkDanger: {
         backgroundColor: { default: 'var(--crimson70a)', ':hover': 'var(--crimson-hover)' },
         cursor: 'pointer',
-    },
-    bulkPopupButton: {
-        width: 'unset',
-        padding: '0.25em',
     },
 });
