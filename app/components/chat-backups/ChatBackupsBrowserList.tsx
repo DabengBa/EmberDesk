@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { translate as t } from '../../lib/i18n/index.ts';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
 
@@ -23,15 +23,15 @@ export function ChatBackupsBrowserList({ backups, busy, formatTimestamp, viewBac
     return (
         <>
             {backups.map(backup => (
-                <div key={backup.file_name} {...stylex.props(styles.item)}>
-                    <div {...stylex.props(styles.itemName)}>{backup.file_name}</div>
-                    <div {...stylex.props(styles.itemInfo)}>{`${formatTimestamp(backup.last_mes)} (${backup.file_size}, ${backup.chat_items} 💬)`}</div>
-                    <div {...stylex.props(styles.itemActions)}>
-                        <button type="button" className={`right_menu_button fa-solid fa-eye ${stylex.props(styles.itemActionButton).className ?? ''}`} title={t('View backup')} aria-label={t('View backup')} disabled={busy !== null} onClick={event => viewBackup(backup.file_name, event.currentTarget)} />
-                        <button type="button" className={`right_menu_button fa-solid fa-rotate-left ${stylex.props(styles.itemActionButton).className ?? ''}`} title={t('Restore backup')} aria-label={t('Restore backup')} disabled={busy !== null} onClick={() => restoreBackup(backup.file_name)} />
-                        <button type="button" className={`right_menu_button fa-solid fa-trash ${stylex.props(styles.itemActionButton).className ?? ''}`} title={t('Delete backup')} aria-label={t('Delete backup')} disabled={busy !== null} onClick={event => confirmDelete(backup.file_name, event.currentTarget)} />
-                    </div>
-                </div>
+                <Stack key={backup.file_name} xstyle={styles.item}>
+                    <Text as="div" xstyle={styles.itemName}>{backup.file_name}</Text>
+                    <Text as="div" xstyle={styles.itemInfo}>{`${formatTimestamp(backup.last_mes)} (${backup.file_size}, ${backup.chat_items} 💬)`}</Text>
+                    <Stack direction="horizontal" xstyle={styles.itemActions}>
+                        <Button type="button" variant="ghost" size="sm" isIconOnly className="right_menu_button fa-solid fa-eye" xstyle={styles.itemActionButton} tooltip={t('View backup')} label={t('View backup')} isDisabled={busy !== null} onClick={event => viewBackup(backup.file_name, event.currentTarget)} />
+                        <Button type="button" variant="ghost" size="sm" isIconOnly className="right_menu_button fa-solid fa-rotate-left" xstyle={styles.itemActionButton} tooltip={t('Restore backup')} label={t('Restore backup')} isDisabled={busy !== null} onClick={() => restoreBackup(backup.file_name)} />
+                        <Button type="button" variant="ghost" size="sm" isIconOnly className="right_menu_button fa-solid fa-trash" xstyle={styles.itemActionButton} tooltip={t('Delete backup')} label={t('Delete backup')} isDisabled={busy !== null} onClick={event => confirmDelete(backup.file_name, event.currentTarget)} />
+                    </Stack>
+                </Stack>
             ))}
         </>
     );

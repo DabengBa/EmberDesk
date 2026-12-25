@@ -1,4 +1,4 @@
-import { Heading } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -130,42 +130,56 @@ export function MainChatGreetingPicker({
     // Keep the controls and an open dialog mounted until our selection finishes.
     if (!open && !busy && (!greetings.canSelect || greetings.options.length < 2)) return null;
 
+    const confirmLabel = busy
+        ? translate('Applying…')
+        : previewGreeting
+            ? translate('Use ${0}').replace('${0}', greetingLabel(previewGreeting.index))
+            : translate('Use this greeting');
+
     return (
-        <section data-testid="main-chat-greeting-picker">
-            <div {...stylex.props(styles.controls)}>
-                <button
+        <Stack as="section" data-testid="main-chat-greeting-picker">
+            <Stack direction="horizontal" xstyle={styles.controls}>
+                <IconButton
                     type="button"
-                    className={`menu_button ${stylex.props(styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled).className ?? ''}`}
-                    aria-label={translate('Previous greeting')}
+                    variant="ghost"
+                    size="sm"
+                    className="menu_button"
+                    xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
+                    label={translate('Previous greeting')}
                     aria-disabled={busy || !greetings.canSelect}
+                    icon={<i className="fa-solid fa-chevron-left" aria-hidden="true" />}
                     onPointerDown={markUserInteraction}
                     onClick={() => switchGreeting(-1)}
-                >
-                    <i className="fa-solid fa-chevron-left" aria-hidden="true" />
-                </button>
-                <span {...stylex.props(styles.count)} aria-live="polite">
+                />
+                <Text as="span" xstyle={styles.count} aria-live="polite">
                     {selectedGreeting ? greetings.options.indexOf(selectedGreeting) + 1 : '—'} / {greetings.options.length}
-                </span>
-                <button
+                </Text>
+                <IconButton
                     type="button"
-                    className={`menu_button ${stylex.props(styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled).className ?? ''}`}
-                    aria-label={translate('Next greeting')}
+                    variant="ghost"
+                    size="sm"
+                    className="menu_button"
+                    xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
+                    label={translate('Next greeting')}
                     aria-disabled={busy || !greetings.canSelect}
+                    icon={<i className="fa-solid fa-chevron-right" aria-hidden="true" />}
                     onPointerDown={markUserInteraction}
                     onClick={() => switchGreeting(1)}
-                >
-                    <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-                </button>
-                <button
+                />
+                <IconButton
                     ref={triggerRef}
                     data-greeting-picker-trigger=""
                     type="button"
-                    className={`menu_button ${stylex.props(styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled).className ?? ''}`}
+                    variant="ghost"
+                    size="sm"
+                    className="menu_button"
+                    xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
                     aria-haspopup="dialog"
                     aria-expanded={open}
-                    aria-label={translate('Select greeting')}
+                    label={translate('Select greeting')}
                     aria-keyshortcuts="ArrowLeft ArrowRight"
                     aria-disabled={busy || !greetings.canSelect}
+                    icon={<i className="fa-solid fa-chevron-down" aria-hidden="true" />}
                     onPointerDown={markUserInteraction}
                     onClick={openPicker}
                     onKeyDown={event => {
@@ -174,10 +188,8 @@ export function MainChatGreetingPicker({
                         markUserInteraction();
                         switchGreeting(event.key === 'ArrowLeft' ? -1 : 1);
                     }}
-                >
-                    <i className="fa-solid fa-chevron-down" aria-hidden="true" />
-                </button>
-            </div>
+                />
+            </Stack>
             {open ? (
                 <dialog
                     ref={dialogRef}
@@ -191,13 +203,21 @@ export function MainChatGreetingPicker({
                         if (event.target === event.currentTarget) close();
                     }}
                 >
-                    <div {...stylex.props(styles.panel)}>
-                        <div {...stylex.props(styles.header)}>
-                            <Heading level={2} id={`${searchId}-title`} {...stylex.props(styles.title)}>{translate('Select greeting')}</Heading>
-                            <button type="button" className={`menu_button ${stylex.props(styles.closeButton).className ?? ''}`} aria-label={translate('Cancel and close')} disabled={busy} onClick={close}>
-                                <i className="fa-solid fa-xmark" aria-hidden="true" />
-                            </button>
-                        </div>
+                    <Stack xstyle={styles.panel}>
+                        <Stack direction="horizontal" xstyle={styles.header}>
+                            <Heading level={2} id={`${searchId}-title`} xstyle={styles.title}>{translate('Select greeting')}</Heading>
+                            <IconButton
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="menu_button"
+                                xstyle={styles.closeButton}
+                                label={translate('Cancel and close')}
+                                isDisabled={busy}
+                                icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                                onClick={close}
+                            />
+                        </Stack>
                         <label htmlFor={searchId} className="sr-only">{translate('Search greetings')}</label>
                         <input
                             id={searchId}
@@ -208,58 +228,62 @@ export function MainChatGreetingPicker({
                             disabled={busy}
                             onChange={event => setSearch(event.target.value)}
                         />
-                        <div {...stylex.props(styles.content)}>
-                            <div {...stylex.props(styles.options)} aria-label={translate('Greeting list')}>
+                        <Stack xstyle={styles.content}>
+                            <Stack xstyle={styles.options} aria-label={translate('Greeting list')}>
                                 {filteredGreetings.map(option => {
                                     const active = option.index === previewGreeting?.index;
+                                    const optLabel = greetingLabel(option.index);
                                     return (
-                                        <button
+                                        <Button
                                             key={option.index}
                                             type="button"
-                                            {...stylex.props(styles.option, active && styles.optionActive)}
+                                            variant="ghost"
+                                            size="sm"
+                                            label={optLabel}
+                                            xstyle={[styles.option, active && styles.optionActive]}
                                             aria-pressed={active}
-                                            disabled={busy}
+                                            isDisabled={busy}
                                             onClick={() => {
                                                 setPreviewIndex(option.index);
                                                 setError('');
                                             }}
                                         >
-                                            <span {...stylex.props(styles.optionTitle)}>
-                                                {greetingLabel(option.index)}
-                                                {option.index === greetings.selectedIndex ? <span {...stylex.props(styles.current)}>{translate('In use')}</span> : null}
-                                            </span>
-                                            <span {...stylex.props(styles.optionPreview)}>{greetingSummary(option.text, search)}</span>
-                                        </button>
+                                            <Stack as="span" direction="horizontal" xstyle={styles.optionTitle}>
+                                                {optLabel}
+                                                {option.index === greetings.selectedIndex ? <Text as="span" xstyle={styles.current}>{translate('In use')}</Text> : null}
+                                            </Stack>
+                                            <Text as="span" xstyle={styles.optionPreview}>{greetingSummary(option.text, search)}</Text>
+                                        </Button>
                                     );
                                 })}
                                 {filteredGreetings.length === 0 ? <output {...stylex.props(styles.empty)}>{translate('No matching greetings found.')}</output> : null}
-                            </div>
-                            <article {...stylex.props(styles.preview)} aria-live="polite">
-                                <Heading level={3} {...stylex.props(styles.previewTitle)}>{previewGreeting
+                            </Stack>
+                            <Stack as="article" xstyle={styles.preview} aria-live="polite">
+                                <Heading level={3} xstyle={styles.previewTitle}>{previewGreeting
                     ? translate('Preview · ${0}').replace('${0}', greetingLabel(previewGreeting.index))
                     : translate('No greeting to preview')}</Heading>
-                                <p {...stylex.props(styles.previewText)}>{previewGreeting?.text ?? translate('Change or clear the search to see more.')}</p>
-                            </article>
-                        </div>
-                        {error ? <p {...stylex.props(styles.status)} role="alert"><i className="fa-solid fa-circle-exclamation" aria-hidden="true" /> {error}</p> : null}
-                        <div {...stylex.props(styles.actions)}>
-                            <button type="button" className={`menu_button ${stylex.props(styles.action).className ?? ''}`} disabled={busy} onClick={close}>{translate('Cancel')}</button>
-                            <button
+                                <Text as="p" xstyle={styles.previewText}>{previewGreeting?.text ?? translate('Change or clear the search to see more.')}</Text>
+                            </Stack>
+                        </Stack>
+                        {error ? <Text as="p" xstyle={styles.status} role="alert"><i className="fa-solid fa-circle-exclamation" aria-hidden="true" /> {error}</Text> : null}
+                        <Stack direction="horizontal" xstyle={styles.actions}>
+                            <Button type="button" variant="secondary" size="sm" label={translate('Cancel')} className="menu_button" xstyle={styles.action} isDisabled={busy} onClick={close}>{translate('Cancel')}</Button>
+                            <Button
                                 type="button"
-                                className={`menu_button ${stylex.props(styles.action, styles.confirmAction).className ?? ''}`}
-                                disabled={busy || !greetings.canSelect || previewGreeting === null}
+                                variant="primary"
+                                size="sm"
+                                label={confirmLabel}
+                                className="menu_button"
+                                xstyle={[styles.action, styles.confirmAction]}
+                                isDisabled={busy || !greetings.canSelect || previewGreeting === null}
                                 onClick={() => void confirmSelection()}
                             >
-                                {busy
-                        ? translate('Applying…')
-                        : previewGreeting
-                            ? translate('Use ${0}').replace('${0}', greetingLabel(previewGreeting.index))
-                            : translate('Use this greeting')}
-                            </button>
-                        </div>
-                    </div>
+                                {confirmLabel}
+                            </Button>
+                        </Stack>
+                    </Stack>
                 </dialog>
             ) : null}
-        </section>
+        </Stack>
     );
 }

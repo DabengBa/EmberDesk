@@ -1,3 +1,4 @@
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -96,7 +97,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
         };
     }, [menuOpen]);
     return (
-        <div {...mergeSx('select_chat_block_wrapper flex-container', styles.wrapper)}>
+        <Stack direction="horizontal" className="select_chat_block_wrapper flex-container" xstyle={styles.wrapper}>
             <fieldset
                 tabIndex={-1}
                 {...mergeSx('select_chat_block wide100p', styles.block, isCurrent && styles.blockHighlighted)}
@@ -104,29 +105,32 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                 {...{ file_name: item.fileName }}
                 {...(isCurrent ? { highlight: 'true' } : {})}
             >
-                <div {...mergeSx('select_chat_name_wrapper', styles.nameWrapper)}>
-                    <div {...mergeSx('select_chat_title', styles.title)}>
-                        <button type="button" {...mergeSx('select_chat_open', styles.openButton)} aria-label={`${translate('Open chat')}: ${item.fileName}`} onClick={bridge.openChat ? event => {
+                <Stack className="select_chat_name_wrapper" xstyle={styles.nameWrapper}>
+                    <Stack direction="horizontal" className="select_chat_title" xstyle={styles.title}>
+                        <Button type="button" variant="ghost" size="sm" className="select_chat_open" xstyle={styles.openButton} label={`${translate('Open chat')}: ${item.fileName}`} onClick={bridge.openChat ? event => {
                             event.stopPropagation();
                             void bridge.openChat?.(item.fileName);
                         } : undefined}>
                             <span {...mergeSx('select_chat_block_filename select_chat_block_filename_item', styles.filenameItem, styles.filename)} title={item.fileName}>
                                 {baseName}
-                                {branchSuffix ? <span {...mergeSx('select_chat_branch_badge', styles.branchBadge)}><i className="fa-solid fa-code-branch" aria-hidden="true" /> {translate('Branch')} {branchSuffix}</span> : null}
-                                {isCurrent ? <span {...mergeSx('select_chat_current_badge', styles.currentBadge)}>{translate('Current')}</span> : null}
+                                {branchSuffix ? <Text as="span" className="select_chat_branch_badge" xstyle={styles.branchBadge}><i className="fa-solid fa-code-branch" aria-hidden="true" /> {translate('Branch')} {branchSuffix}</Text> : null}
+                                {isCurrent ? <Text as="span" className="select_chat_current_badge" xstyle={styles.currentBadge}>{translate('Current')}</Text> : null}
                             </span>
-                        </button>
-                        <div {...mergeSx('select_chat_actions flex-container gap10px', styles.actions)}>
-                            <button type="button" title={translate('Rename chat file')} aria-label={translate('Rename chat file')} {...mergeSx('renameChatButton chat-file-action fa-solid fa-pencil fa-sm', styles.actionButton)} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
-                            <div {...mergeSx('select-chat-more', styles.moreMenu)}>
-                                <button
+                        </Button>
+                        <Stack direction="horizontal" className="select_chat_actions flex-container gap10px" xstyle={styles.actions}>
+                            <Button type="button" variant="ghost" size="sm" isIconOnly tooltip={translate('Rename chat file')} label={translate('Rename chat file')} className="renameChatButton chat-file-action fa-solid fa-pencil fa-sm" xstyle={styles.actionButton} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
+                            <Stack className="select-chat-more" xstyle={styles.moreMenu}>
+                                <Button
                                     ref={triggerRef}
                                     type="button"
-                                    title={translate('More')}
-                                    aria-label={`${translate('More')}: ${item.fileName}`}
-
+                                    variant="ghost"
+                                    size="sm"
+                                    isIconOnly
+                                    tooltip={translate('More')}
+                                    label={`${translate('More')}: ${item.fileName}`}
                                     aria-expanded={menuOpen}
-                                    {...mergeSx('select-chat-more-trigger chat-file-action fa-solid fa-ellipsis-vertical', styles.actionButton, styles.moreTrigger, menuOpen && styles.moreTriggerOpen)}
+                                    className="select-chat-more-trigger chat-file-action fa-solid fa-ellipsis-vertical"
+                                    xstyle={[styles.actionButton, styles.moreTrigger, menuOpen && styles.moreTriggerOpen]}
                                     data-i18n="[title][aria-label]More"
                                     onClick={event => {
                                         event.stopPropagation();
@@ -154,28 +158,28 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                             ['jsonl', 'Export JSONL chat file', 'exportRawChatButton'],
                                             ['zip', 'Export chat with attachments (ZIP)', ''],
                                             ['txt', 'Download chat as plain text document', 'exportChatButton'],
-                                        ] as const).map(([format, label, legacyClass]) => <button key={format} type="button" data-format={format} {...mergeSx(`${legacyClass} chat-file-action`, styles.menuItem)} onClick={event => {
+                                        ] as const).map(([format, label, legacyClass]) => <Button key={format} type="button" variant="ghost" size="sm" label={translate(label)} data-format={format} className={`${legacyClass} chat-file-action`.trim()} xstyle={styles.menuItem} onClick={event => {
                                             event.stopPropagation();
                                             setPortalTarget(null);
                                             triggerRef.current?.focus();
                                             void bridge.exportChat?.(item.fileName, format);
-                                        }}>{translate(label)}</button>)}
+                                        }}>{translate(label)}</Button>)}
                                     </fieldset>,
                                     portalTarget,
                                 ) : null}
-                            </div>
-                            <button type="button" title={translate('Delete chat file')} aria-label={translate('Delete chat file')} {...{ file_name: item.fileName }} {...mergeSx('PastChat_cross chat-file-action fa-solid fa-trash-can', styles.actionButton, styles.deleteAction)} data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
-                        </div>
-                    </div>
-                    <div {...mergeSx('select_chat_details select_chat_info flex-container', styles.info)}>
+                            </Stack>
+                            <Button type="button" variant="ghost" size="sm" isIconOnly tooltip={translate('Delete chat file')} label={translate('Delete chat file')} {...{ file_name: item.fileName }} className="PastChat_cross chat-file-action fa-solid fa-trash-can" xstyle={[styles.actionButton, styles.deleteAction]} data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
+                        </Stack>
+                    </Stack>
+                    <Stack direction="horizontal" className="select_chat_details select_chat_info flex-container" xstyle={styles.info}>
                         <small {...mergeSx('chat_messages_date select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>{item.dateLabel}</small>
                         <small {...mergeSx('chat_messages_num select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>· {t`${item.messageCount} messages`}</small>
                         <small {...mergeSx('chat_file_size select_chat_block_filename_item', styles.filenameItem, styles.metaItem)}>· {item.fileSize.replace(/^(\d+(?:\.\d+)?)\s*(\w+)$/, (_, amount, unit) => `${Number(amount) < 10 ? Number(amount) : Math.round(Number(amount))} ${unit}`)}</small>
-                    </div>
-                </div>
-                <div {...mergeSx('select_chat_block_mes', styles.preview)}>{item.preview}</div>
+                    </Stack>
+                </Stack>
+                <Text as="div" className="select_chat_block_mes" xstyle={styles.preview}>{item.preview}</Text>
             </fieldset>
-        </div>
+        </Stack>
     );
 }
 
@@ -198,11 +202,11 @@ function SelectChatList({ state, bridge }: { state: SelectChatListState; bridge:
     if (state.items.length === 0) {
         return (
             <output id="select_chat_empty" {...mergeSx('select_chat_empty', styles.empty)}>
-                <span>{state.searchQuery ? translate('No chats match your search.') : translate('No saved chats yet.')}</span>
+                <Text as="span">{state.searchQuery ? translate('No chats match your search.') : translate('No saved chats yet.')}</Text>
                 {state.searchQuery ? (
-                    <button type="button" {...mergeSx('menu_button', styles.emptyButton)} onClick={() => bridge.clearSearch?.()}>
+                    <Button type="button" variant="secondary" size="sm" label={translate('Clear search')} className="menu_button" xstyle={styles.emptyButton} onClick={() => bridge.clearSearch?.()}>
                         {translate('Clear search')}
-                    </button>
+                    </Button>
                 ) : null}
             </output>
         );

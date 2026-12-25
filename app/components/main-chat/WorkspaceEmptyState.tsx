@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import * as stylex from '@stylexjs/stylex';
-import { Button, Card, EmptyState, Heading, List, ListItem, Text } from '@astryxdesign/core';
+import { Button, Card, EmptyState, Heading, List, ListItem, Stack, Text } from '@astryxdesign/core';
 import { apiFetch } from '../../lib/request';
 import { formatLocaleDateTime, useTranslated } from '../../lib/i18n/index.ts';
 import { recentChatsQueryKey } from '../../lib/workspace-queries';
@@ -100,15 +99,15 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
     };
 
     return (
-        <div
-            {...stylex.props(styles.root)}
+        <Stack
+            xstyle={styles.root}
             data-workspace-empty-state="true"
         >
             <EmptyState
                 isCompact
                 title={startConversationLabel}
                 actions={
-                    <div {...stylex.props(styles.actions)}>
+                    <Stack direction="horizontal" xstyle={styles.actions}>
                         <Button
                             variant="primary"
                             label={chooseCharacterLabel}
@@ -123,11 +122,11 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
                             data-workspace-empty-action="new-character"
                             onClick={handleNewCharacter}
                         />
-                    </div>
+                    </Stack>
                 }
             />
             {recentChats.length > 0 ? (
-                <section aria-label={recentChatsLabel}>
+                <Stack as="section" aria-label={recentChatsLabel}>
                     <Card padding={3} xstyle={styles.recentCard}>
                         <List
                             density="compact"
@@ -157,8 +156,8 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
                             })}
                         </List>
                     </Card>
-                </section>
+                </Stack>
             ) : null}
-        </div>
+        </Stack>
     );
 }
