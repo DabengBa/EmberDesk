@@ -27,7 +27,7 @@ describe('character authoring presentation', () => {
     });
 
     test('makes long-text expansion discoverable and gives toolbar actions a shared hierarchy', () => {
-        expect(source).toContain('title={translate(\'Maximize editing\')}');
+        expect(source).toContain('tooltip={translate(\'Maximize editing\')}');
         // Icon-only expand affordance — no visible 'Expand' label text.
         expect(source).not.toContain('{translate(\'Expand\')}');
         expect(source).toContain('fa-solid fa-expand');

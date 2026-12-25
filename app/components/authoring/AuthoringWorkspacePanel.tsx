@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useMutation } from '@tanstack/react-query';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
@@ -13,11 +14,14 @@ import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
 import { resolveBoundWorldInfoBookName } from '../../lib/world-info/world-info-bound-book.ts';
 import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
-
-const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
 import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
 import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
+
+const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
+const localStyles = stylex.create({
+    fieldsetReset: { borderWidth: 0, margin: 0, minWidth: 0, padding: 0 },
+});
 
 export function AuthoringWorkspacePanel(props: {
     kind: 'characterAuthoring';
@@ -296,23 +300,29 @@ function AuthoringWorkspacePanelBody({
 
     const menuActions = liveManagementActions ?? managementActions;
     const tools = (
-                <fieldset {...stylex.props(isCreateMode && authoringStyles.toolbar)} style={isCreateMode ? undefined : { border: 0, margin: 0, minWidth: 0, padding: 0 }} aria-label={translate('Character actions')}>
-                    {isCreateMode && <button
+                <fieldset {...stylex.props(localStyles.fieldsetReset, isCreateMode ? authoringStyles.toolbar : null)} aria-label={translate('Character actions')}>
+                    {isCreateMode && <Button
                         type="button"
-                        className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
-                        disabled={isActionPending}
+                        size="sm"
+                        variant="ghost"
+                        className="menu_button"
+                        xstyle={[authoringStyles.toolAction, authoringStyles.toolbarButton]}
+                        isDisabled={isActionPending}
+                        label={translate('World Info')}
                         onClick={() => void commands?.openWorldInfo?.(characterToolActionPayload)}
-                    >
-                        {translate('World Info')}
-                    </button>}
+                    />}
                     {!isCreateMode ? (
-                        <button
+                        <IconButton
                             type="button"
-                            className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
-                            disabled={isActionPending}
+                            size="sm"
+                            variant="ghost"
+                            className="menu_button"
+                            xstyle={[authoringStyles.toolAction, authoringStyles.toolbarButton]}
+                            isDisabled={isActionPending}
                             data-character-export-trigger=""
-                            aria-label={translate('Export')}
-                            title={translate('Export')}
+                            label={translate('Export')}
+                            tooltip={translate('Export')}
+                            icon={<i className="fa-solid fa-file-export" aria-hidden="true" />}
                             onClick={() => void (async () => {
                                 if (!characterToolActionPayload) return;
                                 const generation = saveGenerationRef.current;
@@ -330,21 +340,21 @@ function AuthoringWorkspacePanelBody({
                                 await exportSave;
                                 if (saveInFlightRef.current === exportSave) saveInFlightRef.current = null;
                             })()}
-                        >
-                            <i className="fa-solid fa-file-export" aria-hidden="true" />
-                        </button>
+                        />
                     ) : null}
                     {!isCreateMode ? (
-                        <button
+                        <IconButton
                             type="button"
-                            className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
-                            disabled={isActionPending}
-                            title={translate('Find and replace text in the character card, bound world book, and current chat')}
-                            aria-label={translate('Find and replace')}
+                            size="sm"
+                            variant="ghost"
+                            className="menu_button"
+                            xstyle={[authoringStyles.toolAction, authoringStyles.toolbarButton]}
+                            isDisabled={isActionPending}
+                            label={translate('Find and replace')}
+                            tooltip={translate('Find and replace text in the character card, bound world book, and current chat')}
+                            icon={<i className="fa-solid fa-magnifying-glass" aria-hidden="true" />}
                             onClick={() => setTextReplaceOpen(true)}
-                        >
-                            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-                        </button>
+                        />
                     ) : null}
                     <AuthoringActionsMenu
                         actions={isCreateMode ? menuActions : [...menuActions.filter(action => action.id !== 'delete_from_dropdown'), { id: 'manage-world-books', label: translate('Manage lorebooks') }, { id: 'delete_from_dropdown', label: translate('Delete'), danger: true }]}
@@ -371,6 +381,25 @@ function AuthoringWorkspacePanelBody({
     );
 
     const panelRef = useRef<HTMLElement>(null);
+    const expandedOverlayRef = useRef<HTMLDivElement>(null);
+    const expandedPreviousFocusRef = useRef<HTMLElement | null>(null);
+
+    useEffect(() => {
+        if (!expandedField) return;
+        expandedPreviousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const background = Array.from(document.body.children).filter((element): element is HTMLElement =>
+            element instanceof HTMLElement && element !== expandedOverlayRef.current && !element.inert,
+        );
+        background.forEach(element => { element.inert = true; });
+        return () => {
+            background.forEach(element => { element.inert = false; });
+            const previous = expandedPreviousFocusRef.current;
+            expandedPreviousFocusRef.current = null;
+            if (previous?.isConnected) {
+                previous.focus({ preventScroll: true });
+            }
+        };
+    }, [expandedField]);
 
     useHotkeys([
         {
@@ -410,8 +439,7 @@ function AuthoringWorkspacePanelBody({
                 {!isCreateMode && detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
                 {!isCreateMode && typeof draft.avatar === 'string' && <RubySwitch key={draft.avatar} avatar={draft.avatar} />}
                 <fieldset
-                    {...stylex.props(authoringStyles.fields)}
-                    style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+                    {...stylex.props(authoringStyles.fields, localStyles.fieldsetReset)}
                 >
                     <AuthoringWorkspacePanelBasics
                     draft={draft}
@@ -438,7 +466,7 @@ function AuthoringWorkspacePanelBody({
                     setTagManagerOpen={setTagManagerOpen}
                     isFieldDirty={isFieldDirty}
                 />
-                    <div {...stylex.props(authoringStyles.section, authoringStyles.sectionFit)} data-react-authoring-section="content">
+                    <Stack xstyle={[authoringStyles.section, authoringStyles.sectionFit]} data-react-authoring-section="content">
                         <label {...stylex.props(authoringStyles.field, authoringStyles.fieldFit)} htmlFor="authoring-description" data-react-authoring-field="description">
                             <AuthoringFieldLabel
                                 text="Description"
@@ -473,23 +501,24 @@ function AuthoringWorkspacePanelBody({
                                 onChange={(event) => updateDraft({ firstMessage: event.target.value })}
                             />
                         </label>
-                        <div {...stylex.props(authoringStyles.field)} data-react-authoring-field="alternateGreetings">
+                        <Stack xstyle={authoringStyles.field} data-react-authoring-field="alternateGreetings">
                             <AuthoringFieldLabel
                                 text="Alternate greetings"
                                 dirty={isFieldDirty('alternateGreetings')}
                                 meta={translate('${0} greetings').replace('${0}', String(greetings.length))}
                             />
-                            <button
+                            <Button
                                 type="button"
-                                {...stylex.props(authoringStyles.greetingAdd)}
+                                size="sm"
+                                variant="ghost"
+                                xstyle={authoringStyles.greetingAdd}
+                                icon={<i className="fa-solid fa-pen-to-square" aria-hidden="true" />}
+                                label={translate(greetings.length > 0 ? 'Manage greetings' : 'Add alternate greetings')}
                                 onClick={() => void commands?.openAlternateGreetings?.(characterToolActionPayload)}
-                            >
-                                <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
-                                {translate(greetings.length > 0 ? 'Manage greetings' : 'Add alternate greetings')}
-                            </button>
+                            />
 
-                        </div>
-                    </div>
+                        </Stack>
+                    </Stack>
                     <AuthoringWorkspacePanelAdvanced
                     draft={draft}
                     depthPrompt={depthPrompt}
@@ -509,17 +538,19 @@ function AuthoringWorkspacePanelBody({
                 />
                 </fieldset>
                 {isCreateMode ? (
-                    <div {...stylex.props(authoringStyles.panelActions)}>
-                        <button
+                    <Stack direction="horizontal" xstyle={authoringStyles.panelActions}>
+                        <Button
                             type="button"
-                            className={`menu_button ${stylex.props(authoringStyles.saveButton).className ?? ''}`}
-                            disabled={isActionPending}
-                            title={translate("Create character (Ctrl+S)")}
+                            size="sm"
+                            variant="ghost"
+                            className="menu_button"
+                            xstyle={authoringStyles.saveButton}
+                            isDisabled={isActionPending}
+                            tooltip={translate("Create character (Ctrl+S)")}
+                            label={translate('Create')}
                             onClick={submitDraft}
-                        >
-                            {translate('Create')}
-                        </button>
-                    </div>
+                        />
+                    </Stack>
                 ) : null}
                 {textReplaceOpen ? (
                     <CharacterAuthoringTextReplaceDialog
@@ -594,8 +625,9 @@ function AuthoringWorkspacePanelBody({
                     />
                 ) : null}
                 {expandedField ? createPortal(
-                    <div
-                        {...stylex.props(authoringStyles.modalOverlay)}
+                    <Stack
+                        ref={expandedOverlayRef}
+                        xstyle={authoringStyles.modalOverlay}
                         role="presentation"
                         onMouseDown={(event) => {
                             event.stopPropagation();
@@ -607,32 +639,33 @@ function AuthoringWorkspacePanelBody({
                         onClick={event => event.stopPropagation()}
                     >
                         <dialog open aria-modal="true" aria-label={translate(expandedField.label)} {...stylex.props(authoringStyles.modalCard)}>
-                            <div {...stylex.props(authoringStyles.modalHead)}>
-                                <span {...stylex.props(authoringStyles.modalTitle)}>{translate(expandedField.label)}</span>
-                                <span {...stylex.props(authoringStyles.fieldMeta)}>
+                            <Stack direction="horizontal" xstyle={authoringStyles.modalHead}>
+                                <Text as="span" xstyle={authoringStyles.modalTitle}>{translate(expandedField.label)}</Text>
+                                <Text as="span" xstyle={authoringStyles.fieldMeta}>
                                     {translate('${0} characters').replace('${0}', String(getExpandedFieldValue(expandedField.key).length))}
-                                </span>
-                                <button
+                                </Text>
+                                <IconButton
                                     type="button"
-                                    {...stylex.props(authoringStyles.iconAction)}
-                                    title={translate("Close editor")}
-                                    aria-label={translate("Close editor")}
+                                    size="sm"
+                                    variant="ghost"
+                                    xstyle={authoringStyles.iconAction}
+                                    label={translate("Close editor")}
+                                    tooltip={translate("Close editor")}
+                                    icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
                                     onClick={() => setExpandedField(null)}
-                                >
-                                    <i className="fa-solid fa-xmark" aria-hidden="true" />
-                                </button>
-                            </div>
+                                />
+                            </Stack>
                             <AuthoringTextarea
                                 autoFocus
                                 value={getExpandedFieldValue(expandedField.key)}
                                 xstyle={authoringStyles.modalTextarea}
                                 onChange={(event) => setExpandedFieldValue(expandedField.key, event.target.value)}
                             />
-                            <p {...stylex.props(authoringStyles.modalHint)}>
+                            <Text as="p" xstyle={authoringStyles.modalHint}>
                                 {translate('Esc to close. Ctrl+S saves now.')} {bridgeState.mode === 'edit' ? translate('Changes autosave.') : ''}
-                            </p>
+                            </Text>
                         </dialog>
-                    </div>,
+                    </Stack>,
                     document.body,
                 ) : null}
             </section>

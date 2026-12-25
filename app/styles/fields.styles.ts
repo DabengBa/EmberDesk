@@ -23,10 +23,12 @@ export const chipInputStyles = stylex.create({
         },
         backgroundColor: 'var(--form-control-bg)',
         boxShadow: {
+            default: null,
             ':focus-within': '0 0 0 3px color-mix(in srgb, var(--SmartThemeQuoteColor) 16%, transparent)',
         },
         cursor: 'text',
         transition: {
+            default: null,
             [motionOk]: 'border-color 0.12s ease, box-shadow 0.12s ease',
         },
     },

@@ -123,7 +123,7 @@ describe('character authoring opens the currently bound World Info book', () => 
         const field = panels.slice(fieldStart, fieldStart + 4300);
 
         expect(field).toContain('data-react-authoring-action="openBoundWorldInfo"');
-        expect(field).toContain('disabled={!boundWorldInfoBookName || isActionPending}');
+        expect(field).toContain('isDisabled={!boundWorldInfoBookName || isActionPending}');
         expect(field).toContain('commands?.openBoundWorldInfo?.(characterToolActionPayload)');
         expect(panels).toContain('resolveBoundWorldInfoBookName(stringDraft(\'characterWorld\'), worldNames)');
     });
