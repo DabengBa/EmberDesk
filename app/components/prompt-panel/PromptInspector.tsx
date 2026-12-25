@@ -1,4 +1,4 @@
-import { Collapsible, Heading, Stack } from '@astryxdesign/core';
+import { Badge, Button, Collapsible, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -201,21 +201,23 @@ function ToolRow({ tool }: { tool: Record<string, unknown> }) {
     const description = toSafeString(fn.description ?? '');
     const parameters = fn.parameters !== undefined ? JSON.stringify(fn.parameters, null, 2) : '';
     return (
-        <div {...mergeSx('prompt-inspector-tool', styles.tool)}>
-            <button
-                type="button"
-                {...mergeSx('prompt-inspector-tool-head', styles.toolHead)}
+        <Stack xstyle={styles.tool}>
+            <Button
+                size="sm"
+                variant="ghost"
+                label={name}
+                xstyle={styles.toolHead}
                 onClick={() => setOpen(value => !value)}
                 aria-expanded={open}
-                title={open ? translate('Collapse definition') : translate('Expand definition')}
+                tooltip={open ? translate('Collapse definition') : translate('Expand definition')}
             >
-                <span {...mergeSx('prompt-inspector-tool-name', styles.toolName)}>{name}</span>
-                <span {...mergeSx('prompt-inspector-tool-desc', styles.toolDesc)}>{description || translate('(no description)')}</span>
-            </button>
+                <Text as="span" xstyle={styles.toolName}>{name}</Text>
+                <Text as="span" xstyle={styles.toolDesc}>{description || translate('(no description)')}</Text>
+            </Button>
             {open ? (
-                <pre {...mergeSx('prompt-inspector-tool-content', styles.toolContent)}>{description}{description && parameters ? '\n\n' : ''}{parameters}</pre>
+                <pre {...stylex.props(styles.toolContent)}>{description}{description && parameters ? '\n\n' : ''}{parameters}</pre>
             ) : null}
-        </div>
+        </Stack>
     );
 }
 
@@ -294,32 +296,33 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
     return (
         <Stack
             as="li"
-            className={`prompt-inspector-item${row.pending ? ' prompt-inspector-item-pending' : ''}`}
+            className="prompt-inspector-item"
             xstyle={[
                 styles.item,
                 isLast && styles.itemLast,
                 row.pending && styles.itemPending,
             ]}
         >
-            <button
-                type="button"
-                {...mergeSx('prompt-inspector-item-head', styles.itemHead)}
+            <Button
+                size="sm"
+                variant="ghost"
+                label={row.label || row.badge || row.position}
+                xstyle={styles.itemHead}
                 onClick={() => setExpanded(!open)}
                 aria-expanded={open}
-                title={open ? translate('Collapse') : translate('Expand content')}
+                tooltip={open ? translate('Collapse') : translate('Expand content')}
             >
                 <i {...mergeSx(`fa-solid fa-chevron-${open ? 'down' : 'right'}`, styles.itemChevron)} aria-hidden="true" />
-                <span {...mergeSx('prompt-inspector-item-index', styles.itemIndex)}>{row.position}</span>
-                <span {...mergeSx('prompt-inspector-item-id', styles.itemId)}>{row.label || row.badge}</span>
-                {row.label && row.badge ? <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{row.badge}</span> : null}
-                {row.pending ? <span {...mergeSx('prompt-inspector-badge prompt-inspector-badge-pending', styles.badge, styles.badgeHighlight)}>{translate('Preview assembled')}</span> : null}
-                {row.tokens != null ? <span {...mergeSx('prompt-inspector-item-tokens', styles.itemTokens)}>{formatTokens(row.tokens)}</span> : null}
-
-            </button>
+                <Text as="span" xstyle={styles.itemIndex}>{row.position}</Text>
+                <Text as="span" xstyle={styles.itemId}>{row.label || row.badge}</Text>
+                {row.label && row.badge ? <Badge variant="neutral" label={row.badge} xstyle={styles.badge} /> : null}
+                {row.pending ? <Badge className="prompt-inspector-badge-pending" variant="neutral" label={translate('Preview assembled')} xstyle={[styles.badge, styles.badgeHighlight]} /> : null}
+                {row.tokens != null ? <Text as="span" xstyle={styles.itemTokens}>{formatTokens(row.tokens)}</Text> : null}
+            </Button>
             {open
                 ? <pre {...mergeSx('prompt-inspector-item-content', styles.itemContent)}>{row.text}{row.text && row.tools ? '\n\n' : ''}{row.tools}</pre>
                 : preview.length > 0
-                    ? <div {...mergeSx('prompt-inspector-item-preview', styles.itemPreview)}>{preview.length > 160 ? `${preview.slice(0, 160)}…` : preview}</div>
+                    ? <Stack className="prompt-inspector-item-preview" xstyle={styles.itemPreview}>{preview.length > 160 ? `${preview.slice(0, 160)}…` : preview}</Stack>
                     : null}
         </Stack>
     );
@@ -426,41 +429,44 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
         <dialog ref={dialogRef} {...mergeSx('prompt-inspector-overlay', styles.overlay)} aria-label={translate('Prompt preview')}
             onCancel={event => { event.preventDefault(); bridge.close(); }}
             onClickCapture={event => { if (event.target === event.currentTarget) bridge.close(); }}>
-            <div {...mergeSx('prompt-inspector-panel', styles.panel)}>
-                <div {...mergeSx('prompt-inspector-header', styles.header)}>
-                    <Heading level={2} {...stylex.props(styles.headerTitle)}>{translate('View Prompt')}</Heading>
-                    <span {...mergeSx('prompt-inspector-badge prompt-inspector-badge-preview', styles.badge, styles.badgeHighlight)}>{translate('Preview (not sent)')}</span>
-                    <div {...mergeSx('prompt-inspector-actions', styles.actions)}>
-                        <button
-                            type="button"
-                            {...mergeSx('menu_button', styles.headerButton)}
-                            title={translate('Reassemble from the current state')}
+            <Stack xstyle={styles.panel}>
+                <Stack xstyle={styles.header}>
+                    <Heading level={2} xstyle={styles.headerTitle}>{translate('View Prompt')}</Heading>
+                    <Badge className="prompt-inspector-badge-preview" variant="neutral" label={translate('Preview (not sent)')} xstyle={[styles.badge, styles.badgeHighlight]} />
+                    <Stack className="prompt-inspector-actions" xstyle={styles.actions}>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            xstyle={styles.headerButton}
+                            tooltip={translate('Reassemble from the current state')}
+                            icon={<i className="fa-solid fa-rotate-right" aria-hidden="true" />}
+                            label={translate('Refresh')}
                             onClick={refreshPreview}
-                        >
-                            <i className="fa-solid fa-rotate-right" aria-hidden="true" /> {translate('Refresh')}
-                        </button>
-                        <button
-                            type="button"
-                            {...mergeSx('menu_button', styles.headerButton)}
-                            disabled={!result}
-                            title={translate('Copy the full request body JSON')}
+                        />
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            xstyle={styles.headerButton}
+                            isDisabled={!result}
+                            tooltip={translate('Copy the full request body JSON')}
+                            icon={<i className="fa-solid fa-copy" aria-hidden="true" />}
+                            label={copied === 'json' ? translate('Copied') : copied === 'json:failed' ? translate('Copy failed') : translate('Copy JSON')}
                             onClick={() => result && void copyText('json', JSON.stringify(result.request, null, 2))}
-                        >
-                            <i className="fa-solid fa-copy" aria-hidden="true" /> {copied === 'json' ? translate('Copied') : copied === 'json:failed' ? translate('Copy failed') : translate('Copy JSON')}
-                        </button>
-                        <button
-                            type="button"
-                            {...mergeSx('menu_button', styles.headerButton)}
+                        />
+                        <IconButton
+                            size="sm"
+                            variant="ghost"
+                            xstyle={styles.headerButton}
+                            label={translate('Close')}
                             aria-label={translate('Close')}
-                            title={translate('Close')}
+                            tooltip={translate('Close')}
+                            icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
                             onClick={() => bridge.close()}
-                        >
-                            <i className="fa-solid fa-xmark" aria-hidden="true" />
-                        </button>
-                    </div>
-                </div>
+                        />
+                    </Stack>
+                </Stack>
                 {actions.length > 1 || pipeline || result?.model ? (
-                    <div {...mergeSx('prompt-inspector-meta', styles.meta)}>
+                    <Stack className="prompt-inspector-meta" xstyle={styles.meta}>
                         {actions.length > 1 ? (
                             <select {...mergeSx('text_pole prompt-inspector-round', styles.roundSelect)} value={action} aria-label={translate('Generation action')}
                                 onChange={event => {
@@ -474,7 +480,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                         ) : null}
                         {pipeline && roundOptions.length > 1 ? (
                             <label {...stylex.props(styles.metaLabel)}>
-                                <span {...stylex.props(styles.metaLabelText)}>{translate('Preview round')}</span>
+                                <Text as="span" xstyle={styles.metaLabelText}>{translate('Preview round')}</Text>
                                 <select {...mergeSx('text_pole prompt-inspector-round', styles.roundSelect)} value={round}
                                     aria-label={translate('Pipeline rounds')}
                                     onChange={event => {
@@ -486,46 +492,46 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                                 </select>
                             </label>
                         ) : null}
-                        {result?.model ? <span {...mergeSx('prompt-inspector-model', styles.model)} title={translate('Target model')}>{result.model}</span> : null}
-                    </div>
+                        {result?.model ? <Text as="span" xstyle={styles.model} aria-label={translate('Target model')}>{result.model}</Text> : null}
+                    </Stack>
                 ) : null}
 
                 {status === 'loading' ? (
-                    <div {...mergeSx('prompt-inspector-status', styles.status)}>{translate('Assembling the preview…')}</div>
+                    <Stack xstyle={styles.status}>{translate('Assembling the preview…')}</Stack>
                 ) : null}
                 {status === 'error' ? (
-                    <div {...mergeSx('prompt-inspector-status prompt-inspector-status-error', styles.status, styles.statusError)}>
+                    <Stack xstyle={[styles.status, styles.statusError]}>
                         {translate('Preview failed:')}{errorText ?? translate('Unknown error')}
-                        <button type="button" className="menu_button" onClick={refreshPreview}>{translate('Retry')}</button>
-                    </div>
+                        <Button size="sm" variant="ghost" label={translate('Retry')} onClick={refreshPreview} />
+                    </Stack>
                 ) : null}
                 {empty ? (
-                    <div {...mergeSx('prompt-inspector-status', styles.status)}>{EMPTY_REASON_LABELS[empty.reason] ?? empty.reason}</div>
+                    <Stack xstyle={styles.status}>{EMPTY_REASON_LABELS[empty.reason] ?? empty.reason}</Stack>
                 ) : null}
 
                 {result ? (
-                    <div {...mergeSx('prompt-inspector-body', styles.body)}>
+                    <Stack xstyle={styles.body}>
                         {(result.warnings ?? []).length > 0 ? (
-                            <div {...mergeSx('prompt-inspector-warnings', styles.warnings)}>
+                            <Stack xstyle={styles.warnings}>
                                 {result.warnings.map(warning => (
-                                    <div key={warning} {...mergeSx('prompt-inspector-warning', styles.warning)}>
+                                    <Stack key={warning} xstyle={styles.warning}>
                                         ⚠ {WARNING_LABELS[warning] ?? warning}
-                                    </div>
+                                    </Stack>
                                 ))}
-                            </div>
+                            </Stack>
                         ) : null}
 
-                        <fieldset {...mergeSx('prompt-inspector-views', styles.views)} aria-label={translate('Preview view')}>
-                            <button type="button" {...mergeSx('menu_button', styles.viewTabButton, !raw && styles.viewTabActive)} aria-pressed={!raw} onClick={() => setRaw(false)}>{translate('Messages')}</button>
-                            <button type="button" {...mergeSx('menu_button', styles.viewTabButton, raw && styles.viewTabActive)} aria-pressed={raw} onClick={() => setRaw(true)}>{translate('Raw JSON')}</button>
+                        <fieldset {...stylex.props(styles.views)} aria-label={translate('Preview view')}>
+                            <Button size="sm" variant="ghost" xstyle={[styles.viewTabButton, !raw && styles.viewTabActive]} aria-pressed={!raw} label={translate('Messages')} onClick={() => setRaw(false)} />
+                            <Button size="sm" variant="ghost" xstyle={[styles.viewTabButton, raw && styles.viewTabActive]} aria-pressed={raw} label={translate('Raw JSON')} onClick={() => setRaw(true)} />
                         </fieldset>
 
                         {raw
                             ? <pre {...mergeSx('prompt-inspector-raw', styles.rawPre)}>{JSON.stringify(result.request, null, 2)}</pre>
                             : <MessageView result={result} rows={visibleRows} filtered={Boolean(term)} total={rows.length} query={query} setQuery={setQuery} />}
-                    </div>
+                    </Stack>
                 ) : null}
-            </div>
+            </Stack>
         </dialog>
     );
 }
@@ -542,61 +548,61 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
         <RequestDetails request={result.request} />
 
         {result.pipeline?.fallback ? (
-            <div {...mergeSx('prompt-inspector-pipeline-note', styles.pipelineNote)}>
+            <Stack className="prompt-inspector-pipeline-note" xstyle={styles.pipelineNote}>
                 {translate('The fallback request is sent without tools.')}
-            </div>
+            </Stack>
         ) : null}
         {result.pipeline?.control ? (
-            <div {...mergeSx('prompt-inspector-round-control', styles.pipelineNote)}>
+            <Stack xstyle={styles.pipelineNote}>
                 {result.pipeline.control.instruction}
-                {result.pipeline.control.presets?.map(({ role, content }, index) => <div key={index}>{role}: {content}</div>)}
-            </div>
+                {result.pipeline.control.presets?.map(({ role, content }, index) => <Stack key={index}>{role}: {content}</Stack>)}
+            </Stack>
         ) : null}
 
-        <div {...mergeSx('prompt-inspector-toolbar', styles.toolbar)}>
-            <Heading level={3} {...stylex.props(styles.toolbarTitle)}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
+        <Stack xstyle={styles.toolbar}>
+            <Heading level={3} xstyle={styles.toolbarTitle}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
             <input {...mergeSx('text_pole prompt-inspector-search', styles.searchInput)} type="search" value={query}
                 aria-label={translate('Search messages')} placeholder={translate('Search content, tool, or #index')}
                 onChange={event => setQuery(event.target.value)} />
-        </div>
+        </Stack>
         {rows.length ? (
-            <Stack as="ul" className="prompt-inspector-messages" xstyle={styles.messages} aria-label={translate('Message list')}>
+            <Stack as="ul" xstyle={styles.messages} aria-label={translate('Message list')}>
                 {rows.map((row, idx) => <MessageRow key={`${row.index}:${filtered}`} row={row} filtered={filtered} isLast={idx === rows.length - 1} />)}
             </Stack>
-        ) : <div {...mergeSx('prompt-inspector-status', styles.status)}>{filtered ? translate('No matching messages.') : translate('No messages in this request.')}</div>}
+        ) : <Stack xstyle={styles.status}>{filtered ? translate('No matching messages.') : translate('No messages in this request.')}</Stack>}
 
         {(result.summarized ?? []).length > 0 ? (
-            <div {...mergeSx('prompt-inspector-dropped', styles.dropped)}>
-                <div {...mergeSx('prompt-inspector-dropped-title', styles.droppedTitle)}>
+            <Stack xstyle={styles.dropped}>
+                <Stack xstyle={styles.droppedTitle}>
                     {translate('Summarized turns (${0} turns; original text is not in the prompt)').replace('${0}', String(result.summarized.length))}
-                </div>
+                </Stack>
                 {result.summarized.map(entry => (
-                    <div key={entry.summaryId} {...mergeSx('prompt-inspector-dropped-item', styles.droppedItem)}>
-                        <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{translate('Summary')}</span>
-                        <span {...mergeSx('prompt-inspector-item-id', styles.itemId)}>{entry.identifier}</span>
-                        <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{translate('Covers ${0} messages').replace('${0}', String(entry.coveredCount))}</span>
-                        {entry.manual ? <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{translate('Handwritten')}</span> : null}
-                        {entry.stale ? <span {...mergeSx('prompt-inspector-badge prompt-inspector-badge-pending', styles.badge, styles.badgeHighlight)}>{translate('Stale')}</span> : null}
-                        <span {...mergeSx('prompt-inspector-dropped-preview', styles.droppedPreview)}>{entry.text.slice(0, 80)}{entry.text.length > 80 ? '…' : ''}</span>
-                    </div>
+                    <Stack key={entry.summaryId} xstyle={styles.droppedItem}>
+                        <Badge variant="neutral" label={translate('Summary')} xstyle={styles.badge} />
+                        <Text as="span" xstyle={styles.itemId}>{entry.identifier}</Text>
+                        <Badge variant="neutral" label={translate('Covers ${0} messages').replace('${0}', String(entry.coveredCount))} xstyle={styles.badge} />
+                        {entry.manual ? <Badge variant="neutral" label={translate('Handwritten')} xstyle={styles.badge} /> : null}
+                        {entry.stale ? <Badge className="prompt-inspector-badge-pending" variant="neutral" label={translate('Stale')} xstyle={[styles.badge, styles.badgeHighlight]} /> : null}
+                        <Text as="span" xstyle={styles.droppedPreview}>{entry.text.slice(0, 80)}{entry.text.length > 80 ? '…' : ''}</Text>
+                    </Stack>
                 ))}
-            </div>
+            </Stack>
         ) : null}
 
         {result.dropped.length > 0 ? (
-            <div {...mergeSx('prompt-inspector-dropped', styles.dropped)}>
-                <div {...mergeSx('prompt-inspector-dropped-title', styles.droppedTitle)}>
+            <Stack xstyle={styles.dropped}>
+                <Stack xstyle={styles.droppedTitle}>
                     {translate('⚠ Messages dropped by the budget (${0} dropped; not in the prompt)').replace('${0}', String(result.dropped.length))}
-                </div>
+                </Stack>
                 {result.dropped.map(entry => (
-                    <div key={entry.identifier} {...mergeSx('prompt-inspector-dropped-item', styles.droppedItem)}>
-                        <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{ROLE_BADGE_LABELS[entry.role ?? ''] ?? entry.role ?? '?'}</span>
-                        <span {...mergeSx('prompt-inspector-item-id', styles.itemId)}>{entry.identifier}</span>
-                        {entry.hasMedia ? <span {...mergeSx('prompt-inspector-badge', styles.badge)}>{translate('Has attachment')}</span> : null}
-                        <span {...mergeSx('prompt-inspector-dropped-preview', styles.droppedPreview)}>{entry.content.slice(0, 80)}{entry.content.length > 80 ? '…' : ''}</span>
-                    </div>
+                    <Stack key={entry.identifier} xstyle={styles.droppedItem}>
+                        <Badge variant="neutral" label={ROLE_BADGE_LABELS[entry.role ?? ''] ?? entry.role ?? '?'} xstyle={styles.badge} />
+                        <Text as="span" xstyle={styles.itemId}>{entry.identifier}</Text>
+                        {entry.hasMedia ? <Badge variant="neutral" label={translate('Has attachment')} xstyle={styles.badge} /> : null}
+                        <Text as="span" xstyle={styles.droppedPreview}>{entry.content.slice(0, 80)}{entry.content.length > 80 ? '…' : ''}</Text>
+                    </Stack>
                 ))}
-            </div>
+            </Stack>
         ) : null}
     </>;
 }
@@ -604,20 +610,20 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
 function RequestDetails({ request }: { request: PromptInspectorResult['request'] }) {
     const tools = Array.isArray(request.tools) ? request.tools : [];
     return (
-        <Collapsible defaultIsOpen={false} trigger={translate('Request details')} className="prompt-inspector-params" xstyle={styles.params}>
-            <div {...mergeSx('prompt-inspector-params-grid', styles.paramsGrid)}>
+        <Collapsible defaultIsOpen={false} trigger={translate('Request details')} xstyle={styles.params}>
+            <Stack xstyle={styles.paramsGrid}>
                 {PARAM_KEYS.filter(({ key }) => request[key] !== undefined).map(({ key, label }) => (
-                    <div key={key} {...mergeSx('prompt-inspector-param', styles.param)}>
-                        <span {...mergeSx('prompt-inspector-param-key', styles.paramKey)}>{label}</span>
-                        <span {...mergeSx('prompt-inspector-param-value', styles.paramValue)}>{formatParamValue(request[key])}</span>
-                    </div>
+                    <Stack key={key} className="prompt-inspector-param" xstyle={styles.param}>
+                        <Text as="span" xstyle={styles.paramKey}>{label}</Text>
+                        <Text as="span" xstyle={styles.paramValue}>{formatParamValue(request[key])}</Text>
+                    </Stack>
                 ))}
-            </div>
+            </Stack>
             {tools.length > 0 ? (
-                <div {...mergeSx('prompt-inspector-tools', styles.tools)}>
-                    <div {...mergeSx('prompt-inspector-params-title', styles.paramsTitle)}>{translate('Tool definitions (${0})').replace('${0}', String(tools.length))}</div>
+                <Stack xstyle={styles.tools}>
+                    <Stack xstyle={styles.paramsTitle}>{translate('Tool definitions (${0})').replace('${0}', String(tools.length))}</Stack>
                     {tools.map((tool, index) => <ToolRow key={index} tool={tool ?? {}} />)}
-                </div>
+                </Stack>
             ) : null}
         </Collapsible>
     );
