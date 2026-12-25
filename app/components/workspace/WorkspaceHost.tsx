@@ -1,4 +1,5 @@
 import { Button, Stack } from '@astryxdesign/core';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from '@tanstack/react-router';
@@ -166,7 +167,7 @@ export function WorkspaceHost() {
                 <Stack id="zoomed_avatar_template" className="template_element">
                     <Stack className={`zoomed_avatar ${stylex.props(shellStyles.zoomedAvatar).className ?? ''}`.trim()}>
                         <Stack className="panelControlBar flex-container">
-                            <Button variant="ghost" size="sm" isIconOnly className={`fa-fw fa-solid fa-circle-xmark dragClose ${stylex.props(shellStyles.zoomedAvatarClose).className ?? ''}`.trim()} id="closeZoom" label="Close avatar preview" tooltip="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview" />
+                            <Button variant="ghost" size="sm" isIconOnly icon={<AppIcon name="circle-xmark" />} className={`dragClose ${stylex.props(shellStyles.zoomedAvatarClose).className ?? ''}`.trim()} id="closeZoom" label="Close avatar preview" tooltip="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview" />
                         </Stack>
                         <Stack className="zoomed_avatar_container">
                             <img className="zoomed_avatar_img" src="/img/No-Image-Placeholder.svg" alt="" />
@@ -178,8 +179,8 @@ export function WorkspaceHost() {
                     <Stack className="draggable">
                         <Stack className="dragTitle" />
                         <Stack className="panelControlBar flex-container">
-                            <Stack className={`fa-fw fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`.trim()} />
-                            <Stack className="fa-fw fa-solid fa-circle-xmark dragClose" />
+                            <Stack className={`drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`.trim()}><AppIcon name="grip" /></Stack>
+                            <Stack className="dragClose"><AppIcon name="circle-xmark" /></Stack>
                         </Stack>
                     </Stack>,
                     draggableTemplate.content,

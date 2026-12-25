@@ -25,6 +25,7 @@
     "highlight.js": "^11.12.0",
     "image-size": "^2.1.0",
     "jsonc-parser": "^3.3.1",
+    "lucide-react": "^1.96.0",
     "mime-types": "^3.0.2",
     "multer": "^2.5.0",
     "node-fetch": "^3.3.2",

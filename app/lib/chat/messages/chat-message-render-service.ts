@@ -6,6 +6,7 @@
  * Markdown/regex/sanitization remain delegated through the injected formatMessage
  * function so the existing formatting contract is not forked.
  */
+import { inlineSvgIcon } from '../../icons/inline-svg';
 
 import { MEDIA_DISPLAY, MEDIA_TYPE } from '../../constants.ts';
 import {
@@ -237,9 +238,9 @@ function buildMediaHtml(
         const selected = attachments[index];
         const block = buildMediaAttachmentHtml(selected, index, fallbackTitle);
         const controls = `<div class="mes_img_swipes ${p.swipes}">`
-            + `<div title="Swipe left" class="right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left ${p.swipeButton}" role="button" aria-label="Swipe left" tabindex="0"></div>`
+            + `<div title="Swipe left" class="right_menu_button mes_img_swipe_left ${p.swipeButton}" role="button" aria-label="Swipe left" tabindex="0">${inlineSvgIcon('chevron-left', { size: '1.15em' })}</div>`
             + `<div class="mes_img_swipe_counter ${p.swipeCounter}">${index + 1}/${attachments.length}</div>`
-            + `<div title="Swipe right" class="right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right ${p.swipeButton}" role="button" aria-label="Swipe right" tabindex="0"></div>`
+            + `<div title="Swipe right" class="right_menu_button mes_img_swipe_right ${p.swipeButton}" role="button" aria-label="Swipe right" tabindex="0">${inlineSvgIcon('chevron-right', { size: '1.15em' })}</div>`
             + '</div>';
         return injectGalleryControls(block, controls, p);
     }
@@ -270,9 +271,9 @@ function buildMediaAttachmentHtml(
             return [
                 `<div class="mes_media_container mes_video_container ${p.videoContainer} ${p.videoActive}" data-index="${index}">`,
                 `<div class="mes_video_controls ${p.videoControls}">`,
-                `<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge ${p.swipeButton}"></div>`,
-                `<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption ${p.caption}"></div>`,
-                `<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete ${p.swipeButton}"></div>`,
+                `<div title="Expand and zoom" class="right_menu_button mes_media_enlarge ${p.swipeButton}">${inlineSvgIcon('magnifying-glass', { size: '1.15em' })}</div>`,
+                `<div title="Caption" class="right_menu_button mes_img_caption ${p.caption}">${inlineSvgIcon('envelope-open-text', { size: '1.15em' })}</div>`,
+                `<div title="Delete" class="right_menu_button mes_media_delete ${p.swipeButton}">${inlineSvgIcon('trash-can', { size: '1.15em' })}</div>`,
                 '</div>',
                 `<video class="mes_video ${p.video}" controls preload="metadata" src="${url}" title="${title}"></video>`,
                 '</div>',
@@ -283,10 +284,10 @@ function buildMediaAttachmentHtml(
                 `<audio class="mes_audio" preload="auto" hidden src="${url}" title="${title}"></audio>`,
                 '<div class="audio-player-header">',
                 '<div class="audio-player-title">Audio</div>',
-                '<div class="right_menu_button mes_media_delete fa-fw fa-solid fa-trash-can" title="Delete"></div>',
+                `<div class="right_menu_button mes_media_delete" title="Delete">${inlineSvgIcon('trash-can')}</div>`,
                 '</div>',
                 '<div class="audio-player-controls">',
-                '<button class="audio-player-play-pause right_menu_button fa-fw fa-solid fa-play" title="Play" type="button" aria-label="Play"></button>',
+                `<button class="audio-player-play-pause right_menu_button" title="Play" type="button" aria-label="Play">${inlineSvgIcon('play')}</button>`,
                 '<div class="audio-player-time">',
                 '<span class="audio-player-current-time">0:00</span>',
                 '<span class="audio-player-time-separator">/</span>',
@@ -294,7 +295,7 @@ function buildMediaAttachmentHtml(
                 '</div>',
                 '<div class="audio-player-progress"><div class="audio-player-progress-bar"></div></div>',
                 '<div class="audio-player-volume-control">',
-                '<button class="audio-player-volume right_menu_button fa-fw fa-solid fa-volume-high" title="Mute" type="button" aria-label="Mute"></button>',
+                `<button class="audio-player-volume right_menu_button" title="Mute" type="button" aria-label="Mute">${inlineSvgIcon('volume-high')}</button>`,
                 '</div>',
                 '</div>',
                 '</div>',
@@ -304,9 +305,9 @@ function buildMediaAttachmentHtml(
             return [
                 `<div class="mes_media_container mes_img_container ${p.imgContainer}" data-index="${index}">`,
                 `<div class="mes_img_controls ${p.imgControls}">`,
-                `<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge ${p.swipeButton}"></div>`,
-                `<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption ${p.caption}"></div>`,
-                `<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete ${p.swipeButton}"></div>`,
+                `<div title="Expand and zoom" class="right_menu_button mes_media_enlarge ${p.swipeButton}">${inlineSvgIcon('magnifying-glass', { size: '1.15em' })}</div>`,
+                `<div title="Caption" class="right_menu_button mes_img_caption ${p.caption}">${inlineSvgIcon('envelope-open-text', { size: '1.15em' })}</div>`,
+                `<div title="Delete" class="right_menu_button mes_media_delete ${p.swipeButton}">${inlineSvgIcon('trash-can', { size: '1.15em' })}</div>`,
                 '</div>',
                 `<img class="mes_img ${String(p.img)}" src="${url}" title="${title}" />`,
                 '</div>',
@@ -342,11 +343,11 @@ function buildFileHtml(files: Array<Record<string, any>>): string {
         const sizeAttr = escapeHtml(String(file?.size ?? ''));
         return [
             `<div class="mes_media_container mes_file_container" data-index="${index}">`,
-            '<div class="fa-lg fa-solid fa-file-alt mes_file_icon"></div>',
+            `<div class="mes_file_icon">${inlineSvgIcon('file-alt', { size: '1.15em' })}</div>`,
             `<div class="mes_file_name" title="${nameAttr}">${name}</div>`,
             `<div class="mes_file_size" title="${sizeAttr}">${escapeHtml(sizeText)}</div>`,
-            '<div class="right_menu_button mes_file_open fa-solid fa-magnifying-glass" title="View contents"></div>',
-            '<div class="right_menu_button mes_file_delete fa-solid fa-trash-can" title="Remove the file"></div>',
+            `<div class="right_menu_button mes_file_open" title="View contents">${inlineSvgIcon('magnifying-glass')}</div>`,
+            `<div class="right_menu_button mes_file_delete" title="Remove the file">${inlineSvgIcon('trash-can')}</div>`,
             '</div>',
         ].join('');
     }).join('');

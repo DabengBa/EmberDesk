@@ -5,6 +5,7 @@ import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { usePromptPreviewQuery } from '../../lib/workspace-queries';
 import { promptInspectorStyles as styles } from './prompt-inspector.styles';
 import { toSafeString } from '../../lib/utils/string.ts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 /**
  * Prompt Inspector — request-level preview of the body EmberDesk is about to
@@ -300,7 +301,7 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
                 aria-expanded={open}
                 tooltip={open ? translate('Collapse') : translate('Expand content')}
             >
-                <i className={`fa-solid fa-chevron-${open ? 'down' : 'right'} ${stylex.props(styles.itemChevron).className ?? ''}`.trim()} aria-hidden="true" />
+                <AppIcon name={open ? 'chevron-down' : 'chevron-right'} xstyle={styles.itemChevron} />
                 <Text as="span" xstyle={styles.itemIndex}>{row.position}</Text>
                 <Text as="span" xstyle={styles.itemId}>{row.label || row.badge}</Text>
                 {row.label && row.badge ? <Badge variant="neutral" label={row.badge} xstyle={styles.badge} /> : null}
@@ -427,7 +428,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                             variant="ghost"
                             xstyle={styles.headerButton}
                             tooltip={translate('Reassemble from the current state')}
-                            icon={<i className="fa-solid fa-rotate-right" aria-hidden="true" />}
+                            icon={<AppIcon name="rotate-right" />}
                             label={translate('Refresh')}
                             onClick={refreshPreview}
                         />
@@ -437,7 +438,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                             xstyle={styles.headerButton}
                             isDisabled={!result}
                             tooltip={translate('Copy the full request body JSON')}
-                            icon={<i className="fa-solid fa-copy" aria-hidden="true" />}
+                            icon={<AppIcon name="copy" />}
                             label={copied === 'json' ? translate('Copied') : copied === 'json:failed' ? translate('Copy failed') : translate('Copy JSON')}
                             onClick={() => result && void copyText('json', JSON.stringify(result.request, null, 2))}
                         />
@@ -448,7 +449,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                             label={translate('Close')}
                             aria-label={translate('Close')}
                             tooltip={translate('Close')}
-                            icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                            icon={<AppIcon name="xmark" />}
                             onClick={() => bridge.close()}
                         />
                     </Stack>

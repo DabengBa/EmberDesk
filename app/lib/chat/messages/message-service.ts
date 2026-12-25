@@ -1,4 +1,5 @@
 import toastr from '../../notifications.ts';
+import { inlineSvgIcon } from '../../icons/inline-svg';
 import { buildChatMessageRichBodyRender } from './chat-message-render-service.ts';
 import { getChatMessageUiPorts } from './ui-ports.ts';
 import { highlightCodeBlock } from './highlight-code-block.ts';
@@ -50,9 +51,12 @@ export function addCopyToCodeBlocks(messageElement: ParentNode | null | undefine
             continue;
         }
         if (codeElement.querySelector?.('.code-copy')) continue;
-        const copyButton = document.createElement('i');
-        copyButton.classList.add('fa-solid', 'fa-copy', 'code-copy', 'interactable');
+        const copyButton = document.createElement('button');
+        copyButton.type = 'button';
+        copyButton.classList.add('code-copy', 'interactable');
+        copyButton.innerHTML = inlineSvgIcon('copy');
         copyButton.title = 'Copy code';
+        copyButton.setAttribute('aria-label', 'Copy code');
         highlightCodeBlock(state.hljs, codeElement, copyButton);
         codeElement.appendChild(copyButton);
         copyButton.addEventListener('click', function (e) {

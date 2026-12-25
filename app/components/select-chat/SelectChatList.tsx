@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import type { createHistoryPanelController, HistoryExportFormat } from '../../lib/history-panel-service';
 import { selectChatListStyles as styles } from './select-chat-list.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 /**
  * React-owned past-chat rows preserve the existing keyboard and row selectors.
@@ -105,12 +106,12 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                         } : undefined}>
                             <span className={`select_chat_block_filename select_chat_block_filename_item ${filenameClass}`.trim()} title={item.fileName}>
                                 {baseName}
-                                {branchSuffix ? <Text as="span" className="select_chat_branch_badge" xstyle={styles.branchBadge}><i className="fa-solid fa-code-branch" aria-hidden="true" /> {translate('Branch')} {branchSuffix}</Text> : null}
+                                {branchSuffix ? <Text as="span" className="select_chat_branch_badge" xstyle={styles.branchBadge}><AppIcon name="code-branch" /> {translate('Branch')} {branchSuffix}</Text> : null}
                                 {isCurrent ? <Text as="span" className="select_chat_current_badge" xstyle={styles.currentBadge}>{translate('Current')}</Text> : null}
                             </span>
                         </Button>
                         <Stack direction="horizontal" className="select_chat_actions flex-container gap10px" xstyle={styles.actions}>
-                            <Button type="button" variant="ghost" size="sm" isIconOnly tooltip={translate('Rename chat file')} label={translate('Rename chat file')} className="renameChatButton chat-file-action fa-solid fa-pencil fa-sm" xstyle={styles.actionButton} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
+                            <Button type="button" variant="ghost" size="sm" isIconOnly icon={<AppIcon name="pencil" size="xsm" />} tooltip={translate('Rename chat file')} label={translate('Rename chat file')} className="renameChatButton chat-file-action" xstyle={styles.actionButton} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
                             <Stack className="select-chat-more" xstyle={styles.moreMenu}>
                                 <Button
                                     ref={triggerRef}
@@ -118,10 +119,11 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                     variant="ghost"
                                     size="sm"
                                     isIconOnly
+                                    icon={<AppIcon name="ellipsis-vertical" />}
                                     tooltip={translate('More')}
                                     label={`${translate('More')}: ${item.fileName}`}
                                     aria-expanded={menuOpen}
-                                    className="select-chat-more-trigger chat-file-action fa-solid fa-ellipsis-vertical"
+                                    className="select-chat-more-trigger chat-file-action"
                                     xstyle={[styles.actionButton, styles.moreTrigger, menuOpen && styles.moreTriggerOpen]}
                                     data-i18n="[title][aria-label]More"
                                     onClick={event => {
@@ -160,7 +162,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                     portalTarget,
                                 ) : null}
                             </Stack>
-                            <Button type="button" variant="ghost" size="sm" isIconOnly tooltip={translate('Delete chat file')} label={translate('Delete chat file')} {...{ file_name: item.fileName }} className="PastChat_cross chat-file-action fa-solid fa-trash-can" xstyle={[styles.actionButton, styles.deleteAction]} data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
+                            <Button type="button" variant="ghost" size="sm" isIconOnly icon={<AppIcon name="trash-can" />} tooltip={translate('Delete chat file')} label={translate('Delete chat file')} {...{ file_name: item.fileName }} className="PastChat_cross chat-file-action" xstyle={[styles.actionButton, styles.deleteAction]} data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
                         </Stack>
                     </Stack>
                     <Stack direction="horizontal" className="select_chat_details select_chat_info flex-container" xstyle={styles.info}>

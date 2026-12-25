@@ -5,6 +5,7 @@ import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
 import type { BulkTagEditorRuntime } from './types';
 import { BulkTagEditorAvatars, BulkTagEditorInput, BulkTagEditorTagList, type BulkSuggestion } from './BulkTagEditorParts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 type ToastrLike = {
     error?(message: string): void;
@@ -128,7 +129,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                         className="tags_view menu_button"
                         label={translate('View all tags')}
                         tooltip={translate('View all tags')}
-                        icon={<i className="fa-solid fa-tags" aria-hidden="true" />}
+                        icon={<AppIcon name="tags" />}
                         onClick={event => {
                             // Legacy document delegate for .tags_view would
                             // reopen the manager; the host owns that call now.
@@ -147,7 +148,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                     label={translate('Remove all')}
                     tooltip={translate('Remove all tags from the selected characters')}
                     isDisabled={disabled}
-                    icon={<i className="fa-solid fa-trash-can margin-right-10px" aria-hidden="true" />}
+                    icon={<AppIcon name="trash-can" />}
                     onClick={() => void run('reset', () => commands.resetTags())}
                 />
                 <Button
@@ -157,7 +158,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                     label={translate('Remove mutual')}
                     tooltip={translate('Remove all mutual tags from the selected characters')}
                     isDisabled={disabled}
-                    icon={<i className="fa-solid fa-trash-can margin-right-10px" aria-hidden="true" />}
+                    icon={<AppIcon name="trash-can" />}
                     onClick={() => void run('removeMutual', () => commands.removeMutualTags())}
                 />
                 <Button

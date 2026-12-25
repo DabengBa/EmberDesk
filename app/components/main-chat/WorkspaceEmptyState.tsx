@@ -6,6 +6,7 @@ import { formatLocaleDateTime, useTranslated } from '../../lib/i18n/index.ts';
 import { recentChatsQueryKey } from '../../lib/workspace-queries';
 import { applyWorkspaceRouteTargetFromRuntime } from '../../lib/workspace-route-sync';
 import { workspaceEmptyStateStyles as styles } from './workspace-empty-state.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 interface RecentChatEntry {
     avatar: string;
@@ -111,14 +112,14 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
                         <Button
                             variant="primary"
                             label={chooseCharacterLabel}
-                            icon={<i className="fa-solid fa-address-book" aria-hidden="true" />}
+                            icon={<AppIcon name="address-book" />}
                             data-workspace-empty-action="choose-character"
                             onClick={handleChooseCharacter}
                         />
                         <Button
                             variant="secondary"
                             label={newCharacterLabel}
-                            icon={<i className="fa-solid fa-user-plus" aria-hidden="true" />}
+                            icon={<AppIcon name="user-plus" />}
                             data-workspace-empty-action="new-character"
                             onClick={handleNewCharacter}
                         />

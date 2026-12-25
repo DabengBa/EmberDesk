@@ -2,6 +2,7 @@ import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 interface EmptyBlockProps {
     text: string;
@@ -50,7 +51,7 @@ export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
             }}
         >
             <Stack direction="horizontal" className="avatar flex alignitemscenter textAlignCenter" xstyle={[characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar]}>
-                <i className="bogus_folder_icon fa-solid fa-xl fa-right-from-bracket fa-flip-horizontal" />
+                <AppIcon name="arrow-left" size="lg" className="bogus_folder_icon" />
             </Stack>
             <Stack direction="horizontal" className="bogus_folder_back_placeholder flex alignitemscenter textAlignCenter" xstyle={characterListStyles.backPlaceholder}>
                 Back

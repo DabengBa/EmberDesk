@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { presetActionStyles } from './preset-actions.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 /**
  * Save-preset button with built-in dirty awareness. Reads the shared
@@ -32,7 +33,7 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
             className={`menu_button preset-save-button${dirty ? ' is-dirty' : ''}${saveStyle ? ` ${saveStyle}` : ''}`}
             tooltip={dirty ? translate('Save changes') : translate('Save')}
             label={dirty ? translate('Save changes to preset') : translate('Save to preset')}
-            icon={<i className="fa-solid fa-floppy-disk" aria-hidden="true" />}
+            icon={<AppIcon name="floppy-disk" />}
         />
     );
 }
@@ -95,7 +96,7 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 aria-expanded={open}
                 isDisabled={busy}
                 onClick={() => setOpen(value => !value)}
-                icon={<i className="fa-fw fa-solid fa-ellipsis-vertical" aria-hidden="true" />}
+                icon={<AppIcon name="ellipsis-vertical" />}
             />
             <Stack
                 className={`preset-popup-menu${open ? ' show' : ''}${popupStyle ? ` ${popupStyle}` : ''}`}
@@ -103,13 +104,13 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 tabIndex={-1}
                 onClick={close}
             >
-                <Button onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Rename')} tooltip={translate('Rename current preset')} icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
-                <Button onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Restore')} icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
+                <Button onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Rename')} tooltip={translate('Rename current preset')} icon={<AppIcon name="pencil" />} />
+                <Button onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Restore')} icon={<AppIcon name="rotate-left" />} />
                 <Divider />
-                <Button onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Import')} icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
-                <Button onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Export')} icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
+                <Button onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Import')} icon={<AppIcon name="file-import" />} />
+                <Button onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Export')} icon={<AppIcon name="file-export" />} />
                 <Divider />
-                <Button onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label={translate('Delete')} icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
+                <Button onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label={translate('Delete')} icon={<AppIcon name="trash-can" />} />
             </Stack>
         </Stack>
     );

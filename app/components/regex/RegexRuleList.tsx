@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, RegexScriptType } from './regex-list-types';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { regexListStyles } from './regex-list.styles';
 
 const refKey = (ref: RegexRuleRef) => JSON.stringify([ref.groupKey, ref.id]);
@@ -13,7 +14,7 @@ const targets: { type: RegexScriptType; label: string; icon: string }[] = [
     { type: 2, label: 'Move to preset scripts', icon: 'sliders' },
     { type: 1, label: 'Move to character scripts', icon: 'address-card' },
 ];
-const icon = (name: string) => <i className={`fa-solid fa-${name}`} aria-hidden="true" />;
+const icon = (name: string) => <AppIcon name={name} />;
 const listClass = stylex.props(
     regexListStyles.label,
     regexListStyles.row,

@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import { createPortal } from 'react-dom';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '@/styles/workspace-panels.styles.js';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 type CharacterTagManagerDialogProps = {
     values: string[];
@@ -87,7 +88,7 @@ function CharacterTagManagerDialogBody({
                         tooltip={translate('Close')}
                         label={translate('Close')}
                         onClick={onClose}
-                        icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                        icon={<AppIcon name="xmark" />}
                     />
                 </Stack>
                 <input
@@ -122,7 +123,7 @@ function CharacterTagManagerDialogBody({
                         size="sm"
                         className={`menu_button ${stylex.props(authoringStyles.tagManagerAction, authoringStyles.tagManagerAddAction).className ?? ''}`}
                         isDisabled={!pending.trim() || values.includes(pending.trim())}
-                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
+                        icon={<AppIcon name="plus" />}
                         label={translate('Add')}
                     />
                 </form>
@@ -149,7 +150,7 @@ function CharacterTagManagerDialogBody({
                                     onChange(values.filter((_, valueIndex) => valueIndex !== index));
                                     setSelected(new Set());
                                 }}
-                                icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
+                                icon={<AppIcon name="xmark" />}
                             />
                         </Stack>
                     )) : (
@@ -163,7 +164,7 @@ function CharacterTagManagerDialogBody({
                         className={`menu_button ${stylex.props(authoringStyles.tagManagerAction).className ?? ''}`}
                         isDisabled={selected.size === 0}
                         onClick={removeSelected}
-                        icon={<i className="fa-solid fa-trash" aria-hidden="true" />}
+                        icon={<AppIcon name="trash" />}
                         label={`${translate('Remove selected')}${selected.size > 0 ? ` (${selected.size})` : ''}`}
                     />
                 </Stack>

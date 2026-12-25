@@ -1,6 +1,7 @@
 import { Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 interface CharacterLibraryFolderRowProps {
     id: string | number;
@@ -56,7 +57,7 @@ export function CharacterLibraryFolderRow({
                     color: color2,
                 }}
             >
-                <i className={`bogus_folder_icon fa-solid fa-xl ${iconClass}`} />
+                <AppIcon name={iconClass} size="lg" className="bogus_folder_icon" />
             </div>
             <Stack className="flex-container wide100pLess70px character_select_container" xstyle={characterListStyles.rowContent}>
                 <Stack direction="horizontal" className="wide100p character_name_block" xstyle={characterListStyles.nameBlock}>

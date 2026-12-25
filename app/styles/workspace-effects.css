@@ -229,12 +229,6 @@ body {
     color: inherit;
 }
 
-.fa-solid::before,
-.fa-regular::before {
-    vertical-align: middle;
-    text-align: center;
-}
-
 small {
     color: var(--SmartThemeBodyColor);
     opacity: 0.7;
@@ -545,13 +539,3 @@ body.noShadows:where(:has(#sheld)) * {
 }
 #right-nav-panel .character-detail-header-actions button:not([role='menuitem']):hover,
 #right-nav-panel .character-detail-back:hover { background: rgb(255 244 230 / 6%); }
-
-/* Center glyphs in their own flex item instead of on an inline text baseline. */
-#right-nav-panel :is(.character-list-action, .character-tag-filter-picker, .character-detail-back, .character-detail-header-actions button:not([role='menuitem'])) > .fa-solid {
-    flex: none;
-    line-height: 1;
-}
-
-#right-nav-panel :is(.character-list-action, .character-tag-filter-picker, .character-detail-back, .character-detail-header-actions button:not([role='menuitem'])) > .fa-solid::before {
-    display: block;
-}

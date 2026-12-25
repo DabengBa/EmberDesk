@@ -492,7 +492,7 @@ describe('Express 5 route compatibility', () => {
         await usingApp(app, async (url) => {
             const checks = [
                 ['/lib/cropper.min.js', 'text/javascript'],
-                ['/css/solid.min.css', 'text/css'],
+                ['/css/bright.min.css', 'text/css'],
                 ['/perf-harness.html', 'text/html'],
                 ['/img/times-circle.svg', 'image/svg+xml'],
                 ['/webfonts/NotoSans/NotoSans-Variable.woff2', 'font/woff2'],

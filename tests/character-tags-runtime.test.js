@@ -71,7 +71,8 @@ test('React message rows own live character tag attributes while legacy projecti
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
-    new Function('module', 'Suspense', 'lazy', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'Button', 'Stack', 'Text', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, Button, Stack, Text, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
+    const AppIcon = () => null;
+    new Function('module', 'Suspense', 'lazy', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'Button', 'Stack', 'Text', 'AppIcon', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, Button, Stack, Text, AppIcon, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
     const { renderToStaticMarkup } = req('react-dom/server');
     const message = { id: '0', uid: 'u', role: 'character', name: 'Alice', avatarUrl: '/thumbnail?file=a%20b.png', rootClassNames: [], state: 'finalized' };
     const render = () => renderToStaticMarkup(React.createElement(module.exports.MainChatMessageRow, { message }));
@@ -171,7 +172,8 @@ test('the actual React folder row renders and opens through its bridge without a
     const { jsx, jsxs } = req('react/jsx-runtime');
     const { Stack } = await import('@astryxdesign/core');
     const stylex = { props: () => ({ className: '' }) };
-    const folderRow = new Function('_jsx', '_jsxs', 'Stack', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, Stack, stylex, {}, {});
+    const AppIcon = () => null;
+    const folderRow = new Function('_jsx', '_jsxs', 'Stack', 'AppIcon', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, Stack, AppIcon, stylex, {}, {});
     const onOpen = vi.fn();
     const originalDollar = globalThis.$;
     globalThis.$ = () => { throw new Error('React folder row must not use jQuery'); };

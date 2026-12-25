@@ -1,4 +1,6 @@
 import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
+import * as stylex from '@stylexjs/stylex';
+import { AppIcon } from '@/components/icons/AppIcon';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.styles';
 import { TagChipInput } from '@/components/fields/TagChipInput';
@@ -8,12 +10,12 @@ import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';
-import { iconClass, splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info-workbench-fields';
+import { splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info-workbench-fields';
 
 export function SectionHeader({ icon, title }: { icon: string; title: string }) {
     return (
         <Stack as="header" xstyle={s.editorSectionHeader}>
-            <i className={iconClass(icon, s.sectionIcon)} aria-hidden="true" />
+            <AppIcon name={icon} className={stylex.props(s.sectionIcon).className} />
             <Heading level={4} xstyle={s.editorSectionTitle}>{title}</Heading>
             <Stack as="span" direction="horizontal" xstyle={s.sectionRule} aria-hidden="true" />
         </Stack>
@@ -112,7 +114,7 @@ export function BookActionsMenu({
                 xstyle={[s.button, s.buttonGhost, s.buttonIcon]}
                 label={translate('More book actions')}
                 tooltip={translate('More book actions')}
-                icon={<i className={iconClass('fa-ellipsis', s.buttonIconSlot)} aria-hidden="true" />}
+                icon={<AppIcon name={'fa-ellipsis'} className={stylex.props(s.buttonIconSlot).className} />}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 data-world-info-react-menu-trigger="book-actions"
@@ -133,7 +135,7 @@ export function BookActionsMenu({
                         isDisabled={!canRefresh}
                         onClick={() => run(() => commands.refreshWorld())}
                     >
-                        <i className={iconClass('fa-arrows-rotate', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-arrows-rotate'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Refresh')}
                     </Button>
                     {hasBook ? <>
@@ -147,7 +149,7 @@ export function BookActionsMenu({
                         data-world-info-react-action="rename"
                         onClick={() => run(() => commands.renameWorld())}
                     >
-                        <i className={iconClass('fa-pencil', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-pencil'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Rename')}
                     </Button>
                     <Button
@@ -160,7 +162,7 @@ export function BookActionsMenu({
                         data-world-info-react-action="duplicate"
                         onClick={() => run(() => commands.duplicateWorld())}
                     >
-                        <i className={iconClass('fa-copy', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-copy'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Duplicate')}
                     </Button>
                     <Stack xstyle={s.menuSeparator} aria-hidden="true" />
@@ -175,7 +177,7 @@ export function BookActionsMenu({
                         tooltip={translate('Fill empty titles from the primary keyword')}
                         onClick={() => run(() => commands.backfillMemos())}
                     >
-                        <i className={iconClass('fa-notes-medical', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-notes-medical'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Fill titles')}
                     </Button>
                     <Button
@@ -189,7 +191,7 @@ export function BookActionsMenu({
                         tooltip={translate('Write the current order into the Order field')}
                         onClick={() => run(() => commands.applyCurrentSorting())}
                     >
-                        <i className={iconClass('fa-arrow-down-9-1', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-arrow-down-9-1'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Apply order')}
                     </Button>
                     <Stack xstyle={s.menuSeparator} aria-hidden="true" />
@@ -204,7 +206,7 @@ export function BookActionsMenu({
                         isDisabled={!canDelete}
                         onClick={() => run(() => commands.deleteWorld())}
                     >
-                        <i className={iconClass('fa-trash-can', s.menuItemIcon)} aria-hidden="true" />
+                        <AppIcon name={'fa-trash-can'} className={stylex.props(s.menuItemIcon).className} />
                         {translate('Delete world book')}
                     </Button>
                     </> : null}

@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { globalSelectorStyles } from '@/styles/world-info-workbench.styles';
 import type { WorldInfoSelectorRuntime } from './world-info-selector-types';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 export function WorldInfoGlobalSelector({ runtime }: {
     runtime: WorldInfoSelectorRuntime;
@@ -43,10 +44,10 @@ export function WorldInfoGlobalSelector({ runtime }: {
     return <Stack id="world_info" className="wi-global-selector" xstyle={globalSelectorStyles.root}>
         <details className={`wi-global-picker ${pickerClass}`.trim()}>
             <summary className={`wi-global-picker-summary ${summaryClass}`.trim()} title={translate('Select global World Info')}>
-                <i className="fa-solid fa-globe" aria-hidden="true" />
+                <AppIcon name="globe" />
                 <Text as="span" className="wi-global-trigger" xstyle={globalSelectorStyles.trigger}>{translate('Globally enabled')} · </Text>
                 <Text as="span" id="wiGlobalCount" className="wi-global-count" xstyle={globalSelectorStyles.count} aria-live="polite">{countText}</Text>
-                <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+                <AppIcon name="chevron-down" />
             </summary>
             <Stack className="wi-global-picker-content" xstyle={globalSelectorStyles.pickerContent}>
                 <fieldset className={`wi-global-selected ${selectedClass}`.trim()} aria-label={translate('Globally enabled world books')}>

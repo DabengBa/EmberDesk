@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import { tagStyles, characterListStyles, characterOverlayStyles } from '@/styles/character-contract.styles';
 import { tagSurfaceStyles as s } from '@/styles/tags.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 import type { TagView } from './types';
 
 export type BulkSuggestion = { type: 'create'; name: string } | { type: 'existing'; tag: TagView };
@@ -147,7 +148,9 @@ export function BulkTagEditorTagList({ tags, removeTag }: BulkTagEditorTagListPr
             {tags.map(tag => (
                 <Stack key={tag.id} direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.tagSelected]} id={tag.id} style={{ backgroundColor: tag.color, color: tag.color2 }}>
                     <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
-                    <button type="button" className={`fa-solid fa-circle-xmark tag_remove ${stylex.props(s.focusable).className ?? ''}`} tabIndex={0} title={translate('Remove tag')} aria-label={`${translate('Remove tag')}: ${tag.name}`} onClick={event => { event.stopPropagation(); removeTag(tag.id); }} />
+                    <button type="button" className={`tag_remove ${stylex.props(s.focusable).className ?? ''}`} tabIndex={0} title={translate('Remove tag')} aria-label={`${translate('Remove tag')}: ${tag.name}`} onClick={event => { event.stopPropagation(); removeTag(tag.id); }}>
+                        <AppIcon name="circle-xmark" size="sm" />
+                    </button>
                 </Stack>
             ))}
         </Stack>

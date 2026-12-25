@@ -4,6 +4,7 @@ import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { RegexEditorHandle, RegexScript } from './regex-types';
 import * as stylex from '@stylexjs/stylex';
 import { regexEditorStyles } from './regex-editor.styles';
+import { AppIcon } from '@/components/icons/AppIcon';
 
 const styles = stylex.create({
     validationError: { color: 'var(--clay-warning)', textAlign: 'start', marginTop: 5 },
@@ -79,13 +80,13 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
             <Link href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
                 <Text className="note-link-span">?</Text>
             </Link>
-            <Button id="regex_test_mode_toggle" variant="ghost" label={translate('Test Mode')} onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
+            <Button id="regex_test_mode_toggle" variant="ghost" label={translate('Test Mode')} onClick={() => setTestMode(value => !value)} icon={<AppIcon name="bug" />} />
         </Heading>
 
         <Stack id="regex_info_block_wrapper">
             <Stack id="regex_info_block" className="info-block">{infoFor(draft)}</Stack>
             <Link id="regex_info_block_flags_hint" href="extensions/regex/#flags" target="_blank" rel="noopener noreferrer" aria-label="Regex flags documentation">
-                <i className="fa-solid fa-circle-info" data-i18n="[title]ext_regex_flags_help" title="Click here to learn more about regex flags." />
+                <span data-i18n="[title]ext_regex_flags_help" title="Click here to learn more about regex flags."><AppIcon name="circle-info" /></span>
             </Link>
         </Stack>
 
@@ -178,14 +179,14 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                     <Stack>
                         <small data-i18n="[title]ext_regex_min_depth_desc" title="When applied to prompts or display, only affect messages that are at least N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. When blank / 'Unlimited' or -1, also affect message to continue on Continue.">
                             <Text>{translate('Min Depth')}</Text>
-                            <span className="fa-solid fa-circle-question note-link-span"></span>
+                            <span className="note-link-span"><AppIcon name="circle-question" /></span>
                         </small>
                         <input name="min_depth" type="number" min="-1" max="9999" aria-label="Min Depth" data-i18n="[aria-label]Min Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.minDepth ?? ''} onChange={event => change({ minDepth: event.target.value === '' ? null : Number(event.target.value) })} />
                     </Stack>
                     <Stack>
                         <small data-i18n="[title]ext_regex_max_depth_desc" title="When applied to prompts or display, only affect messages no more than N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. Max must be greater than Min for regex to apply.">
                             <Text>{translate('Max Depth')}</Text>
-                            <span className="fa-solid fa-circle-question note-link-span"></span>
+                            <span className="note-link-span"><AppIcon name="circle-question" /></span>
                         </small>
                         <input name="max_depth" type="number" min="0" max="9999" aria-label="Max Depth" data-i18n="[aria-label]Max Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.maxDepth ?? ''} onChange={event => change({ maxDepth: event.target.value === '' ? null : Number(event.target.value) })} />
                     </Stack>
@@ -247,7 +248,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 <label className="checkbox" data-i18n="[title]ext_regex_substitute_regex_desc" title={"Substitute {{macros}} in Find Regex before running it"} aria-label="Macros in Find Regex">
                     <Text>
                         <small >{translate('Macros in Find Regex')}</small>
-                        <span className="fa-solid fa-circle-question note-link-span"></span>
+                        <AppIcon name="circle-question" className="note-link-span" />
                     </Text>
                     <select name="substitute_regex" value={draft.substituteRegex} onChange={event => change({ substituteRegex: Number(event.target.value) })}>
                         <option value="0" >{translate("Don't substitute")}</option>

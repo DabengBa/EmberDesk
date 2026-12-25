@@ -1,6 +1,7 @@
 import { CATEGORY_CONFIG, formatMacroSignature } from '../engine/MacroBrowser.ts';
 import { t, translate } from '../../i18n/index.ts';
 import { styleMacroDetails } from './MacroAutoCompleteStyles.ts';
+import { inlineSvgIcon } from '../../icons/inline-svg';
 
 /** @typedef {import('../engine/MacroRegistry.ts').MacroDefinition} MacroDefinition */
 /** @typedef {import('../engine/MacroRegistry.ts').MacroValueType} MacroValueType */
@@ -16,13 +17,15 @@ function getCategoryConfig(category: any) {
  */
 export function createSourceIndicator(macro: any) {
     const src = document.createElement('span');
-    src.classList.add('macro-source', 'fa-solid');
+    src.classList.add('macro-source');
 
     if (macro.source.isExtension) {
-        src.classList.add('isExtension', 'fa-cubes');
+        src.classList.add('isExtension');
         src.classList.add(macro.source.isThirdParty ? 'isThirdParty' : 'isCore');
+        src.innerHTML = inlineSvgIcon('cubes');
     } else {
-        src.classList.add('isCore', 'fa-star-of-life');
+        src.classList.add('isCore');
+        src.innerHTML = inlineSvgIcon('star-of-life');
     }
 
     const titleParts = [
@@ -44,7 +47,8 @@ export function createAliasIndicator(macro: any) {
     if (!macro.aliasOf) return null;
 
     const icon = document.createElement('span');
-    icon.classList.add('macro-alias-indicator', 'fa-solid', 'fa-arrow-turn-up');
+    icon.classList.add('macro-alias-indicator');
+    icon.innerHTML = inlineSvgIcon('arrow-turn-up');
     icon.title = t`Alias of ${`{{${macro.aliasOf}}}`}`;
     return icon;
 }
@@ -228,8 +232,8 @@ function createDetailsHeader(macro: any) {
 function createAliasOfSection(macro: any) {
     const section = document.createElement('div');
     section.classList.add('macro-alias-of');
-    const icon = document.createElement('i');
-    icon.className = 'fa-solid fa-arrow-turn-up';
+    const icon = document.createElement('span');
+    icon.innerHTML = inlineSvgIcon('arrow-turn-up');
     const name = document.createElement('code');
     name.textContent = `{{${macro.aliasOf}}}`;
     section.append(icon, ' Alias of ', name);
