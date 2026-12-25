@@ -1,7 +1,7 @@
-import { Stack } from '@astryxdesign/core';
-import { ContractButton } from '../contract/ContractButton';
+import { Button, Stack } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { createBulkDeleteController, createDialogueController, createDialoguePresentationController } from '../../lib/dialogue-service';
 import { delMesStyles } from './dialogue-del-mes.styles';
 import { m3PopupStyles } from '../../styles/m3-dialogues.styles';
@@ -29,18 +29,20 @@ export function DialoguePopupInput({ controller }: { controller: ReturnType<type
  * and keep their IDs and result attributes for native consumers.
  */
 export function DialoguePopupControls({ commands }: { commands?: { confirmDialoguePopup: () => void; cancelDialoguePopup: () => void } } = {}) {
+    useTranslated('');
     return (
         <>
-            <ContractButton
+            <Button
                 id="dialogue_popup_ok"
                 className="menu_button"
                 xstyle={[m3PopupStyles.okButton]}
-                label="Delete"
-                labelClassName="dialogue-popup-btn-label"
+                label={translate('Delete')}
                 data-result="1"
                 onClick={commands?.confirmDialoguePopup}
-            />
-            <ContractButton id="dialogue_popup_cancel" className="menu_button" xstyle={[m3PopupStyles.cancelButton]} label="Cancel" data-result="0" onClick={commands?.cancelDialoguePopup} />
+            >
+                <span className="dialogue-popup-btn-label" data-i18n="Delete">{translate('Delete')}</span>
+            </Button>
+            <Button id="dialogue_popup_cancel" className="menu_button" xstyle={[m3PopupStyles.cancelButton]} label={translate('Cancel')} data-result="0" onClick={commands?.cancelDialoguePopup} />
         </>
     );
 }
@@ -54,6 +56,7 @@ export interface DialogueDelMesRuntime {
 }
 
 export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, requestComposerFocus, children }: DialogueDelMesRuntime & { children: (active: boolean) => ReactNode }) {
+    useTranslated('');
     const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
     const wasActive = useRef(false);
     useLayoutEffect(() => {
@@ -65,8 +68,8 @@ export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, 
         <>
             <Stack id="dialogue_del_mes" hidden={!state.active} style={{ display: state.active ? undefined : 'none' }} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
                 <output id="dialogue_del_mes_summary" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</output>
-                <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
-                <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
+                <Button id="dialogue_del_mes_ok" className="menu_button" label={translate(state.ariaLabel ?? 'Delete')} isDisabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)}>{translate('Delete')}</Button>
+                <Button id="dialogue_del_mes_cancel" className="menu_button" label={translate('Cancel')} isDisabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
             </Stack>
             {children(state.active)}
         </>

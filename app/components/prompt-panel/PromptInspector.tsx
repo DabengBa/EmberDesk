@@ -1,22 +1,10 @@
 import { Badge, Button, Collapsible, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { usePromptPreviewQuery } from '../../lib/workspace-queries';
 import { promptInspectorStyles as styles } from './prompt-inspector.styles';
 import { toSafeString } from '../../lib/utils/string.ts';
-
-function mergeSx(
-    legacyClass: string,
-    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
-): { className: string; style?: CSSProperties } {
-    const sx = stylex.props(...styleList);
-    return {
-        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
-        style: sx.style as CSSProperties | undefined,
-    };
-}
 
 /**
  * Prompt Inspector — request-level preview of the body EmberDesk is about to
@@ -312,7 +300,7 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
                 aria-expanded={open}
                 tooltip={open ? translate('Collapse') : translate('Expand content')}
             >
-                <i {...mergeSx(`fa-solid fa-chevron-${open ? 'down' : 'right'}`, styles.itemChevron)} aria-hidden="true" />
+                <i className={`fa-solid fa-chevron-${open ? 'down' : 'right'} ${stylex.props(styles.itemChevron).className ?? ''}`.trim()} aria-hidden="true" />
                 <Text as="span" xstyle={styles.itemIndex}>{row.position}</Text>
                 <Text as="span" xstyle={styles.itemId}>{row.label || row.badge}</Text>
                 {row.label && row.badge ? <Badge variant="neutral" label={row.badge} xstyle={styles.badge} /> : null}
@@ -320,7 +308,7 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
                 {row.tokens != null ? <Text as="span" xstyle={styles.itemTokens}>{formatTokens(row.tokens)}</Text> : null}
             </Button>
             {open
-                ? <pre {...mergeSx('prompt-inspector-item-content', styles.itemContent)}>{row.text}{row.text && row.tools ? '\n\n' : ''}{row.tools}</pre>
+                ? <pre className={`prompt-inspector-item-content ${stylex.props(styles.itemContent).className ?? ''}`.trim()}>{row.text}{row.text && row.tools ? '\n\n' : ''}{row.tools}</pre>
                 : preview.length > 0
                     ? <Stack className="prompt-inspector-item-preview" xstyle={styles.itemPreview}>{preview.length > 160 ? `${preview.slice(0, 160)}…` : preview}</Stack>
                     : null}
@@ -426,7 +414,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     const { status, errorText, result, empty, pipeline, refreshPreview, visibleRows, roundOptions, rows, term } = usePromptInspectorView(previewQuery, action, lastPreview, raw, query, setCopied, setLastPreview);
 
     return (
-        <dialog ref={dialogRef} {...mergeSx('prompt-inspector-overlay', styles.overlay)} aria-label={translate('Prompt preview')}
+        <dialog ref={dialogRef} className={`prompt-inspector-overlay ${stylex.props(styles.overlay).className ?? ''}`.trim()} aria-label={translate('Prompt preview')}
             onCancel={event => { event.preventDefault(); bridge.close(); }}
             onClickCapture={event => { if (event.target === event.currentTarget) bridge.close(); }}>
             <Stack xstyle={styles.panel}>
@@ -468,7 +456,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                 {actions.length > 1 || pipeline || result?.model ? (
                     <Stack className="prompt-inspector-meta" xstyle={styles.meta}>
                         {actions.length > 1 ? (
-                            <select {...mergeSx('text_pole prompt-inspector-round', styles.roundSelect)} value={action} aria-label={translate('Generation action')}
+                            <select className={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()} value={action} aria-label={translate('Generation action')}
                                 onChange={event => {
                                     setLastPreview(null);
                                     setRound(0);
@@ -481,7 +469,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                         {pipeline && roundOptions.length > 1 ? (
                             <label {...stylex.props(styles.metaLabel)}>
                                 <Text as="span" xstyle={styles.metaLabelText}>{translate('Preview round')}</Text>
-                                <select {...mergeSx('text_pole prompt-inspector-round', styles.roundSelect)} value={round}
+                                <select className={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()} value={round}
                                     aria-label={translate('Pipeline rounds')}
                                     onChange={event => {
                                         setRound(Number(event.target.value));
@@ -527,7 +515,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                         </fieldset>
 
                         {raw
-                            ? <pre {...mergeSx('prompt-inspector-raw', styles.rawPre)}>{JSON.stringify(result.request, null, 2)}</pre>
+                            ? <pre className={`prompt-inspector-raw ${stylex.props(styles.rawPre).className ?? ''}`.trim()}>{JSON.stringify(result.request, null, 2)}</pre>
                             : <MessageView result={result} rows={visibleRows} filtered={Boolean(term)} total={rows.length} query={query} setQuery={setQuery} />}
                     </Stack>
                 ) : null}
@@ -561,7 +549,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
 
         <Stack xstyle={styles.toolbar}>
             <Heading level={3} xstyle={styles.toolbarTitle}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
-            <input {...mergeSx('text_pole prompt-inspector-search', styles.searchInput)} type="search" value={query}
+            <input className={`text_pole prompt-inspector-search ${stylex.props(styles.searchInput).className ?? ''}`.trim()} type="search" value={query}
                 aria-label={translate('Search messages')} placeholder={translate('Search content, tool, or #index')}
                 onChange={event => setQuery(event.target.value)} />
         </Stack>

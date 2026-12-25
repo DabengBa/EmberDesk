@@ -1,4 +1,4 @@
-import { Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import {
     HotkeysProvider,
@@ -10,8 +10,7 @@ import {
     type AppHotkeyId,
 } from '@tanstack/react-hotkeys';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { translate } from '../../lib/i18n/index.ts';
-import { ContractButton } from '../contract/ContractButton';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { hotkeysCheatSheetStyles as s } from './hotkeys-cheatsheet.styles';
 
 function ShortcutItemRow({
@@ -28,6 +27,7 @@ function ShortcutItemRow({
     isCustom: boolean;
 }) {
     const formatForDisplay = useFormatForDisplay();
+    useTranslated('');
     const { findConflicts, setCustomHotkey, resetCustomHotkey } = useCustomHotkeys();
     const [rejection, setRejection] = useState<string | null>(null);
 
@@ -69,9 +69,9 @@ function ShortcutItemRow({
                 <kbd {...stylex.props(s.kbd, recorder.isRecording && s.kbdRecording)}>
                     {recorder.isRecording ? translate('Press keys…') : formatted}
                 </kbd>
-                <ContractButton
+                <Button
                     variant="ghost"
-                    label={recorder.isRecording ? 'Cancel' : 'Change'}
+                    label={translate(recorder.isRecording ? 'Cancel' : 'Change')}
                     onClick={() => {
                         setRejection(null);
                         if (recorder.isRecording) recorder.cancelRecording();
@@ -79,9 +79,9 @@ function ShortcutItemRow({
                     }}
                 />
                 {isCustom && (
-                    <ContractButton
+                    <Button
                         variant="ghost"
-                        label="Reset"
+                        label={translate('Reset')}
                         onClick={() => {
                             setRejection(null);
                             resetCustomHotkey(id);
@@ -94,6 +94,7 @@ function ShortcutItemRow({
 }
 
 function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
+    useTranslated('');
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     const items = useAppHotkeyList();
@@ -142,7 +143,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                         {translate('Click Change on any shortcut to record a custom binding.')}
                     </Text>
                 </Stack>
-                <ContractButton variant="ghost" label="Close" onClick={onClose} />
+                <Button variant="ghost" label={translate('Close')} onClick={onClose} />
             </Stack>
 
             <Stack {...stylex.props(s.body)}>
@@ -171,13 +172,13 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                 </Text>
                 <Stack {...stylex.props(s.footerActions)}>
                     {hasCustom && (
-                        <ContractButton
+                        <Button
                             variant="ghost"
-                            label="Reset all"
+                            label={translate('Reset all')}
                             onClick={() => resetCustomHotkeys()}
                         />
                     )}
-                    <ContractButton variant="primary" label="Done" onClick={onClose} />
+                    <Button variant="primary" label={translate('Done')} onClick={onClose} />
                 </Stack>
             </Stack>
         </dialog>

@@ -1,15 +1,12 @@
 import { Button, Divider, Heading, Stack, Text } from '@astryxdesign/core';
-import type { CSSProperties } from 'react';
-import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
 
-type MergeStyleArg = StyleXStyles | CompiledStyles | string | false | null | undefined;
-type MergeSx = (legacyClass: string, ...styleList: MergeStyleArg[]) => { className: string; style?: CSSProperties };
-
-type TemplatesProps = { mergeSx: MergeSx };
-
 // Native-reuse entity/tag templates still cloned by legacy tag and avatar helpers.
-function WorkspaceHostEntityTemplates({ mergeSx }: TemplatesProps) {
+function WorkspaceHostEntityTemplates() {
+    const inlineAvatarStripClass = stylex.props(characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? '';
+    const inlineAvatarClass = stylex.props(characterListStyles.inlineAvatar).className ?? '';
+    const inlineAvatarImageClass = stylex.props(characterListStyles.inlineAvatarImage).className ?? '';
     return (
         <>
             <Stack id="tag_template" className="template_element">
@@ -29,13 +26,13 @@ function WorkspaceHostEntityTemplates({ mergeSx }: TemplatesProps) {
                             <small className="ch_additional_info bogus_folder_counter"></small>
                         </Stack>
                         <small className="character_name_block_sub_line bogus_folder_hidden_counter"></small>
-                        <Stack {...mergeSx('bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline', characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock)} />
+                        <Stack className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${inlineAvatarStripClass}`.trim()} />
                     </Stack>
                 </Stack>
             </Stack>
             <Stack id="inline_avatar_template" className="template_element">
-                <Stack {...mergeSx('avatar inline_avatar flex alignitemscenter textAlignCenter', characterListStyles.inlineAvatar)}>
-                    <img {...mergeSx('', characterListStyles.inlineAvatarImage)} alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                <Stack className={`avatar inline_avatar flex alignitemscenter textAlignCenter ${inlineAvatarClass}`.trim()}>
+                    <img className={inlineAvatarImageClass} alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                 </Stack>
             </Stack>
         </>
@@ -96,10 +93,10 @@ function WorkspaceHostGreetingTemplates() {
     );
 }
 
-export function WorkspaceHostTemplates(props: TemplatesProps) {
+export function WorkspaceHostTemplates() {
     return (
         <>
-            <WorkspaceHostEntityTemplates mergeSx={props.mergeSx} />
+            <WorkspaceHostEntityTemplates />
             <WorkspaceHostGreetingTemplates />
         </>
     );

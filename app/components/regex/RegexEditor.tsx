@@ -1,5 +1,4 @@
-import { CheckboxInput, Collapsible, Divider, Heading, Link, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
-import { ContractButton } from '../contract/ContractButton';
+import { Button, CheckboxInput, Collapsible, Divider, Heading, Link, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { RegexEditorHandle, RegexScript } from './regex-types';
@@ -80,7 +79,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
             <Link href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
                 <Text className="note-link-span">?</Text>
             </Link>
-            <ContractButton id="regex_test_mode_toggle" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
+            <Button id="regex_test_mode_toggle" variant="ghost" label={translate('Test Mode')} onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
         </Heading>
 
         <Stack id="regex_info_block_wrapper">

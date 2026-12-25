@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Divider, IconButton, Stack } from '@astryxdesign/core';
+import { Button, Divider, IconButton, Stack } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
-import { ContractButton } from '../contract/ContractButton';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { presetActionStyles } from './preset-actions.styles';
@@ -46,6 +45,7 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
  * React owns the actions and menu state; the CSS contract stays intact.
  */
 export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImport, onExport }: { busy: boolean; onRename: () => void; onRestore: () => void; onDelete: () => void; onImport: (file: File) => void; onExport: () => void }) {
+    useTranslated('');
     const [open, setOpen] = useState(false);
     const rootRef = useRef<HTMLElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
@@ -103,13 +103,13 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 tabIndex={-1}
                 onClick={close}
             >
-                <ContractButton onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Rename" nativeTitle title="Rename current preset" icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
-                <ContractButton onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Restore" icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
+                <Button onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Rename')} tooltip={translate('Rename current preset')} icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
+                <Button onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Restore')} icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
                 <Divider />
-                <ContractButton onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Import" icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
-                <ContractButton onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Export" icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
+                <Button onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Import')} icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
+                <Button onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label={translate('Export')} icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
                 <Divider />
-                <ContractButton onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label="Delete" icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
+                <Button onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label={translate('Delete')} icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
             </Stack>
         </Stack>
     );

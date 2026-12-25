@@ -127,7 +127,7 @@ const openedKeys: Record<string, string> = {
     WorldInfo: 'WINavOpened', RegexPanel: 'RegexNavOpened', SettingsPanel: 'SettingsNavOpened',
 };
 const lockedKeys: Record<string, string> = { 'left-nav-panel': 'LNavLockOn', 'right-nav-panel': 'NavLockOn' };
-const outsidePointerExclusions = '#character_cross, #avatar-and-name-block, #export_format_popup, #shadow_popup, .popup, #world_popup, .ui-widget, .text_pole, #toast-container, .wi-content-editor-modal, dialog[data-local-dialog], [data-react-workspace-shell-chrome]';
+const outsidePointerExclusions = '#character_cross, #avatar-and-name-block, #export_format_popup, #shadow_popup, [role="dialog"], [data-popup], .popup, #world_popup, .ui-widget, input, textarea, select, [role="textbox"], .text_pole, #toast-container, .wi-content-editor-modal, dialog[data-local-dialog], [data-react-workspace-shell-chrome]';
 
 export function bindWorkspacePanelDismissal(ports: {
     page: Document;
@@ -165,8 +165,8 @@ export function createWorkspaceDrawerAdapter(ports: {
                 const element = document.getElementById(id);
                 if (element instanceof HTMLElement) {
                     state = setWorkspaceDrawer(id, {
-                        open: element.classList.contains('openDrawer'),
-                        pinned: element.classList.contains('pinnedOpen'),
+                        open: element.dataset.drawerOpen === 'true' || element.classList.contains('openDrawer'),
+                        pinned: element.dataset.drawerPinned === 'true' || element.classList.contains('pinnedOpen'),
                     });
                 }
             }
@@ -178,9 +178,9 @@ export function createWorkspaceDrawerAdapter(ports: {
             if (!(element instanceof HTMLElement)) return null;
             return {
                 id,
-                get open() { return element.classList.contains('openDrawer'); },
+                get open() { return element.dataset.drawerOpen === 'true' || element.classList.contains('openDrawer'); },
                 set open(value: boolean) { setWorkspaceDrawer(id, { open: value }); },
-                get pinned() { return element.classList.contains('pinnedOpen'); },
+                get pinned() { return element.dataset.drawerPinned === 'true' || element.classList.contains('pinnedOpen'); },
                 set pinned(value: boolean) { setWorkspaceDrawer(id, { pinned: value }); },
             };
         }
@@ -359,7 +359,7 @@ export function createWorkspaceDrawerService(ports: WorkspaceDrawerPorts) {
             return selected.length > 0;
         },
         handleOutsidePointer(target: Pick<Element, 'closest'> | null) {
-            if (!target || target.closest(outsidePointerExclusions) || target.closest('.openDrawer')) return;
+            if (!target || target.closest(outsidePointerExclusions) || target.closest('[data-drawer-open="true"], .openDrawer')) return;
             for (const drawer of ports.list()) {
                 if (drawer.id && drawer.open && !drawer.pinned) close(drawer.id);
             }

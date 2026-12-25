@@ -1,8 +1,6 @@
-import { Heading, Link, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Link, Stack, Text } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { ContractButton } from '../contract/ContractButton';
-import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterEditorStyles, characterShellStyles, characterListStyles } from '@/styles/character-contract.styles';
@@ -219,9 +217,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                     </Stack>
                                 </div>
                                 <Link id="chartokenwarning" className="right_menu_button fa-solid fa-triangle-exclamation" href="usage/core-concepts/characterdesign/#character-tokens" target="_blank" rel="noreferrer" aria-label="About Token 'Limits'" data-i18n="[title]About Token 'Limits';[aria-label]About Token 'Limits'">{''}</Link>
-                                <ContractIconButton onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton" className="right_menu_button" label="Toggle character info panel" nativeTitle title="Toggle character info panel" icon={<i className="fa-solid fa-eye" aria-hidden="true" />} />
+                                <IconButton variant="ghost" onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton" className="right_menu_button" label={translate('Toggle character info panel')} tooltip={translate('Toggle character info panel')} icon={<i className="fa-solid fa-eye" aria-hidden="true" />} />
                             </Stack>
-                            <ContractIconButton id="rm_button_characters" tabIndex={0} className={`right_menu_button ${stylex.props(authoringOwnerStyles.characterButton).className}`} label="Characters" nativeTitle title="Select/Create Characters" icon={<i className="fa-solid fa-list-ul" aria-hidden="true" />} onClick={() => onNavigate('characters')} />
+                            <IconButton id="rm_button_characters" variant="ghost" tabIndex={0} className={`right_menu_button ${stylex.props(authoringOwnerStyles.characterButton).className}`} label={translate('Characters')} tooltip={translate('Select/Create Characters')} icon={<i className="fa-solid fa-list-ul" aria-hidden="true" />} onClick={() => onNavigate('characters')} />
                         </Stack>
                         <Stack ref={setDetailActionsHost} direction="horizontal" className="character-detail-header-actions" />
                     </Stack>
@@ -246,11 +244,10 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                         </Stack>
                                         <Stack direction="horizontal" className={`flex-container ${editorAvatarControls.className ?? ''}`} id="avatar_controls">
                                             <Stack direction="horizontal" className={`form_create_bottom_buttons_block buttons_block character-detail-primary-actions ${editorPrimaryActions.className ?? ''}`}>
-                                                <ContractIconButton id="rm_button_back" className={`menu_button ${editorPrimaryAction.className ?? ''}`} label="Back" icon={<i className="fa-solid fa-left-long" aria-hidden="true" />} onClick={() => onNavigate('back')} />
-                                                {/* <ContractIconButton id="renameCharButton" className="menu_button" label="Rename Character" nativeTitle title="Rename Character" icon={<i className="fa-solid fa-user-pen" aria-hidden="true" />} /> */}
+                                                <IconButton id="rm_button_back" variant="ghost" className={`menu_button ${editorPrimaryAction.className ?? ''}`} label={translate('Back')} icon={<i className="fa-solid fa-left-long" aria-hidden="true" />} onClick={() => onNavigate('back')} />
                                                 <Stack direction="horizontal" className={`character-detail-action-icons ${editorActionIcons.className ?? ''}`}>
-                                                    <ContractIconButton id="favorite_button" onClick={onToggleFavorite} className={`menu_button ${editorActionIcon.className ?? ''}`} label="Add to Favorites" nativeTitle title="Add to Favorites" icon={<i className="fa-solid fa-star" aria-hidden="true" />} />
-                                                    <ContractIconButton id="world_button" className={`menu_button ${editorActionIcon.className ?? ''}`} label="Character Lore" nativeTitle title={"Character Lore\n\nClick to load\nShift/Alt-click or long-press to open 'Link to World Info' popup"} titleKey="world_button_title" icon={<i className="fa-solid fa-globe" aria-hidden="true" />} />
+                                                    <IconButton id="favorite_button" variant="ghost" onClick={onToggleFavorite} className={`menu_button ${editorActionIcon.className ?? ''}`} label={translate('Add to Favorites')} tooltip={translate('Add to Favorites')} icon={<i className="fa-solid fa-star" aria-hidden="true" />} />
+                                                    <IconButton id="world_button" variant="ghost" className={`menu_button ${editorActionIcon.className ?? ''}`} label={translate('Character Lore')} tooltip={translate("Character Lore\n\nClick to load\nShift/Alt-click or long-press to open 'Link to World Info' popup", 'world_button_title')} icon={<i className="fa-solid fa-globe" aria-hidden="true" />} />
                                                     <button id="delete_button" type="button" className="menu_button fa-solid fa-skull red_button" title="Delete Character" aria-label="Delete Character" data-i18n="[title][aria-label]Delete Character"></button>
                                                 </Stack>
                                                 <input type="hidden" id="fav_checkbox" name="fav" />
@@ -279,16 +276,16 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                             </Stack>
                                             <Stack direction="horizontal" className={`character-detail-hidden-actions ${editorHiddenActions.className ?? ''}`} aria-hidden="true">
 
-                                                <ContractIconButton className="chat_lorebook_button menu_button" label="Chat Lore" nativeTitle title={"Chat Lore\n\nClick to load\nShift/Alt-click or long-press to open 'Link to Chat Lorebook' popup"} titleKey="chat_lorebook_button_title" icon={<i className="fa-solid fa-passport" aria-hidden="true" />} />
-                                                <ContractIconButton id="export_button" onClick={event => onExport?.(event.currentTarget)} className="menu_button" label="Export and Download" nativeTitle title="Export and Download" icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} />
-                                                <ContractIconButton id="dupe_button" className="menu_button" label="Duplicate Character" nativeTitle title="Duplicate Character" icon={<i className="fa-solid fa-clone" aria-hidden="true" />} />
+                                                <IconButton variant="ghost" className="chat_lorebook_button menu_button" label={translate('Chat Lore')} tooltip={translate("Chat Lore\n\nClick to load\nShift/Alt-click or long-press to open 'Link to Chat Lorebook' popup", 'chat_lorebook_button_title')} icon={<i className="fa-solid fa-passport" aria-hidden="true" />} />
+                                                <IconButton id="export_button" variant="ghost" onClick={event => onExport?.(event.currentTarget)} className="menu_button" label={translate('Export and Download')} tooltip={translate('Export and Download')} icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} />
+                                                <IconButton id="dupe_button" variant="ghost" className="menu_button" label={translate('Duplicate Character')} tooltip={translate('Duplicate Character')} icon={<i className="fa-solid fa-clone" aria-hidden="true" />} />
                                             </Stack>
                                         </Stack>
                                     </Stack>
                                     <Stack id="tags_div" className={editorTags.className}>
                                         <Stack direction="horizontal" className={`tag_controls ${tagControls.className ?? ''}`}>
                                             <input id="tagInput" className={`text_pole textarea_compact tag_input wide100p margin0 ${stylex.props(authoringOwnerStyles.tagInput).className ?? ''}`} data-i18n="[placeholder]Search / Create Tags" placeholder="Search / Create tags" />
-                                            <ContractIconButton className="tags_view menu_button" label="View all tags" title="View all tags" nativeTitle icon={<i className="fa-solid fa-tags" aria-hidden="true" />} />
+                                            <IconButton variant="ghost" className="tags_view menu_button" label={translate('View all tags')} tooltip={translate('View all tags')} icon={<i className="fa-solid fa-tags" aria-hidden="true" />} />
                                         </Stack>
                                         <Stack id="tagList" direction="horizontal" className="tags" />
                                     </Stack>
@@ -300,8 +297,8 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                         {translate("Creator's Notes")}
                                         <Stack as="span" direction="horizontal" aria-hidden="true" className={`inline-drawer-icon fa-solid ${notes.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`} />
                                     </button>
-                                    <ContractIconButton id="creators_note_styles_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Allow / Forbid the use of global styles for this character." nativeTitle title="Allow / Forbid the use of global styles for this character." icon={<i className="fa-solid fa-palette fa-fw" aria-hidden="true" />} />
-                                    <ContractIconButton id="spoiler_free_desc_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Show / Hide Description and First Message" nativeTitle title="Show / Hide Description and First Message" icon={<i className="fa-solid fa-eye fa-fw" aria-hidden="true" />} />
+                                    <IconButton id="creators_note_styles_button" variant="ghost" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label={translate('Allow / Forbid the use of global styles for this character.')} tooltip={translate('Allow / Forbid the use of global styles for this character.')} icon={<i className="fa-solid fa-palette fa-fw" aria-hidden="true" />} />
+                                    <IconButton id="spoiler_free_desc_button" variant="ghost" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label={translate('Show / Hide Description and First Message')} tooltip={translate('Show / Hide Description and First Message')} icon={<i className="fa-solid fa-eye fa-fw" aria-hidden="true" />} />
                                 </Stack>
                                 <Stack ref={notes.content} hidden={!notes.open} xstyle={!notes.open ? authoringOwnerStyles.hiddenLegacyForm : undefined} className={`inline-drawer-content${notes.open ? ' openInlineDrawer' : ''}`}>
                                     <Stack id="creator_notes_spoiler" />
@@ -313,7 +310,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                 <Stack id="description_div" direction="horizontal" className={`title_restorable character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
                                     <Stack direction="horizontal" className="flex-container alignitemscenter">
                                         <Text as="span" className="mdhotkey_location">{translate('Description')}</Text>
-                                        <ContractIconButton className="editor_maximize right_menu_button" data-for="description_textarea" label="Expand the editor" title="Expand the editor" nativeTitle icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                        <IconButton variant="ghost" className="editor_maximize right_menu_button" data-for="description_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                                         <Link href="usage/core-concepts/characterdesign/#character-description" className="notes-link" target="_blank" rel="noreferrer" aria-label="Character description documentation">
                                             <Stack as="span" direction="horizontal" className="fa-solid fa-circle-question note-link-span" aria-hidden="true" />
                                         </Link>
@@ -329,12 +326,12 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                 <Stack id="first_message_div" direction="horizontal" className={`title_restorable character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
                                     <Stack direction="horizontal" className="flex-container alignitemscenter flex1">
                                         <Text as="span" className="mdhotkey_location">{translate('First message')}</Text>
-                                        <ContractIconButton className="editor_maximize right_menu_button" data-for="firstmessage_textarea" label="Expand the editor" title="Expand the editor" nativeTitle icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                        <IconButton variant="ghost" className="editor_maximize right_menu_button" data-for="firstmessage_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                                         <Link href="usage/core-concepts/characterdesign/#first-message" className="notes-link" target="_blank" rel="noreferrer" aria-label="First message documentation">
                                             <Stack as="span" direction="horizontal" className="fa-solid fa-circle-question note-link-span" aria-hidden="true" />
                                         </Link>
                                     </Stack>
-                                    <ContractButton className={`menu_button menu_button_icon open_alternate_greetings margin0 ${editorIconButton.className ?? ''}`} label="Alt. Greetings" ariaLabel="Alternate greetings" title="Click to set additional greeting messages" nativeTitle icon={<i className="fa-solid fa-message" aria-hidden="true" />} />
+                                    <Button className={`menu_button menu_button_icon open_alternate_greetings margin0 ${editorIconButton.className ?? ''}`} label={translate('Alternate greetings')} tooltip={translate('Click to set additional greeting messages')} icon={<i className="fa-solid fa-message" aria-hidden="true" />}>{translate('Alt. Greetings')}</Button>
                                 </Stack>
                                 <textarea id="firstmessage_textarea" className={`${editorTextarea.className ?? ''} ${editorFirstMessage.className ?? ''}`} onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} data-macros data-i18n="[placeholder]First message" placeholder="First message" name="first_mes"></textarea>
                                 <Stack direction="horizontal" className={`extension_token_counter ${editorTokenCounter.className ?? ''}`}>

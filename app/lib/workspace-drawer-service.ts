@@ -57,7 +57,7 @@ export function useInlineDrawer() {
     return {
         open, content,
         onClick: (event: MouseEvent<HTMLElement>) => {
-            if (event.target instanceof Element && event.target.classList.contains('text_pole')) return;
+            if (event.target instanceof Element && event.target.matches('input, textarea, select, [role="textbox"], [role="combobox"], .text_pole')) return;
             toggle(event.currentTarget);
         },
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {

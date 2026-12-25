@@ -21,14 +21,13 @@ describe('locale remediation wiring', () => {
             expect(zh[label]).toMatch(/[\u4e00-\u9fff]/);
         }
     });
-    test('options-menu hands stable source keys to ContractButton instead of pre-translated labels', () => {
+    test('options-menu subscribes to locale changes and translates native Button labels', () => {
         const source = readRepoFile('app/components/options-menu/OptionsMenu.tsx');
-        // ContractButton resolves the label with useTranslated(), so it also
-        // owns the i18n:applied subscription. Pre-translating here would bind
-        // the data-i18n key to the translated text and break locale reload.
-        expect(source).not.toMatch(/label=\{translate\(/);
-        expect(source).toContain('label="Wire Log"');
-        expect(source).not.toContain('useTranslated(\'\')');
+        // OptionsMenu subscribes directly via useTranslated('') and passes
+        // translated labels to native Astryx Button without the retired wrapper.
+        expect(source).toContain('useTranslated(\'\')');
+        expect(source).toContain('label={translate(\'Wire Log\')}');
+        expect(source).not.toContain('ContractButton');
         expect(source).not.toContain('@/compat/i18n.js');
     });
     test('nested prompt slot components subscribe themselves, without cloning or remounting', () => {

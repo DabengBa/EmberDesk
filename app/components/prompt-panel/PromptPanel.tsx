@@ -1,11 +1,10 @@
-import { Button, Stack, Text, TextArea } from '@astryxdesign/core';
+import { Button, IconButton, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { listStyles } from './prompt-list.styles';
-import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { PipelineStepRows, PromptOrderRows, type RowReorder } from './PromptPanelRows';
 // Row geometry contract: listStyles.row + pipelineRow and the model input binding are owned by this panel.
@@ -412,11 +411,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                     <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
                         <Stack xstyle={listStyles.modalHead}>
                             <Text as="span" xstyle={listStyles.modalTitle}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</Text>
-                            <ContractIconButton
+                            <IconButton
+                                variant="ghost"
                                 className="right_menu_button"
                                 label={translate('Close')}
-                                nativeTitle
-                                title={translate('Close')}
+                                tooltip={translate('Close')}
                                 icon={<i className="fa-solid fa-xmark" aria-hidden="true" />}
                                 onClick={() => setContentPopup(null)}
                             />

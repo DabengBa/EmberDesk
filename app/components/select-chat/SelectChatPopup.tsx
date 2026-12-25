@@ -1,6 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
-import { ContractButton } from '../contract/ContractButton';
-import { ContractIconButton } from '../contract/ContractIconButton';
+import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { createHistoryPanelController } from '../../lib/history-panel-service';
@@ -132,7 +130,7 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
                     {listState.avatarImg && <img {...stylex.props(m3SelectChatStyles.titleAvatar)} src={listState.avatarImg} alt="" />}
                     <Text as="span" xstyle={m3SelectChatStyles.titleText}><Text as="span" id="ChatHistoryCharName">{listState.characterName ? `${listState.characterName} · ` : ''}</Text>{translate('Chat History')} <Text as="span" xstyle={m3SelectChatStyles.count}>({items.length})</Text></Text>
                 </Heading>
-                <ContractIconButton id="select_chat_cross" xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]} className="chat-history-close" label="Close" labelKey="Close" onClick={onClose} icon={<i className="fa-solid fa-xmark" aria-hidden="true" />} />
+                <IconButton id="select_chat_cross" variant="ghost" xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]} className="chat-history-close" label={translate('Close')} onClick={onClose} icon={<i className="fa-solid fa-xmark" aria-hidden="true" />} />
             </div>
             <Stack direction="horizontal" xstyle={m3SelectChatStyles.toolbar}>
                 <Stack id="select_chat_import" xstyle={m3SelectChatStyles.import}>
@@ -144,8 +142,8 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
                     </form>
                 </Stack>
                 <input type="search" id="select_chat_search" ref={searchInput} {...stylex.props(m3SelectChatStyles.search)} aria-label={searchLabel} placeholder={`${searchLabel}…`} autoComplete="off" value={searchQuery} onChange={event => onSearch(event.currentTarget.value)} />
-                <ContractButton id="newChatFromManageScreenButton" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label="New Chat" onClick={onNewChat} icon={<i className="fa-solid fa-plus" aria-hidden="true" />} />
-                <ContractButton id="chat_import_button" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label="Import" ariaLabel="Import Chat" onClick={() => importInput.current?.click()} icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} />
+                <Button id="newChatFromManageScreenButton" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label={translate('New Chat')} onClick={onNewChat} icon={<i className="fa-solid fa-plus" aria-hidden="true" />} />
+                <Button id="chat_import_button" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label={translate('Import Chat')} onClick={() => importInput.current?.click()} icon={<i className="fa-solid fa-file-import" aria-hidden="true" />}>{translate('Import')}</Button>
                 {backupCommands && <ChatBackupsBrowser commands={backupCommands} triggerStyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} />}
             </Stack>
             {recovery && <><PendingHistoryDeletes bridge={recovery} /><RecoveryDrafts bridge={recovery} /></>}

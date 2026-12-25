@@ -1,7 +1,6 @@
-import { Heading, Stack } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Stack } from '@astryxdesign/core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
-import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
 import type { BulkTagEditorRuntime } from './types';
@@ -124,12 +123,11 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                         commitQuery={commitQuery}
                         selectSuggestion={selectSuggestion}
                     />
-                    <ContractButton
+                    <IconButton
+                        variant="secondary"
                         className="tags_view menu_button"
-                        label="View all tags"
-                        title="View all tags"
-                        iconOnly
-                        nativeTitle
+                        label={translate('View all tags')}
+                        tooltip={translate('View all tags')}
                         icon={<i className="fa-solid fa-tags" aria-hidden="true" />}
                         onClick={event => {
                             // Legacy document delegate for .tags_view would
@@ -142,50 +140,46 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                 <BulkTagEditorTagList tags={snapshot.selectedTags} removeTag={id => commands.removeTag(id)} />
             </Stack>
             <Stack id="dialogue_popup_controls" direction="horizontal" className="m-t-1">
-                <ContractButton
+                <Button
                     id="bulk_tag_popup_reset"
                     xstyle={characterOverlayStyles.bulkDanger}
                     className="menu_button"
-                    label="Remove all"
-                    title="Remove all tags from the selected characters"
-                    nativeTitle
-                    disabled={disabled}
+                    label={translate('Remove all')}
+                    tooltip={translate('Remove all tags from the selected characters')}
+                    isDisabled={disabled}
                     icon={<i className="fa-solid fa-trash-can margin-right-10px" aria-hidden="true" />}
                     onClick={() => void run('reset', () => commands.resetTags())}
                 />
-                <ContractButton
+                <Button
                     id="bulk_tag_popup_remove_mutual"
                     xstyle={characterOverlayStyles.bulkDanger}
                     className="menu_button"
-                    label="Remove mutual"
-                    title="Remove all mutual tags from the selected characters"
-                    nativeTitle
-                    disabled={disabled}
+                    label={translate('Remove mutual')}
+                    tooltip={translate('Remove all mutual tags from the selected characters')}
+                    isDisabled={disabled}
                     icon={<i className="fa-solid fa-trash-can margin-right-10px" aria-hidden="true" />}
                     onClick={() => void run('removeMutual', () => commands.removeMutualTags())}
                 />
-                <ContractButton
+                <Button
                     id="bulk_tag_popup_import_all_tags"
                     className="menu_button"
-                    label="Import All"
-                    title="Import all tags from selected characters"
-                    nativeTitle
-                    disabled={disabled}
+                    label={translate('Import All')}
+                    tooltip={translate('Import all tags from selected characters')}
+                    isDisabled={disabled}
                     onClick={() => void run('importAll', () => commands.importAllTags())}
                 />
-                <ContractButton
+                <Button
                     id="bulk_tag_popup_import_existing_tags"
                     className="menu_button"
-                    label="Import Existing"
-                    title="Import existing tags from selected characters"
-                    nativeTitle
-                    disabled={disabled}
+                    label={translate('Import Existing')}
+                    tooltip={translate('Import existing tags from selected characters')}
+                    isDisabled={disabled}
                     onClick={() => void run('importExisting', () => commands.importExistingTags())}
                 />
-                <ContractButton
+                <Button
                     id="bulk_tag_popup_cancel"
                     className="menu_button"
-                    label="Close"
+                    label={translate('Close')}
                     onClick={onClose}
                 />
             </Stack>

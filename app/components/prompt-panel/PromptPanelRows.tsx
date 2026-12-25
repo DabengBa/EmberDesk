@@ -2,7 +2,6 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import * as stylex from '@stylexjs/stylex';
 import { Badge, Button, IconButton, Stack, Text } from '@astryxdesign/core';
 import { listStyles } from './prompt-list.styles';
-import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate } from '../../lib/i18n/index.ts';
 import type { PromptPanelBridge, PromptPanelPipelineStep, PromptPanelPrompt, PromptPanelState } from './PromptPanel';
 
@@ -133,12 +132,12 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                         <Stack xstyle={listStyles.field}>
                                             <Stack xstyle={listStyles.fieldHead}>
                                                 <label {...stylex.props(listStyles.fieldLabel)}>{translate('Content')}</label>
-                                                <ContractIconButton
+                                                <IconButton
+                                                    variant="ghost"
                                                     className="prompt-panel-expand"
                                                     xstyle={listStyles.expand}
                                                     label={translate('Maximize editing ${0} content').replace('${0}', prompt.name ?? entry.identifier)}
-                                                    nativeTitle
-                                                    title={translate('Maximize editing')}
+                                                    tooltip={translate('Maximize editing')}
                                                     icon={<i className="fa-solid fa-expand" aria-hidden="true" />}
                                                     onClick={event => {
                                                         event.currentTarget.focus({ preventScroll: true });

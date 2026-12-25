@@ -1,19 +1,9 @@
 import { Button, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
-import type { CSSProperties } from 'react';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import { useState, useSyncExternalStore } from 'react';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { globalSelectorStyles } from '@/styles/world-info-workbench.styles';
 import type { WorldInfoSelectorRuntime } from './world-info-selector-types';
-
-function mergeSx(legacyClass: string, ...styles: ReadonlyArray<StyleXStyles | false | null | undefined>) {
-    const sx = stylex.props(...styles);
-    return {
-        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
-        style: sx.style as CSSProperties | undefined,
-    };
-}
 
 export function WorldInfoGlobalSelector({ runtime }: {
     runtime: WorldInfoSelectorRuntime;
@@ -45,34 +35,39 @@ export function WorldInfoGlobalSelector({ runtime }: {
 
     const count = snapshot.globalActiveNames.length;
     const countText = translate('${0} books').replace('${0}', String(count));
-    return <Stack id="world_info" {...mergeSx('wi-global-selector', globalSelectorStyles.root)}>
-        <details {...mergeSx('wi-global-picker', globalSelectorStyles.picker)}>
-            <summary {...mergeSx('wi-global-picker-summary', globalSelectorStyles.pickerSummary)} title={translate('Select global World Info')}>
+    const pickerClass = stylex.props(globalSelectorStyles.picker).className ?? '';
+    const summaryClass = stylex.props(globalSelectorStyles.pickerSummary).className ?? '';
+    const selectedClass = stylex.props(globalSelectorStyles.fieldset, globalSelectorStyles.selected).className ?? '';
+    const optionsClass = stylex.props(globalSelectorStyles.fieldset, globalSelectorStyles.options).className ?? '';
+    const optionClass = stylex.props(globalSelectorStyles.option).className ?? '';
+    return <Stack id="world_info" className="wi-global-selector" xstyle={globalSelectorStyles.root}>
+        <details className={`wi-global-picker ${pickerClass}`.trim()}>
+            <summary className={`wi-global-picker-summary ${summaryClass}`.trim()} title={translate('Select global World Info')}>
                 <i className="fa-solid fa-globe" aria-hidden="true" />
-                <Text as="span" {...mergeSx('wi-global-trigger', globalSelectorStyles.trigger)}>{translate('Globally enabled')} · </Text>
-                <Text as="span" id="wiGlobalCount" {...mergeSx('wi-global-count', globalSelectorStyles.count)} aria-live="polite">{countText}</Text>
+                <Text as="span" className="wi-global-trigger" xstyle={globalSelectorStyles.trigger}>{translate('Globally enabled')} · </Text>
+                <Text as="span" id="wiGlobalCount" className="wi-global-count" xstyle={globalSelectorStyles.count} aria-live="polite">{countText}</Text>
                 <i className="fa-solid fa-chevron-down" aria-hidden="true" />
             </summary>
-            <Stack {...mergeSx('wi-global-picker-content', globalSelectorStyles.pickerContent)}>
-                <fieldset {...mergeSx('wi-global-selected', globalSelectorStyles.fieldset, globalSelectorStyles.selected)} aria-label={translate('Globally enabled world books')}>
-                    {snapshot.globalActiveNames.map(name => <Stack as="span" direction="horizontal" key={name} {...mergeSx('wi-global-chip', globalSelectorStyles.chip)}>
-                        <Button variant="ghost" size="sm" {...mergeSx('wi-global-chip-open', globalSelectorStyles.chipButton, globalSelectorStyles.chipOpen)} tooltip={translate('Open ${0} in editor').replace('${0}', name)} aria-label={translate('Open ${0} in editor').replace('${0}', name)} onClick={() => { void openWorld(name); }} label={name} />
-                        <Button variant="ghost" size="sm" {...mergeSx('wi-global-chip-remove', globalSelectorStyles.chipButton, globalSelectorStyles.chipRemove)} aria-label={translate('Remove ${0} from global World Info').replace('${0}', name)} onClick={() => changeActivation(active => active.filter(item => item !== name))} label="×" />
+            <Stack className="wi-global-picker-content" xstyle={globalSelectorStyles.pickerContent}>
+                <fieldset className={`wi-global-selected ${selectedClass}`.trim()} aria-label={translate('Globally enabled world books')}>
+                    {snapshot.globalActiveNames.map(name => <Stack as="span" direction="horizontal" key={name} className="wi-global-chip" xstyle={globalSelectorStyles.chip}>
+                        <Button variant="ghost" size="sm" className="wi-global-chip-open" xstyle={[globalSelectorStyles.chipButton, globalSelectorStyles.chipOpen]} tooltip={translate('Open ${0} in editor').replace('${0}', name)} aria-label={translate('Open ${0} in editor').replace('${0}', name)} onClick={() => { void openWorld(name); }} label={name} />
+                        <Button variant="ghost" size="sm" className="wi-global-chip-remove" xstyle={[globalSelectorStyles.chipButton, globalSelectorStyles.chipRemove]} aria-label={translate('Remove ${0} from global World Info').replace('${0}', name)} onClick={() => changeActivation(active => active.filter(item => item !== name))} label="×" />
                     </Stack>)}
-                    <Button variant="ghost" size="sm" {...mergeSx('wi-global-clear', globalSelectorStyles.chipButton, globalSelectorStyles.clear)} onClick={() => changeActivation(() => [])} label={translate('Clear all')} />
+                    <Button variant="ghost" size="sm" className="wi-global-clear" xstyle={[globalSelectorStyles.chipButton, globalSelectorStyles.clear]} onClick={() => changeActivation(() => [])} label={translate('Clear all')} />
                 </fieldset>
                 <input type="search" className="text_pole wide100p" aria-label={translate('Search global World Info')} placeholder={translate('Search World Info')} value={search} onChange={event => setSearch(event.target.value)} />
-                <fieldset {...mergeSx('wi-global-options', globalSelectorStyles.fieldset, globalSelectorStyles.options)} aria-label={translate('Global World Info')}>
-                    {matching.map(name => <label key={name} {...mergeSx('wi-global-option', globalSelectorStyles.option)}>
+                <fieldset className={`wi-global-options ${optionsClass}`.trim()} aria-label={translate('Global World Info')}>
+                    {matching.map(name => <label key={name} className={`wi-global-option ${optionClass}`.trim()}>
                         <input type="checkbox" checked={snapshot.globalActiveNames.includes(name)} onChange={event => {
                             const checked = event.target.checked;
                             changeActivation(active => checked ? [...active.filter(item => item !== name), name] : active.filter(item => item !== name));
                         }} />
                         <Text as="span">{name}</Text>
                     </label>)}
-                    {matching.length === 0 && <Stack {...mergeSx('wi-global-empty', globalSelectorStyles.status, globalSelectorStyles.empty)}>{snapshot.worldNames.length === 0 ? translate('No World Info found.') : translate('No matching World Info.')}</Stack>}
+                    {matching.length === 0 && <Stack className="wi-global-empty" xstyle={[globalSelectorStyles.status, globalSelectorStyles.empty]}>{snapshot.worldNames.length === 0 ? translate('No World Info found.') : translate('No matching World Info.')}</Stack>}
                 </fieldset>
-                {error && <Stack {...mergeSx('wi-global-error', globalSelectorStyles.status, globalSelectorStyles.error)} role="alert">{error}</Stack>}
+                {error && <Stack className="wi-global-error" xstyle={[globalSelectorStyles.status, globalSelectorStyles.error]} role="alert">{error}</Stack>}
             </Stack>
         </details>
     </Stack>;

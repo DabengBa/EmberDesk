@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createWorkspacePortalMount } from '../workspace/workspace-portals';
-import { Collapsible, Heading, List, ListItem, Stack, Text, Theme } from '@astryxdesign/core';
-import { ContractButton } from '../contract/ContractButton';
+import { Button, Collapsible, Heading, List, ListItem, Stack, Text, Theme } from '@astryxdesign/core';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 
 export type LocalDialogScope = 'world-info' | 'presets';
@@ -59,6 +59,7 @@ function protectPointerDismissal(event: ReactMouseEvent<HTMLButtonElement>) {
 }
 
 function Dialog({ request, finish }: { request: LocalDialogRequest; finish: (result: LocalDialogResult) => void }) {
+    useTranslated('');
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     const [values, setValues] = useState<Record<string, LocalDialogValue>>(() => Object.fromEntries(
@@ -118,7 +119,7 @@ function Dialog({ request, finish }: { request: LocalDialogRequest; finish: (res
                     </Stack>}
             </Stack>)}
             <Stack direction="horizontal" wrap="wrap" justify="end" gap={2} paddingBlockStart={1}>
-                {request.actions.map(action => <ContractButton key={action.id} data-local-focus={action.id} label={action.label} variant={action.variant} disabled={!valid(action)} onClick={event => { if (valid(action)) protectPointerDismissal(event); choose(action); }} />)}
+                {request.actions.map(action => <Button key={action.id} data-local-focus={action.id} label={translate(action.label)} variant={action.variant} isDisabled={!valid(action)} onClick={event => { if (valid(action)) protectPointerDismissal(event); choose(action); }} />)}
             </Stack>
             </Stack>
         </form>
