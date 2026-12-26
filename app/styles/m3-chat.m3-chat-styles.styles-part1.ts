@@ -316,6 +316,19 @@ export const m3ChatStylesPart1 = stylex.create({
             color: '#C88A3B',
             borderLeftColor: '#C88A3B',
         },
+        ':is(.mes_text) ul': {
+            listStyleType: 'disc',
+            paddingInlineStart: '1.5em',
+            marginBlock: '0.4em',
+        },
+        ':is(.mes_text) ol': {
+            listStyleType: 'decimal',
+            paddingInlineStart: '1.5em',
+            marginBlock: '0.4em',
+        },
+        ':is(.mes_text) li': {
+            marginBlock: '0.15em',
+        },
     },
     documentHiddenTimestamp: {
         ':is(body.documentstyle #chat .mes .mes_block .ch_name .timestamp)': { display: 'none !important' },

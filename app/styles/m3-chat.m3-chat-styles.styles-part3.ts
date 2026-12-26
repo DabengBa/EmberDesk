@@ -33,6 +33,7 @@ export const m3ChatStylesPart3 = stylex.create({
     },
     alignBaseline: {
         alignItems: 'baseline',
+        gap: '8px',
     },
     generationStatus: {
         display: 'inline-flex',

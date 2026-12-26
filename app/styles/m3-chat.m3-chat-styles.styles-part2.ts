@@ -295,6 +295,10 @@ export const m3ChatStylesPart2 = stylex.create({
         },
 
     },
+    extraActionsUpward: {
+        insetBlockStart: 'auto',
+        insetBlockEnd: 'calc(100% + 4px)',
+    },
     actionButton: {
         border: 0,
         backgroundColor: 'transparent',
@@ -330,8 +334,8 @@ export const m3ChatStylesPart2 = stylex.create({
             color: 'var(--SmartThemeBodyColor)',
         },
         [NARROW]: {
-            minWidth: 'calc(var(--mainFontSize) * 1.7)',
-            minHeight: 'calc(var(--mainFontSize) * 1.7)',
+            minWidth: '36px',
+            minHeight: '36px',
         },
     },
     menuActionButton: {

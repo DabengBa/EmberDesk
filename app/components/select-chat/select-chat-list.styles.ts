@@ -124,7 +124,9 @@ export const selectChatListStyles = stylex.create({
     },
     openButton: {
         '::after': { content: '""', position: 'absolute', inset: 0 },
-        display: 'block',
+        display: 'flex',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
         flex: 1,
         minWidth: 0,
         color: 'inherit',
@@ -152,6 +154,7 @@ export const selectChatListStyles = stylex.create({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+        textAlign: 'start',
         fontWeight: 600,
     },
     actionButton: {

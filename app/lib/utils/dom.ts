@@ -1,16 +1,28 @@
-export function copyText(text: string): Promise<void> | void {
-    if (navigator.clipboard) {
-        return navigator.clipboard.writeText(text);
-    }
-
+function copyTextFallback(text: string): void {
     const parent = document.querySelector('dialog[open]:last-of-type') ?? document.body;
     const textArea = document.createElement('textarea');
     textArea.value = text;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
     parent.appendChild(textArea);
     textArea.focus();
     textArea.select();
-    document.execCommand('copy');
-    parent.removeChild(textArea);
+    try {
+        document.execCommand('copy');
+    } finally {
+        parent.removeChild(textArea);
+    }
+}
+
+export function copyText(text: string): Promise<void> | void {
+    if (navigator.clipboard?.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => {
+            copyTextFallback(text);
+        });
+    }
+
+    copyTextFallback(text);
 }
 
 export function isElementInViewport(el: Element | null | undefined): boolean {

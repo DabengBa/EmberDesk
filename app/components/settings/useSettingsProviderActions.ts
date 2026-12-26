@@ -8,7 +8,7 @@ const t = (key: string) => translate(key, null);
 
 export function useSettingsProviderActions(ports: {
     runtime: RuntimePort | undefined;
-    settingsForm: { state: { values: { providers: { customUrl: string; openaiModel: string } } } };
+    settingsForm: { state: { isPristine?: boolean; values: { providers: { customUrl: string; openaiModel: string } } } };
     currentSecretKey: string;
     secretsData: Record<string, any> | undefined;
     ensureCsrfToken: () => Promise<string>;
@@ -60,11 +60,15 @@ export function useSettingsProviderActions(ports: {
                 : await (kind === 'connect' ? connectProvider(input, dependencies) : testProviderConnection(input, dependencies));
             if (!isCurrentDraft()) return;
             if (kind === 'connect') setProviderStatus(result.status);
+            const baseMessage = kind === 'test' ? t('Received a reply from the API.')
+                : result.models === null ? t('Connected.')
+                    : translate('Connected. The endpoint returned ${0} models.', null).replace('${0}', String(result.models.length));
+            const draftHint = settingsForm.state.isPristine === false
+                ? ` ${t('Save changes to apply this connection.')}`
+                : '';
             setSaveStatus({
                 kind: 'info',
-                message: kind === 'test' ? t('Received a reply from the API.')
-                    : result.models === null ? t('Connected.')
-                        : translate('Connected. The endpoint returned ${0} models.', null).replace('${0}', String(result.models.length)),
+                message: `${baseMessage}${draftHint}`,
             });
         } catch (error) {
             if (!isCurrentDraft()) return;

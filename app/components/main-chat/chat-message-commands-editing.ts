@@ -57,9 +57,13 @@ export function createMessageEditingCommands(
     async function copyMessage(messageId: number | string): Promise<boolean> {
         const message = messageAt(messageId);
         if (!message) return false;
-        await deps.copyText(toSafeString(message.mes ?? ''));
-        deps.notifyCopied();
-        return true;
+        try {
+            await deps.copyText(toSafeString(message.mes ?? ''));
+            deps.notifyCopied();
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     return {

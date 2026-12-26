@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { Button, CheckboxInput, Stack, Text } from '@astryxdesign/core';
@@ -56,6 +56,25 @@ function MessageActionShell({
     const canAddressMessage = Boolean(messageUid);
     const hintRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLElement>(null);
+    const [openUpward, setOpenUpward] = useState(false);
+
+    useLayoutEffect(() => {
+        if (!message.actionsExpanded) {
+            setOpenUpward(false);
+            return;
+        }
+        const hintEl = hintRef.current;
+        const menuEl = menuRef.current;
+        if (!hintEl || !menuEl) return;
+        const hintRect = hintEl.getBoundingClientRect();
+        const menuHeight = menuEl.getBoundingClientRect().height || 140;
+        const chatRect = hintEl.closest('#chat')?.getBoundingClientRect();
+        const containerBottom = Math.min(chatRect?.bottom ?? window.innerHeight, window.innerHeight);
+        const containerTop = Math.max(chatRect?.top ?? 0, 0);
+        const spaceBelow = containerBottom - hintRect.bottom - 8;
+        const spaceAbove = hintRect.top - containerTop - 8;
+        setOpenUpward(spaceBelow < menuHeight && spaceAbove > spaceBelow);
+    }, [message.actionsExpanded]);
     const startEditing = () => {
         if (canAddressMessage) {
             void commands?.toggleMessageActionsShell({ kind: 'close' });
@@ -135,7 +154,13 @@ function MessageActionShell({
             <Stack
                 ref={menuRef}
                 role="presentation"
-                className={appendSx(message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons', m3ChatStyles.extraActions, message.actionsExpanded ? m3ChatStyles.extraActionsVisible : m3ChatStyles.hidden, message.actionsExpanded && m3ChatStyles.shownFlex)}
+                className={appendSx(
+                    message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons',
+                    m3ChatStyles.extraActions,
+                    message.actionsExpanded ? m3ChatStyles.extraActionsVisible : m3ChatStyles.hidden,
+                    message.actionsExpanded && m3ChatStyles.shownFlex,
+                    message.actionsExpanded && openUpward && m3ChatStyles.extraActionsUpward,
+                )}
                 onClick={event => {
                     if ((event.target as HTMLElement | null)?.closest?.('.mes_button')) {
                         closeActionsMenu();
