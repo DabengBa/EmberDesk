@@ -87,7 +87,7 @@ function ToolbarActionButton({
             aria-disabled={disabled}
         >
             <AppIcon name={icon} xstyle={characterLibraryStyles.toolbarActionIcon} />
-            {label && <Text as="span" className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</Text>}
+            {label && <Text as="span" type="inherit" className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</Text>}
         </Button>
     );
 }
@@ -309,7 +309,7 @@ function CharacterTagFilterPopover({
                                     variant="ghost"
                                     size="sm"
                                     label={translate('Include')}
-                                    {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.SELECTED && characterLibraryStyles.tagFilterSegSelected)}
+                                    xstyle={[characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.SELECTED && characterLibraryStyles.tagFilterSegSelected]}
                                     aria-pressed={state === TAG_FILTER_STATE_KEYS.SELECTED}
                                     onClick={() => setState(tag, TAG_FILTER_STATE_KEYS.SELECTED)}
                                 />
@@ -317,7 +317,7 @@ function CharacterTagFilterPopover({
                                     variant="ghost"
                                     size="sm"
                                     label={translate('Exclude')}
-                                    {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.EXCLUDED && characterLibraryStyles.tagFilterSegExcluded)}
+                                    xstyle={[characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.EXCLUDED && characterLibraryStyles.tagFilterSegExcluded]}
                                     aria-pressed={state === TAG_FILTER_STATE_KEYS.EXCLUDED}
                                     onClick={() => setState(tag, TAG_FILTER_STATE_KEYS.EXCLUDED)}
                                 />
@@ -327,12 +327,12 @@ function CharacterTagFilterPopover({
                 })}
             </Stack>
             <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverFoot}>
-                <Text as="span">{translate('${0} tags in use').replace('${0}', String(filters.tags.length))}</Text>
+                <Text as="span" type="inherit">{translate('${0} tags in use').replace('${0}', String(filters.tags.length))}</Text>
                 <Button
                     variant="ghost"
                     size="sm"
                     label={translate('Manage tags')}
-                    {...stylex.props(characterLibraryStyles.tagFilterPopoverManage)}
+                    xstyle={characterLibraryStyles.tagFilterPopoverManage}
                     onClick={() => {
                         onClose();
                         bridge.openTagManager?.();
@@ -378,7 +378,8 @@ function CharacterTagFilterChips({
                 size="sm"
                 label={`${translate('Tag filters')}${activeCount > 0 ? ` (${activeCount})` : ''}`}
                 ref={pickerButtonRef}
-                className={`tag actionable clickable-action interactable character-tag-filter-picker ${stylex.props(characterLibraryStyles.tagFilterPicker).className ?? ''}`}
+                className="tag actionable clickable-action interactable character-tag-filter-picker"
+                xstyle={characterLibraryStyles.tagFilterPicker}
                 {...{ title: translate('Tag filters') }}
                 aria-label={`${translate('Tag filters')}${activeCount > 0 ? ` (${activeCount})` : ''}`}
                 aria-haspopup="dialog"
@@ -387,7 +388,7 @@ function CharacterTagFilterChips({
                 onClick={() => setPickerOpen(open => !open)}
             >
                 <AppIcon name="tag" />
-                <Text as="span" className="character-tag-filter-picker-label">
+                <Text as="span" type="inherit" className="character-tag-filter-picker-label">
                     {translate('Tag filters')}{activeCount > 0 ? ` (${activeCount})` : ''}
                 </Text>
                 {activeCount > 0 && <small aria-hidden="true">{activeCount}</small>}
@@ -484,7 +485,7 @@ export function CharacterLibraryToolbar({
                 </Stack>
                 {state.isBulkEdit ? (
                     <Stack direction="horizontal" xstyle={characterLibraryStyles.toolbarActionsInner}>
-                        <Text as="span" id="character-library-bulk-selection-hint" className="character-library-bulk-selection-hint" aria-live="polite">
+                        <Text as="span" type="inherit" id="character-library-bulk-selection-hint" className="character-library-bulk-selection-hint" aria-live="polite">
                             {translate('Click character cards to select')}
                         </Text>
                         <output

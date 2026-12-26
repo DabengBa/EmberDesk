@@ -56,7 +56,7 @@ export const characterShellStyles = stylex.create({
     },
     selectedCharacterAction: {
         position: 'absolute', inset: 0, background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-        outlineOffset: { ':focus-visible': '-2px' },
+        outlineOffset: { default: null, ':focus-visible': '-2px' },
     },
     selectedCharacterHeading: {
         cursor: 'pointer', textOverflow: 'ellipsis', overflow: 'hidden', textAlign: 'left',

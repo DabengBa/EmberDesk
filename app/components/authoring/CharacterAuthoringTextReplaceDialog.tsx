@@ -470,7 +470,7 @@ export function CharacterAuthoringTextReplaceDialog({
                                                     onClick={() => setExpandedScopes(current => ({ ...current, [key]: !current[key] }))}
                                                     xstyle={authoringStyles.replaceScopeBadge}
                                                 >
-                                                    {summary} <Text as="span" aria-hidden="true">{expanded ? '▴' : '▾'}</Text>
+                                                    {summary} <Text as="span" type="inherit" aria-hidden="true">{expanded ? '▴' : '▾'}</Text>
                                                 </Button>
                                             ) : null}
                                         </Stack>

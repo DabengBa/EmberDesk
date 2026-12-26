@@ -76,8 +76,9 @@ export const m3PopupStyles = stylex.create({
     controls: {
         marginBlockStart: '10px',
         display: 'flex',
+        flexDirection: 'row',
         alignSelf: 'center',
-        gap: '20px',
+        gap: '12px',
     },
     okButton: {
         backgroundColor: 'var(--crimson70a)',
@@ -114,6 +115,7 @@ export const m3PopupStyles = stylex.create({
     },
     sectionHeader: {
         display: 'flex',
+        alignItems: 'center',
         gap: '7px',
         marginBlockEnd: '8px',
         fontSize: '0.78rem',
@@ -142,6 +144,7 @@ export const m3PopupStyles = stylex.create({
     },
     label: {
         display: 'flex',
+        alignItems: 'center',
         gap: '8px',
         cursor: 'pointer',
         fontSize: '0.9rem',
@@ -156,6 +159,7 @@ export const m3PopupStyles = stylex.create({
     },
     warning: {
         display: 'flex',
+        alignItems: 'center',
         gap: '6px',
         marginBlockStart: '5px',
         paddingInlineStart: '26px',
@@ -167,6 +171,7 @@ export const m3PopupStyles = stylex.create({
     },
     info: {
         display: 'flex',
+        alignItems: 'center',
         gap: '6px',
         paddingBlock: '5px',
         paddingInline: '10px',

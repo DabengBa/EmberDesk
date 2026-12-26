@@ -169,17 +169,20 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                 <Button
                                     size="sm"
                                     variant="ghost"
+                                    width="100%"
                                     label={displayName}
                                     className="prompt-panel-item-name"
                                     xstyle={[listStyles.itemName, !entry.enabled && listStyles.itemDisabledName]}
                                     onClick={() => setExpandedId(expanded ? null : entry.identifier)}
                                     tooltip={translate('Expand to edit')}
+                                    endContent={prompt?.role || isAbsolute ? (
+                                        <Stack as="span" direction="horizontal" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
+                                            {prompt?.role ? <Badge className="prompt-panel-badge" variant="neutral" label={roleLabels[prompt.role] ?? prompt.role} xstyle={listStyles.badge} /> : null}
+                                            {isAbsolute ? <Badge className="prompt-panel-badge" variant="neutral" label={`@${translate('Depth')}`} xstyle={listStyles.badge} /> : null}
+                                        </Stack>
+                                    ) : undefined}
                                 >
                                     <Text as="span" className="prompt-panel-item-name-text" xstyle={listStyles.itemNameText}>{displayName}</Text>
-                                    <Stack as="span" direction="horizontal" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
-                                        {prompt?.role ? <Badge className="prompt-panel-badge" variant="neutral" label={roleLabels[prompt.role] ?? prompt.role} xstyle={listStyles.badge} /> : null}
-                                        {isAbsolute ? <Badge className="prompt-panel-badge" variant="neutral" label={`@${translate('Depth')}`} xstyle={listStyles.badge} /> : null}
-                                    </Stack>
                                 </Button>
                             )}
                             <Text as="span" className="prompt-panel-tokens" xstyle={[listStyles.tokens, !entry.enabled && listStyles.itemDisabledTokens]} aria-label={prompt?.marker ? translate('Tokens actually injected in the last request') : translate('Tokens in this prompt content')}>
@@ -337,16 +340,19 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                             <Button
                                 size="sm"
                                 variant="ghost"
+                                width="100%"
                                 label={`${translate('Step')} ${index + 1} · ${step.tool || translate('Unnamed tool')}`}
                                 className="prompt-panel-item-name"
                                 xstyle={listStyles.itemName}
                                 onClick={() => setExpandedStepId(expanded ? null : step.id)}
                                 tooltip={`${translate('Step')} ${index + 1}`}
+                                endContent={index === steps.length - 1 ? (
+                                    <Stack as="span" direction="horizontal" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
+                                        <Badge className="prompt-panel-badge" variant="neutral" label={translate('Final')} xstyle={listStyles.badge} />
+                                    </Stack>
+                                ) : undefined}
                             >
                                 <Text as="span" className="prompt-panel-item-name-text" xstyle={listStyles.itemNameText}>{translate('Step')} {index + 1} · {step.tool || translate('Unnamed tool')}</Text>
-                                <Stack as="span" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
-                                    {index === steps.length - 1 ? <Badge className="prompt-panel-badge" variant="neutral" label={translate('Final')} xstyle={listStyles.badge} /> : null}
-                                </Stack>
                             </Button>
                         </Stack>
                         {expanded ? (

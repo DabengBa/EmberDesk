@@ -61,9 +61,9 @@ function ShortcutItemRow({
     return (
         <Stack as="li" direction="horizontal" xstyle={s.row}>
             <Stack xstyle={s.rowInfo}>
-                <Text as="span" {...stylex.props(s.rowName)}>{translate(name)}</Text>
-                {description && <Text as="span" {...stylex.props(s.rowDesc)}>{translate(description)}</Text>}
-                {rejection && <Text as="span" role="alert" {...stylex.props(s.rowError)}>{rejection}</Text>}
+                <Text as="span" type="inherit" xstyle={s.rowName}>{translate(name)}</Text>
+                {description && <Text as="span" type="inherit" xstyle={s.rowDesc}>{translate(description)}</Text>}
+                {rejection && <Text as="span" type="inherit" role="alert" xstyle={s.rowError}>{rejection}</Text>}
             </Stack>
             <Stack direction="horizontal" xstyle={s.rowControls}>
                 <kbd {...stylex.props(s.kbd, recorder.isRecording && s.kbdRecording)}>
@@ -130,7 +130,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
             <Stack as="header" direction="horizontal" xstyle={s.header}>
                 <Stack xstyle={s.headerMeta}>
                     <Heading level={2} id={titleId} {...stylex.props(s.title)}>{translate('Keyboard shortcuts')}</Heading>
-                    <Text as="p" {...stylex.props(s.subtitle)}>
+                    <Text as="p" type="inherit" xstyle={s.subtitle}>
                         {translate('Click Change on any shortcut to record a custom binding.')}
                     </Text>
                 </Stack>
@@ -158,7 +158,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
             </Stack>
 
             <Stack as="footer" direction="horizontal" xstyle={s.footer}>
-                <Text as="span" {...stylex.props(s.footerHint)}>
+                <Text as="span" type="inherit" xstyle={s.footerHint}>
                     {translate('Press Escape while recording to cancel, or Backspace to unbind.')}
                 </Text>
                 <Stack direction="horizontal" xstyle={s.footerActions}>

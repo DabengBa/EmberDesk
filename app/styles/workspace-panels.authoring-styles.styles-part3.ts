@@ -107,16 +107,30 @@ export const authoringStylesPart3 = stylex.create({
     avatarUploadTrigger: {
         position: 'absolute',
         inset: 0,
+        zIndex: 1,
         width: '100%',
         height: '100%',
+        minWidth: 0,
+        minHeight: 0,
         borderWidth: 0,
+        borderRadius: 'inherit',
         padding: 0,
         cursor: 'pointer',
         backgroundColor: 'transparent',
-        outline: {
-            ':focus-visible': '2px solid var(--interactable-outline-color)',
+        outlineWidth: {
+            default: null,
+            ':focus-visible': '2px',
+        },
+        outlineStyle: {
+            default: null,
+            ':focus-visible': 'solid',
+        },
+        outlineColor: {
+            default: null,
+            ':focus-visible': 'var(--interactable-outline-color)',
         },
         outlineOffset: {
+            default: null,
             ':focus-visible': '2px',
         },
     },
@@ -145,6 +159,7 @@ export const authoringStylesPart3 = stylex.create({
     },
     heroAvatarOverlay: {
         position: 'absolute',
+        zIndex: 2,
         left: 0,
         right: 0,
         bottom: 0,
@@ -203,6 +218,9 @@ export const authoringStylesPart3 = stylex.create({
         fontVariantNumeric: 'tabular-nums',
     },
     heroTokenValue: {
+        display: 'inline-flex',
+        alignItems: 'baseline',
+        gap: '3px',
         minWidth: '9ch',
     },
     heroTokenPending: {

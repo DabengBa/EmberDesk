@@ -117,7 +117,7 @@ export function CharacterLibraryCharacterRow({
                             <small {...stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge)}>{translate('Character')}</small>
                             <Text as="span" className="ch_name" xstyle={[characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName]} {...{ title: `[Character] ${model.name}` }}>{model.name}</Text>
                             {model.isFav && (
-                                <Text as="span" xstyle={characterListStyles.favoriteIcon} {...{ title: translate('Favorite') }}>
+                                <Text as="span" type="inherit" xstyle={characterListStyles.favoriteIcon} {...{ title: translate('Favorite') }}>
                                     <AppIcon name="star" size="sm" />
                                 </Text>
                             )}
@@ -141,7 +141,7 @@ export function CharacterLibraryCharacterRow({
                             ))}
                             {skipped > 0 ? (
                                 <Stack as="span" direction="horizontal" className="tag tag_placeholder" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]}>
-                                    <Text as="span" className="tag_name">+{skipped}</Text>
+                                    <Text as="span" type="inherit" className="tag_name" xstyle={tagStyles.tagName}>+{skipped}</Text>
                                 </Stack>
                             ) : null}
                         </Stack>

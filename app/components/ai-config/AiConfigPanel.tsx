@@ -107,7 +107,6 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const dividedConfigSectionClass = `ai-config-section width100p ${stylex.props(aiConfigControlStyles.section, aiConfigControlStyles.dividedSection).className ?? ''}`;
 
     const headerClass = `config-section-header ${stylex.props(aiConfigControlStyles.sectionHeader).className ?? ''}`;
-    const headerTextProps = stylex.props(aiConfigControlStyles.sectionHeaderText);
 
     return (
         <>
@@ -120,7 +119,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         <Stack as="section" className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
                             <Stack id="openai_api-presets">
                                 <Stack>
-                                    <Stack direction="horizontal" className={headerClass} id="ai-config-presets-title"><Text as="span" {...headerTextProps}>{translate('Preset')}</Text></Stack>
+                                    <Stack direction="horizontal" className={headerClass} id="ai-config-presets-title"><Text as="span" type="inherit" xstyle={aiConfigControlStyles.sectionHeaderText}>{translate('Preset')}</Text></Stack>
                                     <Stack direction="horizontal" className="preset-actions-row" xstyle={presetActionStyles.row}>
                                         <select id="settings_preset_openai" aria-labelledby="ai-config-presets-title" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
                                             {!snapshot.names.includes(snapshot.selected) && <option value="">{snapshot.selected ? `${snapshot.selected} (${translate('not installed')})` : translate('No preset applied')}</option>}
@@ -147,7 +146,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         <Stack as="section" className={dividedConfigSectionClass} id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
                             <Stack id="openai_settings">
                                 <Stack direction="horizontal" className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
-                                    <Text as="span" {...headerTextProps}>{translate('Prompt Manager')}</Text>
+                                    <Text as="span" type="inherit" xstyle={aiConfigControlStyles.sectionHeaderText}>{translate('Prompt Manager')}</Text>
                                     {promptHeaderActions}
                                 </Stack>
                                 <Stack className="range-block m-b-1">
@@ -156,7 +155,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                             </Stack>
                         </Stack>
                         <Stack as="section" className={dividedConfigSectionClass} id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
-                            <Stack direction="horizontal" className={headerClass} id="ai-config-parameters-title"><Text as="span" {...headerTextProps}>{translate('Generation Parameters')}</Text></Stack>
+                            <Stack direction="horizontal" className={headerClass} id="ai-config-parameters-title"><Text as="span" type="inherit" xstyle={aiConfigControlStyles.sectionHeaderText}>{translate('Generation Parameters')}</Text></Stack>
 
                             <Stack id="range_block_openai">
                                 <Stack className="range-block-pair" xstyle={aiConfigControlStyles.rangePair}>
@@ -171,7 +170,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 </Stack>
                                 <Stack className="range-block">
                                     <label htmlFor="stream_toggle" title="Enable OpenAI completion streaming" data-i18n="[title]Enable OpenAI completion streaming" className={`ai-switch-row widthFreeExpand ${stylex.props(aiConfigControlStyles.switchRow).className ?? ''}`}>
-                                        <Text as="span">{translate('Streaming')}</Text>
+                                        <Text as="span" type="inherit">{translate('Streaming')}</Text>
                                         <CheckboxInput id="stream_toggle" label={translate('Streaming')} isLabelHidden className="workspace-module-toggle" value={Boolean(snapshot.settings.stream_openai)} onChange={checked => set('stream_openai', checked)} />
                                     </label>
                                 </Stack>

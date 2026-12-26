@@ -96,7 +96,7 @@ export function SetupForm({
                     <form.Field name="displayName">
                         {(field: any) => (
                             <Stack id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
-                                <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <Text as="span" {...stylex.props(loginStyles.labelNote)}>{translate('(optional)')}</Text></label>
+                                <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <Text as="span" type="inherit" xstyle={loginStyles.labelNote}>{translate('(optional)')}</Text></label>
                                 <TextInput
                                     label={translate('Display name')}
                                     isLabelHidden

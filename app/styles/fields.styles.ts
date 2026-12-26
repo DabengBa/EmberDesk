@@ -119,13 +119,19 @@ export const chipInputStyles = stylex.create({
         outlineOffset: { default: null, ':focus-visible': '2px' },
     },
     toastContainer: {
-        backgroundColor: 'var(--SmartThemeBlurTintColor)',
-        ':is(.toast-info)': { backgroundImage: 'none !important' },
-        color: 'var(--SmartThemeBodyColor)',
-        border: '1px solid var(--SmartThemeBorderColor)',
-        boxShadow: 'none',
-        padding: '10px',
-        opacity: 1,
+        ':is(#toast-container > .toast)': {
+            backgroundColor: 'var(--SmartThemeBlurTintColor)',
+            backgroundImage: 'none',
+            color: 'var(--SmartThemeBodyColor)',
+            border: '1px solid var(--SmartThemeBorderColor)',
+            borderRadius: '8px',
+            boxShadow: 'none',
+            padding: '12px 14px',
+            opacity: 1,
+        },
+        ':is(#toast-container > .toast.toast-info)': {
+            backgroundImage: 'none !important',
+        },
     },
     overlayMessage: {
         position: 'absolute',

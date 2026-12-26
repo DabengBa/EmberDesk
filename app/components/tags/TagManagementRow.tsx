@@ -295,8 +295,8 @@ export function TagManagementRow({
                 />
             )}
             <Stack direction="horizontal" xstyle={[s.counter, tagStyles.tagViewCounter]}>
-                <Text as="span">{tag.count}</Text>&nbsp;
-                <Text as="span" data-i18n="tag_entries">{translate('entries')}</Text>
+                <Text as="span" type="inherit">{tag.count}</Text>&nbsp;
+                <Text as="span" type="inherit" data-i18n="tag_entries">{translate('entries')}</Text>
             </Stack>
             <IconAction
                 className={`tag_delete right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`}

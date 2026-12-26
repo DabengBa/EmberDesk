@@ -197,25 +197,25 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                     <Stack id="right-nav-panel-tabs" direction="horizontal" className="workspace-panel-header" xstyle={[panelHeaderStyles.header, characterShellStyles.headerTabs]}>
 
                         <Stack direction="horizontal" className="workspace-panel-title" xstyle={[panelHeaderStyles.title, characterShellStyles.libraryTitle]}>
-                            <Text as="span" className="workspace-panel-title-label">{translate('Character library')}</Text>
+                            <Text as="span" type="inherit" className="workspace-panel-title-label">{translate('Character library')}</Text>
                             <Button type="button" variant="ghost" size="sm" className="character-detail-back" label={translate('Character library')} icon={<AppIcon name="arrow-left" />} onClick={() => onNavigate('characters')} />
                         </Stack>
                         <Stack id="rm_button_selected_ch" direction="horizontal" {...stylex.props(characterShellStyles.selectedCharacter)}>
                             <Heading level={2} id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}>
-                                <Text as="span">{translate('Selected character')}</Text>
+                                <Text as="span" type="inherit">{translate('Selected character')}</Text>
                             </Heading>
-                            <Text as="span" id="temporary_chat_status" {...temporaryStatus} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</Text>
-                            <Button type="button" variant="ghost" id="selected_character_action" label={translate('Selected character')} aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
+                            <Text as="span" type="inherit" id="temporary_chat_status" {...temporaryStatus} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</Text>
+                            <Button type="button" variant="ghost" id="selected_character_action" label={translate('Selected character')} aria-labelledby="rm_button_selected_ch" xstyle={characterShellStyles.selectedCharacterAction} onClick={() => onNavigate('current')} />
                         </Stack>
                         <Stack direction="horizontal" className="workspace-panel-actions" xstyle={panelHeaderStyles.actions}>
                             <Stack id="result_info" direction="horizontal" className={`flex-container ${stylex.props(authoringOwnerStyles.resultInfo, authoringOwnerStyles.resultInfoButtons).className ?? ''}`} style={{ display: 'none' }}>
                                 <Stack id="result_info_text" xstyle={authoringOwnerStyles.resultInfoText} {...{ title: 'Token counts may be inaccurate and provided just for reference.' }} data-i18n="[title]Token counts may be inaccurate and provided just for reference.">
                                     <Stack direction="horizontal">
-                                        <strong id="result_info_total_tokens" title="Total tokens" data-i18n="[title]Total tokens"><Text as="span">{translate('Calculating...')}</Text></strong>{'\u00a0'}<Text as="span">{translate('Tokens')}</Text>
+                                        <strong id="result_info_total_tokens" title="Total tokens" data-i18n="[title]Total tokens"><Text as="span" type="inherit">{translate('Calculating...')}</Text></strong>{'\u00a0'}<Text as="span" type="inherit">{translate('Tokens')}</Text>
                                     </Stack>
                                     <Stack direction="horizontal">
                                         <small title="Permanent tokens" data-i18n="[title]Permanent tokens">
-                                            (<Stack as="span" direction="horizontal" id="result_info_permanent_tokens" />{'\u00a0'}<Text as="span">{translate('Permanent')}</Text>)
+                                            (<Stack as="span" direction="horizontal" id="result_info_permanent_tokens" />{'\u00a0'}<Text as="span" type="inherit">{translate('Permanent')}</Text>)
                                         </small>
                                     </Stack>
                                 </Stack>

@@ -78,13 +78,13 @@ function CharacterTagManagerDialogBody({
             }}
         >
             <Dialog isOpen isInline onOpenChange={open => { if (!open) onClose(); }} aria-label={translate('Tags')} padding={0} {...stylex.props(authoringStyles.modalCard, authoringStyles.tagManagerModal)}>
-                <Stack {...stylex.props(authoringStyles.modalHead)}>
-                    <Text as="span" {...stylex.props(authoringStyles.modalTitle)}>{translate('Tags')}</Text>
-                    <Text as="span" {...stylex.props(authoringStyles.fieldMeta)}>{translate('${0} tags').replace('${0}', String(values.length))}</Text>
+                <Stack xstyle={authoringStyles.modalHead}>
+                    <Text as="span" type="inherit" xstyle={authoringStyles.modalTitle}>{translate('Tags')}</Text>
+                    <Text as="span" type="inherit" xstyle={authoringStyles.fieldMeta}>{translate('${0} tags').replace('${0}', String(values.length))}</Text>
                     <IconButton
                         variant="ghost"
                         size="sm"
-                        {...stylex.props(authoringStyles.iconAction)}
+                        xstyle={authoringStyles.iconAction}
                         tooltip={translate('Close')}
                         label={translate('Close')}
                         onClick={onClose}
@@ -145,7 +145,7 @@ function CharacterTagManagerDialogBody({
                             <IconButton
                                 variant="ghost"
                                 size="sm"
-                                {...stylex.props(authoringStyles.iconAction)}
+                                xstyle={authoringStyles.iconAction}
                                 tooltip={translate('Remove tag ${0}').replace('${0}', value)}
                                 label={translate('Remove tag ${0}').replace('${0}', value)}
                                 onClick={() => {

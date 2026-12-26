@@ -92,12 +92,12 @@ function MessageRow({ message, index }: { message: WireLogChatMessage; index: nu
                 aria-expanded={open}
                 onClick={() => setOpen(current => !current)}
             >
-                <Text aria-hidden="true">{open ? '▾' : '▸'}</Text>
-                <Text xstyle={styles.messageRole}>{role}</Text>
-                <Text>#{index}</Text>
-                {typeof message.name === 'string' && message.name ? <Text>{message.name}</Text> : null}
-                {hasToolCalls ? <Text xstyle={styles.statusBadge}>tools</Text> : null}
-                {!open && preview ? <Text xstyle={styles.messagePreview}>{preview}</Text> : null}
+                <Text as="span" type="inherit" aria-hidden="true">{open ? '▾' : '▸'}</Text>
+                <Text as="span" type="inherit" xstyle={styles.messageRole}>{role}</Text>
+                <Text as="span" type="inherit">#{index}</Text>
+                {typeof message.name === 'string' && message.name ? <Text as="span" type="inherit">{message.name}</Text> : null}
+                {hasToolCalls ? <Text as="span" type="inherit" xstyle={styles.statusBadge}>tools</Text> : null}
+                {!open && preview ? <Text as="span" type="inherit" xstyle={styles.messagePreview}>{preview}</Text> : null}
             </Button>
             {open ? (
                 <Stack xstyle={styles.messageBody}>

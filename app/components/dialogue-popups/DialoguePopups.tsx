@@ -40,7 +40,7 @@ export function DialoguePopupControls({ commands }: { commands?: { confirmDialog
                 data-result="1"
                 onClick={commands?.confirmDialoguePopup}
             >
-                <Text as="span" className="dialogue-popup-btn-label" data-i18n="Delete">{translate('Delete')}</Text>
+                <Text as="span" type="inherit" className="dialogue-popup-btn-label" data-i18n="Delete">{translate('Delete')}</Text>
             </Button>
             <Button id="dialogue_popup_cancel" className="menu_button" xstyle={[m3PopupStyles.cancelButton]} label={translate('Cancel')} data-result="0" onClick={commands?.cancelDialoguePopup} />
         </>

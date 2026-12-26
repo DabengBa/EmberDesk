@@ -189,9 +189,9 @@ export const popupLayoutStyles = stylex.create({
     controls: {
         ':is(.popup-controls)': {
             marginTop: '10px',
-            display: 'flex',
+            flexDirection: 'row',
             alignSelf: 'center',
-            gap: '20px',
+            gap: '12px',
             flexWrap: 'wrap',
             justifyContent: 'center',
         },
@@ -208,9 +208,6 @@ export const popupLayoutStyles = stylex.create({
         ':is(.menu_button.menu_button_default)': { borderColor: 'var(--white30a)' },
     },
     okButton: {
-        ':is(.menu_button.popup-button-ok)': {
-            backgroundColor: 'var(--SmartThemeBlurTintColor)',
-        },
         ':is(.menu_button.popup-button-ok:hover)': {
             backgroundColor: 'var(--white20a)',
         },

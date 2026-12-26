@@ -80,11 +80,11 @@ export const listStyles = stylex.create({
     itemNameText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     itemMeta: {
         display: 'flex',
-        flexWrap: 'wrap',
+        flexWrap: 'nowrap',
         justifyContent: 'flex-end',
+        alignItems: 'center',
         gap: '4px',
         flexShrink: 0,
-        maxWidth: '50%',
     },
     badge: {
         fontSize: 'calc(var(--mainFontSize) * 0.8)',
@@ -94,6 +94,8 @@ export const listStyles = stylex.create({
         borderRadius: '5px',
         padding: '0 4px',
         opacity: 0.7,
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
     },
     badgeMarker: { color: '#C88A3B' },
     dragHandle: {

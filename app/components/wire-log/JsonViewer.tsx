@@ -71,9 +71,9 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
                     aria-expanded={!isCollapsed}
                     onClick={() => onToggle(path)}
                 >
-                    <Text aria-hidden="true">{isCollapsed ? '▸' : '▾'}</Text>
-                    <Text xstyle={styles.tableTerm}>{prefix}</Text>
-                    <Text>
+                    <Text as="span" type="inherit" aria-hidden="true">{isCollapsed ? '▸' : '▾'}</Text>
+                    <Text as="span" type="inherit" xstyle={styles.tableTerm}>{prefix}</Text>
+                    <Text as="span" type="inherit">
                         {openBrace}
                         {isCollapsed ? ` ${previewOf(value)} ${closeBrace}` : ''}
                     </Text>

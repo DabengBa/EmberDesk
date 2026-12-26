@@ -73,7 +73,7 @@ export function AuthoringWorkspacePanelBasics({
                         type="button"
                         variant="ghost"
                         isIconOnly
-                        {...stylex.props(authoringStyles.avatarUploadTrigger)}
+                        xstyle={authoringStyles.avatarUploadTrigger}
                         label={translate("Change character avatar")}
                         onClick={event => {
                             event.preventDefault();
@@ -145,9 +145,10 @@ export function AuthoringWorkspacePanelBasics({
                                     data-character-token-count=""
                                     xstyle={[authoringStyles.metaChip, authoringStyles.heroTokenChip, dirty ? authoringStyles.metaChipStale : null]}
                                 >
-                                    {!isCreateMode && <Text as="span" xstyle={authoringStyles.heroStatusSeparator} aria-hidden="true">·</Text>}{' '}
+                                    {!isCreateMode && <Text as="span" type="inherit" xstyle={authoringStyles.heroStatusSeparator} aria-hidden="true">·</Text>}{' '}
                                     <Stack as="span" direction="horizontal" ref={tokenValueRef} tabIndex={0} xstyle={authoringStyles.heroTokenValue}>
-                                        <Text as="span" xstyle={tokenPending ? authoringStyles.heroTokenPending : undefined}>{tokenPending ? '···' : dirty ? `~${tokenTotal}` : tokenTotal}</Text>{' '}{translate('tok')}
+                                        <Text as="span" type="inherit" xstyle={tokenPending ? authoringStyles.heroTokenPending : undefined}>{tokenPending ? '···' : dirty ? `~${tokenTotal}` : tokenTotal}</Text>
+                                        <Text as="span" type="inherit">{translate('tok')}</Text>
                                     </Stack>{' '}
                                 </Stack>
                                 <Tooltip
@@ -180,14 +181,13 @@ export function AuthoringWorkspacePanelBasics({
                             size="sm"
                             variant="ghost"
                             xstyle={authoringStyles.heroMetaToggle}
+                            tooltip={`${translate('Manage tags')} (${tagCount}${tagsDirty ? `, ${translate('Unsaved change')}` : ''})`}
                             data-react-authoring-field="tags"
-                            label={`${translate('Manage tags')} (${tagCount}${tagsDirty ? `, ${translate('Unsaved change')}` : ''})`}
+                            icon={<AppIcon name="tag" />}
+                            label={`${translate('Tags')} · ${tagCount}`}
+                            endContent={tagsDirty ? <Stack as="span" direction="horizontal" xstyle={authoringStyles.dirtyDot} aria-hidden="true" /> : undefined}
                             onClick={() => setTagManagerOpen(true)}
-                        >
-                            <AppIcon name="tag" />
-                            <Text as="span">{translate('Tags')} · {tagCount}</Text>
-                            {tagsDirty ? <Stack as="span" direction="horizontal" xstyle={authoringStyles.dirtyDot} aria-hidden="true" /> : null}
-                        </Button>
+                        />
                     </Stack>
                 </Stack>
             </Stack>
