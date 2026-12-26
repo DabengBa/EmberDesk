@@ -29,6 +29,135 @@ function isPatternValid(pattern: string, substitute: number) {
         return true;
     } catch { return false; }
 }
+function RegexEditorOptions({
+    draft,
+    errors,
+    rewrite,
+    setRewrite,
+    change,
+}: {
+    draft: RegexScript;
+    errors: { placement: string; timing: string };
+    rewrite: boolean;
+    setRewrite: (value: boolean) => void;
+    change: (patch: Partial<RegexScript>) => void;
+}) {
+    return (
+        <Stack className="regex-editor-options" xstyle={styles.options}>
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
+                <Heading level={4} id="regex_source_heading">{translate('Content source')}</Heading>
+                <small id="regex_placement_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.placement}>{errors.placement}</small>
+                {([
+                    [1, 'User message'],
+                    [2, 'AI reply'],
+                    [5, 'World Info'],
+                    [6, 'Reasoning content'],
+                ] as const).map(([placementCode, labelText]) => (
+                    <Stack key={placementCode}>
+                        <CheckboxInput
+                            size="sm"
+                            htmlName="replace_position"
+                            label={translate(labelText)}
+                            value={draft.placement.includes(placementCode)}
+                            aria-invalid={!!errors.placement}
+                            onChange={checked => change({ placement: checked ? [...draft.placement, placementCode] : draft.placement.filter(value => value !== placementCode) })}
+                        />
+                    </Stack>
+                ))}
+                <Stack className="regex-editor-depth">
+                    <Stack>
+                        <small data-i18n="[title]ext_regex_min_depth_desc" title="When applied to prompts or display, only affect messages that are at least N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. When blank / 'Unlimited' or -1, also affect message to continue on Continue.">
+                            <Text>{translate('Min Depth')}</Text>
+                            <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
+                        </small>
+                        <NumberInput size="sm" htmlName="min_depth" label="Min Depth" isLabelHidden min={-1} max={9999} placeholder="Unlimited" value={draft.minDepth ?? null} onChange={value => change({ minDepth: value })} />
+                    </Stack>
+                    <Stack>
+                        <small data-i18n="[title]ext_regex_max_depth_desc" title="When applied to prompts or display, only affect messages no more than N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. Max must be greater than Min for regex to apply.">
+                            <Text>{translate('Max Depth')}</Text>
+                            <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
+                        </small>
+                        <NumberInput size="sm" htmlName="max_depth" label="Max Depth" isLabelHidden min={0} max={9999} placeholder="Unlimited" value={draft.maxDepth ?? null} onChange={value => change({ maxDepth: value })} />
+                    </Stack>
+                </Stack>
+            </fieldset>
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
+                <Heading level={4} id="regex_timing_heading">{translate('When to apply')}</Heading>
+                <small id="regex_timing_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.timing}>{errors.timing}</small>
+                <CheckboxInput
+                    size="sm"
+                    htmlName="only_format_display"
+                    label={translate('When displaying chat')}
+                    value={draft.markdownOnly}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        if (checked) setRewrite(false);
+                        change({ markdownOnly: checked });
+                    }}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="only_format_prompt"
+                    label={translate('Before sending to the model')}
+                    value={draft.promptOnly}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        if (checked) setRewrite(false);
+                        change({ promptOnly: checked });
+                    }}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="rewrite_original"
+                    label={translate('Rewrite original chat text')}
+                    value={rewrite}
+                    aria-invalid={!!errors.timing}
+                    onChange={checked => {
+                        setRewrite(checked);
+                        if (checked) change({ markdownOnly: false, promptOnly: false });
+                    }}
+                />
+            </fieldset>
+            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
+                <Heading level={4}>{translate('Other Options')}</Heading>
+                <CheckboxInput
+                    size="sm"
+                    htmlName="disabled"
+                    label={translate('Disabled')}
+                    value={draft.disabled}
+                    onChange={checked => change({ disabled: checked })}
+                />
+                <CheckboxInput
+                    size="sm"
+                    htmlName="run_on_edit"
+                    label={translate('Run On Edit')}
+                    value={draft.runOnEdit}
+                    onChange={checked => change({ runOnEdit: checked })}
+                />
+                <Stack className="checkbox" data-i18n="[title]ext_regex_substitute_regex_desc" {...{ title: "Substitute {{macros}} in Find Regex before running it" }}>
+                    <Text>
+                        <small>{translate('Macros in Find Regex')}</small>
+                        <AppIcon name="circle-question" />
+                    </Text>
+                    <Selector
+                        size="sm"
+                        htmlName="substitute_regex"
+                        label={translate('Macros in Find Regex')}
+                        isLabelHidden
+                        value={String(draft.substituteRegex)}
+                        options={[
+                            { value: '0', label: translate("Don't substitute") },
+                            { value: '1', label: translate('Substitute (raw)') },
+                            { value: '2', label: translate('Substitute (escaped)') },
+                        ]}
+                        onChange={value => change({ substituteRegex: Number(value) })}
+                    />
+                </Stack>
+            </fieldset>
+        </Stack>
+    );
+}
+
 export function RegexEditor({ initial, onRun = (_script, input) => input, infoFor = () => '', onValidityChange, ref }: Props) {
     useTranslated('');
     const root = useRef<HTMLDivElement>(null);
@@ -142,119 +271,13 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
             </Stack>
         </Stack>
 
-        <Stack className="regex-editor-options" xstyle={styles.options}>
-            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
-                <Heading level={4} id="regex_source_heading">{translate('Content source')}</Heading>
-                <small id="regex_placement_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.placement}>{errors.placement}</small>
-                {([
-                    [1, 'User message'],
-                    [2, 'AI reply'],
-                    [5, 'World Info'],
-                    [6, 'Reasoning content'],
-                ] as const).map(([placementCode, labelText]) => (
-                    <Stack key={placementCode}>
-                        <CheckboxInput
-                            size="sm"
-                            htmlName="replace_position"
-                            label={translate(labelText)}
-                            value={draft.placement.includes(placementCode)}
-                            aria-invalid={!!errors.placement}
-                            onChange={checked => change({ placement: checked ? [...draft.placement, placementCode] : draft.placement.filter(value => value !== placementCode) })}
-                        />
-                    </Stack>
-                ))}
-                <Stack className="regex-editor-depth">
-                    <Stack>
-                        <small data-i18n="[title]ext_regex_min_depth_desc" title="When applied to prompts or display, only affect messages that are at least N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. When blank / 'Unlimited' or -1, also affect message to continue on Continue.">
-                            <Text>{translate('Min Depth')}</Text>
-                            <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
-                        </small>
-                        <NumberInput size="sm" htmlName="min_depth" label="Min Depth" isLabelHidden min={-1} max={9999} placeholder="Unlimited" value={draft.minDepth ?? null} onChange={value => change({ minDepth: value })} />
-                    </Stack>
-                    <Stack>
-                        <small data-i18n="[title]ext_regex_max_depth_desc" title="When applied to prompts or display, only affect messages no more than N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. Max must be greater than Min for regex to apply.">
-                            <Text>{translate('Max Depth')}</Text>
-                            <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
-                        </small>
-                        <NumberInput size="sm" htmlName="max_depth" label="Max Depth" isLabelHidden min={0} max={9999} placeholder="Unlimited" value={draft.maxDepth ?? null} onChange={value => change({ maxDepth: value })} />
-                    </Stack>
-                </Stack>
-            </fieldset>
-            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
-                <Heading level={4} id="regex_timing_heading">{translate('When to apply')}</Heading>
-                <small id="regex_timing_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.timing}>{errors.timing}</small>
-                <CheckboxInput
-                    size="sm"
-                    htmlName="only_format_display"
-                    label={translate('When displaying chat')}
-                    value={draft.markdownOnly}
-                    aria-invalid={!!errors.timing}
-                    onChange={checked => {
-                        if (checked) setRewrite(false);
-                        change({ markdownOnly: checked });
-                    }}
-                />
-                <CheckboxInput
-                    size="sm"
-                    htmlName="only_format_prompt"
-                    label={translate('Before sending to the model')}
-                    value={draft.promptOnly}
-                    aria-invalid={!!errors.timing}
-                    onChange={checked => {
-                        if (checked) setRewrite(false);
-                        change({ promptOnly: checked });
-                    }}
-                />
-                <CheckboxInput
-                    size="sm"
-                    htmlName="rewrite_original"
-                    label={translate('Rewrite original chat text')}
-                    value={rewrite}
-                    aria-invalid={!!errors.timing}
-                    onChange={checked => {
-                        setRewrite(checked);
-                        if (checked) change({ markdownOnly: false, promptOnly: false });
-                    }}
-                />
-            </fieldset>
-            <fieldset className={`regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
-                <Heading level={4}>{translate('Other Options')}</Heading>
-                <CheckboxInput
-                    size="sm"
-                    htmlName="disabled"
-                    label={translate('Disabled')}
-                    value={draft.disabled}
-                    onChange={checked => change({ disabled: checked })}
-                />
-                <CheckboxInput
-                    size="sm"
-                    htmlName="run_on_edit"
-                    label={translate('Run On Edit')}
-                    value={draft.runOnEdit}
-                    onChange={checked => change({ runOnEdit: checked })}
-                />
-                <Stack className="checkbox" data-i18n="[title]ext_regex_substitute_regex_desc" {...{ title: "Substitute {{macros}} in Find Regex before running it" }}>
-                    <Text>
-                        <small>{translate('Macros in Find Regex')}</small>
-                        <AppIcon name="circle-question" />
-                    </Text>
-                    <Selector
-                        size="sm"
-                        htmlName="substitute_regex"
-                        label={translate('Macros in Find Regex')}
-                        isLabelHidden
-                        value={String(draft.substituteRegex)}
-                        options={[
-                            { value: '0', label: translate("Don't substitute") },
-                            { value: '1', label: translate('Substitute (raw)') },
-                            { value: '2', label: translate('Substitute (escaped)') },
-                        ]}
-                        onChange={value => change({ substituteRegex: Number(value) })}
-                    />
-                </Stack>
-
-            </fieldset>
-        </Stack>
+        <RegexEditorOptions
+            draft={draft}
+            errors={errors}
+            rewrite={rewrite}
+            setRewrite={setRewrite}
+            change={change}
+        />
     </Stack>
 </Stack>
     );

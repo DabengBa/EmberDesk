@@ -12,7 +12,7 @@ import { translate, useTranslated } from './lib/i18n/index.ts';
 import { disposeLocalDialogScope } from './components/local-dialogs/LocalDialog';
 import { WorldInfoGlobalSelector } from './components/panels/WorldInfoGlobalSelector';
 
-import { BookActionsMenu, EntryRowContent } from './world-info-workbench-parts';
+import { BookActionsMenu, EntriesEmptyState, EntryRowContent } from './world-info-workbench-parts';
 import { worldInfoPanelFormSchema } from './world-info-workbench-fields';
 import { EntryEditor } from './world-info-workbench-entry-editor';
 import type { WorldInfoWorkspacePanelState, WorkspacePanelStatus } from './world-info-workbench-types';
@@ -605,52 +605,14 @@ export function WorldInfoWorkbenchPanel({
                                     )}
                                 </Stack>
                             )) : (
-                                <Stack xstyle={s.empty} data-world-info-react-empty="entries">
-                                    {selectedWorldName ? (
-                                        activeSearchQuery ? (
-                                            <>
-                                                <AppIcon name={'fa-magnifying-glass'} xstyle={s.emptyBigIcon} />
-                                                <Text as="span">{translate('No entries match \u201c${0}\u201d').replace('${0}', activeSearchQuery)}</Text>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    label={translate('Clear search')}
-                                                    className="menu_button"
-                                                    xstyle={[s.button, s.buttonGhost, s.emptyAction]}
-                                                    data-world-info-react-action="clear-search"
-                                                    onClick={clearSearch}
-                                                >
-                                                    {translate('Clear search')}
-                                                </Button>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <AppIcon name={'fa-feather-pointed'} xstyle={s.emptyBigIcon} />
-                                                <Text as="span">{translate('This world book has no entries yet')}</Text>
-                                                {isNarrow ? <Button
-                                                    type="button"
-                                                    variant="primary"
-                                                    size="sm"
-                                                    label={translate('Create the first entry')}
-                                                    className="menu_button"
-                                                    xstyle={[s.button, s.buttonPrimary, s.emptyAction]}
-                                                    data-world-info-react-action="new-entry-empty"
-                                                    isDisabled={!bridgeState.canCreateEntry}
-                                                    onClick={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
-                                                >
-                                                    <AppIcon name={'fa-plus'} xstyle={s.buttonIconSlot} />
-                                                    {translate('Create the first entry')}
-                                                </Button> : null}
-                                            </>
-                                        )
-                                    ) : (
-                                        <>
-                                            <AppIcon name={'fa-book-open'} xstyle={s.emptyBigIcon} />
-                                            <Text as="span">{translate('Select or create a world book first')}</Text>
-                                        </>
-                                    )}
-                                </Stack>
+                                <EntriesEmptyState
+                                    selectedWorldName={selectedWorldName}
+                                    activeSearchQuery={activeSearchQuery}
+                                    isNarrow={isNarrow}
+                                    canCreateEntry={Boolean(bridgeState.canCreateEntry)}
+                                    onClearSearch={clearSearch}
+                                    onCreateEntry={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
+                                />
                             )}
                         </Stack>
                         {selectedWorldName && entrySummaries.length > 0 ? (

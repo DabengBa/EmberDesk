@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
-import { Button, IconButton, Stack, Text, TextArea, Tooltip } from '@astryxdesign/core';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type RefObject, type TextareaHTMLAttributes } from 'react';
+import { createPortal } from 'react-dom';
+import { Button, Dialog, IconButton, Stack, Text, TextArea, Tooltip } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -204,5 +205,66 @@ export function AuthoringTextarea({
             hasAutoFocus={hasAutoFocus ?? autoFocus}
             onChange={(_next, event) => onChange(event)}
         />
+    );
+}
+
+export function AuthoringExpandedFieldModal({
+    overlayRef,
+    label,
+    value,
+    isEditMode,
+    onChange,
+    onClose,
+}: {
+    overlayRef: RefObject<HTMLDivElement | null>;
+    label: string;
+    value: string;
+    isEditMode: boolean;
+    onChange: (value: string) => void;
+    onClose: () => void;
+}) {
+    return createPortal(
+        <Stack
+            ref={overlayRef}
+            xstyle={authoringStyles.modalOverlay}
+            role="presentation"
+            onMouseDown={(event) => {
+                event.stopPropagation();
+                if (event.target === event.currentTarget) {
+                    onClose();
+                }
+            }}
+            onMouseUp={event => event.stopPropagation()}
+            onClick={event => event.stopPropagation()}
+        >
+            <Dialog isOpen isInline onOpenChange={open => { if (!open) onClose(); }} aria-label={translate(label)} padding={0} {...stylex.props(authoringStyles.modalCard)}>
+                <Stack direction="horizontal" xstyle={authoringStyles.modalHead}>
+                    <Text as="span" xstyle={authoringStyles.modalTitle}>{translate(label)}</Text>
+                    <Text as="span" xstyle={authoringStyles.fieldMeta}>
+                        {translate('${0} characters').replace('${0}', String(value.length))}
+                    </Text>
+                    <IconButton
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        xstyle={authoringStyles.iconAction}
+                        label={translate("Close editor")}
+                        tooltip={translate("Close editor")}
+                        icon={<AppIcon name="xmark" />}
+                        onClick={onClose}
+                    />
+                </Stack>
+                <AuthoringTextarea
+                    hasAutoFocus
+                    value={value}
+                    xstyle={authoringStyles.modalTextarea}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+                <Text as="p" xstyle={authoringStyles.modalHint}>
+                    {translate('Esc to close. Ctrl+S saves now.')} {isEditMode ? translate('Changes autosave.') : ''}
+                </Text>
+            </Dialog>
+        </Stack>,
+        document.body,
     );
 }

@@ -262,6 +262,75 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
     return { containerRef, drag, getDragHandleProps };
 }
 
+function PromptContentModal({
+    contentDialog,
+    promptName,
+    draft,
+    onDraftChange,
+    onSave,
+    onClose,
+}: {
+    contentDialog: React.RefObject<HTMLDialogElement | null>;
+    promptName: string;
+    draft: string;
+    onDraftChange: (value: string) => void;
+    onSave: () => void;
+    onClose: () => void;
+}) {
+    const ariaLabel = translate('Edit ${0} content').replace('${0}', promptName);
+    return createPortal(
+        <Dialog
+            isOpen
+            onOpenChange={open => { if (!open) onClose(); }}
+            padding={0}
+            width="auto"
+            ref={contentDialog}
+            {...stylex.props(listStyles.overlay)}
+            aria-label={ariaLabel}
+        >
+            <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
+                <Stack xstyle={listStyles.modalHead}>
+                    <Text as="span" xstyle={listStyles.modalTitle}>{promptName} — {translate('Content')}</Text>
+                    <IconButton
+                        variant="ghost"
+                        className="right_menu_button"
+                        label={translate('Close')}
+                        tooltip={translate('Close')}
+                        icon={<AppIcon name="xmark" />}
+                        onClick={onClose}
+                    />
+                </Stack>
+                <TextArea
+                    size="sm"
+                    label={ariaLabel}
+                    isLabelHidden
+                    value={draft}
+                    aria-label={ariaLabel}
+                    onChange={onDraftChange}
+                    controlXstyle={listStyles.modalTextarea}
+                />
+                <Stack className="prompt-content-modal-foot" xstyle={listStyles.modalFoot}>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        xstyle={[listStyles.menuButton, listStyles.primaryButton]}
+                        label={translate('Save')}
+                        onClick={onSave}
+                    />
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        xstyle={listStyles.menuButton}
+                        label={translate('Cancel')}
+                        onClick={onClose}
+                    />
+                </Stack>
+            </Stack>
+        </Dialog>,
+        document.body,
+    );
+}
+
 /**
  * Prompt Manager list inside the left prompt panel — rendered into the legacy
  * #completion_prompt_manager container. Preset and advanced sections come from AiConfigPanel
@@ -394,59 +463,18 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                     {(state.bindingToolNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
             </Stack>
-            {editingContent ? createPortal(
-                <Dialog
-                    isOpen
-                    onOpenChange={open => { if (!open) setContentPopup(null); }}
-                    padding={0}
-                    width="auto"
-                    ref={contentDialog}
-                    {...stylex.props(listStyles.overlay)}
-                    aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                >
-                    <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
-                        <Stack xstyle={listStyles.modalHead}>
-                            <Text as="span" xstyle={listStyles.modalTitle}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</Text>
-                            <IconButton
-                                variant="ghost"
-                                className="right_menu_button"
-                                label={translate('Close')}
-                                tooltip={translate('Close')}
-                                icon={<AppIcon name="xmark" />}
-                                onClick={() => setContentPopup(null)}
-                            />
-                        </Stack>
-                        <TextArea
-                            size="sm"
-                            label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                            isLabelHidden
-                            value={contentPopup.draft}
-                            aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                            onChange={value => setContentPopup({ ...contentPopup, draft: value })}
-                            controlXstyle={listStyles.modalTextarea}
-                        />
-                        <Stack className="prompt-content-modal-foot" xstyle={listStyles.modalFoot}>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                xstyle={[listStyles.menuButton, listStyles.primaryButton]}
-                                label={translate('Save')}
-                                onClick={() => {
-                                    bridge.updatePrompt(contentPopup.id, { content: contentPopup.draft }, { presetName: contentPopup.presetName });
-                                    setContentPopup(null);
-                                }}
-                            />
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                xstyle={listStyles.menuButton}
-                                label={translate('Cancel')}
-                                onClick={() => setContentPopup(null)}
-                            />
-                        </Stack>
-                    </Stack>
-                </Dialog>,
-                document.body,
+            {editingContent ? (
+                <PromptContentModal
+                    contentDialog={contentDialog}
+                    promptName={state.promptsById[contentPopup.id]?.name ?? contentPopup.id}
+                    draft={contentPopup.draft}
+                    onDraftChange={value => setContentPopup({ ...contentPopup, draft: value })}
+                    onSave={() => {
+                        bridge.updatePrompt(contentPopup.id, { content: contentPopup.draft }, { presetName: contentPopup.presetName });
+                        setContentPopup(null);
+                    }}
+                    onClose={() => setContentPopup(null)}
+                />
             ) : null}
         </Stack>
     );

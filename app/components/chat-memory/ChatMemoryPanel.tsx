@@ -93,7 +93,7 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
         } catch (reason) {
             if (mounted.current) setError(`操作未完成：${reason instanceof Error ? reason.message : String(reason)}`);
         } finally {
-            if (mounted.current) setPending(false);
+            setPending(false);
         }
     }
 

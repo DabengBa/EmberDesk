@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Dialog, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, IconButton, Stack } from '@astryxdesign/core';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useMutation } from '@tanstack/react-query';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
@@ -13,7 +13,7 @@ import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
 import { resolveBoundWorldInfoBookName } from '../../lib/world-info/world-info-bound-book.ts';
-import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
+import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringExpandedFieldModal, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
 import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
 import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
@@ -621,49 +621,15 @@ function AuthoringWorkspacePanelBody({
                         onClose={() => setTagManagerOpen(false)}
                     />
                 ) : null}
-                {expandedField ? createPortal(
-                    <Stack
-                        ref={expandedOverlayRef}
-                        xstyle={authoringStyles.modalOverlay}
-                        role="presentation"
-                        onMouseDown={(event) => {
-                            event.stopPropagation();
-                            if (event.target === event.currentTarget) {
-                                setExpandedField(null);
-                            }
-                        }}
-                        onMouseUp={event => event.stopPropagation()}
-                        onClick={event => event.stopPropagation()}
-                    >
-                        <Dialog isOpen isInline onOpenChange={open => { if (!open) setExpandedField(null); }} aria-label={translate(expandedField.label)} padding={0} {...stylex.props(authoringStyles.modalCard)}>
-                            <Stack direction="horizontal" xstyle={authoringStyles.modalHead}>
-                                <Text as="span" xstyle={authoringStyles.modalTitle}>{translate(expandedField.label)}</Text>
-                                <Text as="span" xstyle={authoringStyles.fieldMeta}>
-                                    {translate('${0} characters').replace('${0}', String(getExpandedFieldValue(expandedField.key).length))}
-                                </Text>
-                                <IconButton
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    xstyle={authoringStyles.iconAction}
-                                    label={translate("Close editor")}
-                                    tooltip={translate("Close editor")}
-                                    icon={<AppIcon name="xmark" />}
-                                    onClick={() => setExpandedField(null)}
-                                />
-                            </Stack>
-                            <AuthoringTextarea
-                                hasAutoFocus
-                                value={getExpandedFieldValue(expandedField.key)}
-                                xstyle={authoringStyles.modalTextarea}
-                                onChange={(event) => setExpandedFieldValue(expandedField.key, event.target.value)}
-                            />
-                            <Text as="p" xstyle={authoringStyles.modalHint}>
-                                {translate('Esc to close. Ctrl+S saves now.')} {bridgeState.mode === 'edit' ? translate('Changes autosave.') : ''}
-                            </Text>
-                        </Dialog>
-                    </Stack>,
-                    document.body,
+                {expandedField ? (
+                    <AuthoringExpandedFieldModal
+                        overlayRef={expandedOverlayRef}
+                        label={expandedField.label}
+                        value={getExpandedFieldValue(expandedField.key)}
+                        isEditMode={bridgeState.mode === 'edit'}
+                        onChange={value => setExpandedFieldValue(expandedField.key, value)}
+                        onClose={() => setExpandedField(null)}
+                    />
                 ) : null}
             </section>
         </WorkspacePanelShell>
