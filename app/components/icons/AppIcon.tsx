@@ -123,7 +123,7 @@ import {
 
 type SvgIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
-export const APP_ICON_REGISTRY: Record<string, SvgIconComponent> = {
+const APP_ICON_REGISTRY: Record<string, SvgIconComponent> = {
     'address-book': BookUser,
     'address-card': IdCard,
     'align-left': AlignLeft,
@@ -254,7 +254,7 @@ export const APP_ICON_REGISTRY: Record<string, SvgIconComponent> = {
     'xmark': X,
 };
 
-export function normalizeIconName(raw: string): string {
+function normalizeIconName(raw: string): string {
     const tokens = raw.trim().split(/\s+/);
     for (const token of tokens) {
         if (

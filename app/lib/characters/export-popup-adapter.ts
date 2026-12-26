@@ -8,7 +8,7 @@ export interface ExportPopupPopperInstance {
     destroy: () => void;
 }
 
-export interface ExportPopupController {
+interface ExportPopupController {
     close: (restoreFocus?: boolean) => void;
     toggle: (reference: HTMLElement) => void;
     isOpen: () => boolean;

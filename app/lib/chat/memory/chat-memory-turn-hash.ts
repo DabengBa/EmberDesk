@@ -3,7 +3,7 @@ export interface TurnHashDeps {
     stripMarkupForSummary: (content: unknown, invocations: readonly unknown[] | undefined) => string;
 }
 
-export interface TurnHashItem {
+interface TurnHashItem {
     index: number;
     id: string | null;
 }

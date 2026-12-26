@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text, TextInput } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { setupMessages } from '@/lib/setup-helpers';
@@ -66,24 +66,26 @@ export function SetupForm({
                 <Stack {...stylex.props(loginStyles.fieldGroup)}>
                     <form.Field name="handle">
                         {(field: any) => (
-                            <Stack id="handleField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)} style={isSetPasswordMode ? { display: 'none' } : undefined}>
+                            <Stack id="handleField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
                                 <label htmlFor="handle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
-                                <input
-                                    {...stylex.props(loginStyles.input)}
+                                <TextInput
+                                    label={translate('Username')}
+                                    isLabelHidden
+                                    controlXstyle={loginStyles.input}
                                     id="handle"
-                                    name="handle"
+                                    htmlName="handle"
                                     type="text"
                                     autoComplete="username"
                                     placeholder={translate('Please enter a username')}
-                                    required
+                                    isRequired
                                     aria-required="true"
                                     aria-invalid={invalidField === 'handle' || undefined}
                                     aria-describedby={invalidField === 'handle' ? 'errorMessage' : undefined}
                                     value={field.state.value}
                                     onBlur={field.handleBlur}
-                                    disabled={isSubmitting}
-                                    onChange={event => {
-                                        field.handleChange(event.target.value);
+                                    isDisabled={isSubmitting}
+                                    onChange={value => {
+                                        field.handleChange(value);
                                         onHandleChange();
                                     }}
                                 />
@@ -93,12 +95,14 @@ export function SetupForm({
 
                     <form.Field name="displayName">
                         {(field: any) => (
-                            <Stack id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)} style={isSetPasswordMode ? { display: 'none' } : undefined}>
+                            <Stack id="nameField" {...stylex.props(loginStyles.field, isSetPasswordMode && loginStyles.hidden)}>
                                 <label htmlFor="name" {...stylex.props(loginStyles.fieldLabel)}>{translate('Display name')} <Text as="span" {...stylex.props(loginStyles.labelNote)}>{translate('(optional)')}</Text></label>
-                                <input
-                                    {...stylex.props(loginStyles.input)}
+                                <TextInput
+                                    label={translate('Display name')}
+                                    isLabelHidden
+                                    controlXstyle={loginStyles.input}
                                     id="name"
-                                    name="name"
+                                    htmlName="name"
                                     type="text"
                                     autoComplete="name"
                                     placeholder={translate('Leave empty to use the username')}
@@ -106,9 +110,9 @@ export function SetupForm({
                                     aria-describedby={invalidField === 'displayName' ? 'errorMessage' : undefined}
                                     value={field.state.value}
                                     onBlur={field.handleBlur}
-                                    disabled={isSubmitting}
-                                    onChange={event => {
-                                        field.handleChange(event.target.value);
+                                    isDisabled={isSubmitting}
+                                    onChange={value => {
+                                        field.handleChange(value);
                                         onDisplayNameChange();
                                     }}
                                 />

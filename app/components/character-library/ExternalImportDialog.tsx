@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Heading, Stack, Text, TextArea } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
@@ -40,11 +40,6 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
     const retrying = rows.length > 0;
     const failures = rows.filter(row => row.result === 'failed');
 
-    useLayoutEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => { element?.close(); };
-    }, []);
     useLayoutEffect(() => {
         if (phase === 'edit') textarea.current?.focus();
         else status.current?.focus();
@@ -91,23 +86,17 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
     const dialogClass = stylex.props(styles.dialog).className;
     const textareaClass = stylex.props(styles.textarea).className;
 
-    return <dialog ref={dialog} className={dialogClass ? `external-import-dialog ${dialogClass}` : 'external-import-dialog'} aria-labelledby={titleId}
-        onCancel={event => { event.preventDefault(); dismiss(); }}
-        onClose={event => {
-            if (busy.current) {
-                if (!event.currentTarget.open) event.currentTarget.showModal();
-            } else close();
-        }}>
+    return <Dialog isOpen onOpenChange={open => { if (!open) dismiss(); }} purpose={phase === 'importing' ? 'required' : 'form'} padding={0} width="auto" ref={dialog} className={dialogClass ? `external-import-dialog ${dialogClass}` : 'external-import-dialog'} aria-labelledby={titleId}>
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
             <Heading level={2} id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</Heading>
-            {phase === 'edit' ? <textarea ref={textarea} className={textareaClass ? `text_pole ${textareaClass}` : 'text_pole'} rows={4}
-                aria-label={translate('Link or ID')} placeholder={translate('Link or ID, one per line')}
-                spellCheck={false} value={input} onChange={event => setInput(event.target.value)} /> : <>
+            {phase === 'edit' ? <TextArea ref={textarea} size="sm" label={translate('Link or ID')} isLabelHidden controlClassName={textareaClass ? `text_pole ${textareaClass}` : 'text_pole'} rows={4}
+                placeholder={translate('Link or ID, one per line')}
+                hasSpellCheck={false} value={input} onChange={setInput} /> : <>
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
                     {phase === 'importing' ? translate('Importing…') : translate('Import complete')}
                 </output>
-                {rows.length > 0 && <Stack as="ul" className="external-import-results" xstyle={styles.results}>
-                    {rows.map((row, index) => <Stack as="li" key={index} xstyle={styles.resultRow}>
+                {rows.length > 0 && <Stack as="ul" xstyle={styles.results}>
+                    {rows.map((row) => <Stack as="li" key={`${row.input}:${row.result}`} xstyle={styles.resultRow}>
                         <Text as="span">{row.input}</Text>
                         <strong>{translate(resultLabels[row.result])}</strong>
                     </Stack>)}
@@ -127,5 +116,5 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
                 <Button label={translate('Done')} variant="primary" onClick={close} />
             </Stack>}
         </form>
-    </dialog>;
+    </Dialog>;
 }

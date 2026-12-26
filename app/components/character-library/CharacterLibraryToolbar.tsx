@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Selector, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useForm } from '@tanstack/react-form';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -72,32 +72,24 @@ function ToolbarActionButton({
     const resolvedTitle = translate(title, titleKey ?? null);
     const compact = !label;
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
+            size="sm"
+            label={resolvedTitle}
             className={`menu_button character-list-action${disabled ? ' disabled' : ''} ${stylex.props(characterLibraryStyles.toolbarAction, compact ? characterLibraryStyles.toolbarActionCompact : characterLibraryStyles.toolbarActionFull, libraryRefinementStyles.control).className ?? ''}`}
-            title={resolvedTitle}
+            {...{ title: resolvedTitle }}
             aria-label={resolvedTitle}
             data-i18n={`[title]${titleKey ?? title};[aria-label]${titleKey ?? title}`}
             data-compact={compact ? 'true' : undefined}
             data-character-library-command={command}
             onClick={onClick}
-            disabled={disabled}
+            isDisabled={disabled}
             aria-disabled={disabled}
         >
             <AppIcon name={icon} xstyle={characterLibraryStyles.toolbarActionIcon} />
             {label && <Text as="span" className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</Text>}
-        </button>
+        </Button>
     );
-}
-
-function parseSortOptionValue(value: string) {
-    const [indexToken, field = '', order = '', ...ruleParts] = value.split(':');
-    return {
-        index: Number(indexToken),
-        field,
-        order,
-        rule: ruleParts.join(':'),
-    };
 }
 
 function CharacterTagFilterChip({
@@ -121,44 +113,48 @@ function CharacterTagFilterChip({
     const isFilterActive = chip.filterState != null && stateClass !== 'undefined';
     const chipChildren = (
         <>
-            <span className={chip.icon ? `tag_name ${chip.icon}` : 'tag_name'} title={iconTitle}>
-                {chip.icon ? '' : chip.name}
-            </span>
-            <span className="tag_remove" style={chip.removable ? undefined : { display: 'none' }}><AppIcon name="circle-xmark" size="xsm" /></span>
+            <Text as="span" type="inherit" className="tag_name" {...{ title: iconTitle }}>
+                {chip.icon ? <AppIcon name={chip.icon} size="xsm" /> : chip.name}
+            </Text>
+            <Text as="span" type="inherit" className="tag_remove" xstyle={!chip.removable ? characterLibraryStyles.hidden : undefined}><AppIcon name="circle-xmark" size="xsm" /></Text>
         </>
     );
     // Non-actionable chips are hidden by the legacy stylesheet when the tag list
     // toggle is off; active-filter pills must stay visible, so display is forced.
-    const chipStyle = {
-        backgroundColor: isFavorites || isManagement ? undefined : chip.color || undefined,
-        color: isFavorites || isManagement ? undefined : chip.color2 || undefined,
-        display: !chip.actionable ? 'flex' : undefined,
-    };
+    const chipXstyle = characterLibraryStyles.tagChipDynamic(
+        isFavorites || isManagement ? null : chip.color || null,
+        isFavorites || isManagement ? null : chip.color2 || null,
+        !chip.actionable ? 'flex' : null,
+    );
     const blockRemoveProps = chip.blockLegacyRemove ? { 'custom-remove-action': 'true' } : {};
     if (!onActivate) {
         return (
-            <span
+            <Stack
+                as="span"
+                direction="horizontal"
                 id={chip.id}
                 className={className}
-                style={chipStyle}
+                xstyle={chipXstyle}
                 data-toggle-state={chip.filterState ?? undefined}
-                title={chip.icon ? undefined : (chip.title || undefined)}
+                {...{ title: chip.icon ? undefined : (chip.title || undefined) }}
                 {...blockRemoveProps}
             >
                 {chipChildren}
-            </span>
+            </Stack>
         );
     }
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
+            size="sm"
+            label={iconTitle ?? chip.name}
             id={chip.id}
             className={className}
-            style={chipStyle}
+            xstyle={chipXstyle}
             data-toggle-state={chip.filterState ?? undefined}
             aria-label={iconTitle}
             aria-pressed={isFavorites ? isFilterActive : undefined}
-            title={iconTitle ?? (chip.title || undefined)}
+            {...{ title: iconTitle ?? (chip.title || undefined) }}
             onClick={onActivate}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -170,7 +166,7 @@ function CharacterTagFilterChip({
             {...blockRemoveProps}
         >
             {chipChildren}
-        </button>
+        </Button>
     );
 }
 
@@ -249,32 +245,39 @@ function CharacterTagFilterPopover({
     };
 
     return createPortal(
-        <dialog
-            open
+        <Dialog
+            isOpen
+            isInline
+            onOpenChange={open => { if (!open) onClose(); }}
+            padding={0}
             ref={popoverRef}
             aria-label={translate('Tag filters')}
             className={`character-tag-filter-popover ${stylex.props(characterLibraryStyles.tagFilterPopover).className ?? ''}`}
-            style={{ top: position.top, right: position.right }}
+            xstyle={characterLibraryStyles.tagFilterPopoverPos(position.top, position.right)}
         >
             <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverHead}>
-                <input
+                <TextInput
                     type="search"
-                    className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.tagFilterPopoverSearch).className ?? ''}`}
+                    size="sm"
+                    label={translate('Filter tags…')}
+                    isLabelHidden
+                    controlClassName={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.tagFilterPopoverSearch).className ?? ''}`}
                     placeholder={translate('Filter tags…')}
-                    aria-label={translate('Filter tags…')}
                     value={query}
-                    onChange={event => setQuery(event.target.value)}
+                    onChange={setQuery}
                 />
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    label={translate('Clear filters')}
                     className={`menu_button ${stylex.props(characterLibraryStyles.tagFilterPopoverClear).className ?? ''}`}
-                    title={translate('Clear filters')}
+                    {...{ title: translate('Clear filters') }}
                     aria-label={translate('Clear filters')}
-                    disabled={!filters.hasActiveTagFilters}
+                    isDisabled={!filters.hasActiveTagFilters}
                     onClick={() => bridge.clearAllTagFilters?.()}
                 >
                     <AppIcon name="filter-circle-xmark" />
-                </button>
+                </Button>
             </Stack>
             <Stack xstyle={characterLibraryStyles.tagFilterPopoverList} aria-label={translate('Tag filters')}>
                 {visibleTags.length === 0 ? (
@@ -286,28 +289,27 @@ function CharacterTagFilterPopover({
                             <Stack
                                 as="span"
                                 direction="horizontal"
-                                xstyle={characterLibraryStyles.tagFilterRowDot}
-                                style={{ backgroundColor: tag.color || 'var(--SmartThemeEmColor)' }}
+                                xstyle={[characterLibraryStyles.tagFilterRowDot, characterLibraryStyles.tagDotColor(tag.color || 'var(--SmartThemeEmColor)')]}
                                 aria-hidden="true"
                             />
-                            <span {...stylex.props(characterLibraryStyles.tagFilterRowName)} title={tag.name}>{tag.name}</span>
+                            <Text as="span" type="inherit" xstyle={characterLibraryStyles.tagFilterRowName} {...{ title: tag.name }}>{tag.name}</Text>
                             <Stack as="span" direction="horizontal" xstyle={characterLibraryStyles.tagFilterSeg}>
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    label={translate('Include')}
                                     {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.SELECTED && characterLibraryStyles.tagFilterSegSelected)}
                                     aria-pressed={state === TAG_FILTER_STATE_KEYS.SELECTED}
                                     onClick={() => setState(tag, TAG_FILTER_STATE_KEYS.SELECTED)}
-                                >
-                                    {translate('Include')}
-                                </button>
-                                <button
-                                    type="button"
+                                />
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    label={translate('Exclude')}
                                     {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.EXCLUDED && characterLibraryStyles.tagFilterSegExcluded)}
                                     aria-pressed={state === TAG_FILTER_STATE_KEYS.EXCLUDED}
                                     onClick={() => setState(tag, TAG_FILTER_STATE_KEYS.EXCLUDED)}
-                                >
-                                    {translate('Exclude')}
-                                </button>
+                                />
                             </Stack>
                         </fieldset>
                     );
@@ -315,18 +317,18 @@ function CharacterTagFilterPopover({
             </Stack>
             <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverFoot}>
                 <Text as="span">{translate('${0} tags in use').replace('${0}', String(filters.tags.length))}</Text>
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    label={translate('Manage tags')}
                     {...stylex.props(characterLibraryStyles.tagFilterPopoverManage)}
                     onClick={() => {
                         onClose();
                         bridge.openTagManager?.();
                     }}
-                >
-                    {translate('Manage tags')}
-                </button>
+                />
             </Stack>
-        </dialog>,
+        </Dialog>,
         document.body,
     );
 }
@@ -360,11 +362,13 @@ function CharacterTagFilterChips({
                     onActivate={() => bridge.runTagFilterAction?.(chip.id)}
                 />
             ))}
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="sm"
+                label={`${translate('Tag filters')}${activeCount > 0 ? ` (${activeCount})` : ''}`}
                 ref={pickerButtonRef}
                 className={`tag actionable clickable-action interactable character-tag-filter-picker ${stylex.props(characterLibraryStyles.tagFilterPicker).className ?? ''}`}
-                title={translate('Tag filters')}
+                {...{ title: translate('Tag filters') }}
                 aria-label={`${translate('Tag filters')}${activeCount > 0 ? ` (${activeCount})` : ''}`}
                 aria-haspopup="dialog"
                 aria-expanded={pickerOpen}
@@ -376,7 +380,7 @@ function CharacterTagFilterChips({
                     {translate('Tag filters')}{activeCount > 0 ? ` (${activeCount})` : ''}
                 </Text>
                 {activeCount > 0 && <small aria-hidden="true">{activeCount}</small>}
-            </button>
+            </Button>
             {filters.activeTags.map(chip => (
                 <CharacterTagFilterChip
                     key={chip.id}
@@ -465,7 +469,7 @@ export function CharacterLibraryToolbar({
                     <ToolbarActionButton icon="fa-link" title="Import content from external URL" onClick={bridge.openExternalCharacterImport} />
                     <ToolbarActionButton icon="fa-list-check" title="Bulk edit characters" titleKey="Bulk_edit_characters" command="bulk-toggle" onClick={bridge.toggleBulkEdit} />
                     {manageTags && <CharacterTagFilterChip chip={manageTags} onActivate={() => bridge.runTagFilterAction?.(manageTags.id)} />}
-                    <Stack direction="horizontal" id="rm_buttons_container" className="character-library-extension-buttons" xstyle={characterShellStyles.buttonsContainer} />
+                    <Stack direction="horizontal" id="rm_buttons_container" xstyle={characterShellStyles.buttonsContainer} />
                 </Stack>
                 {state.isBulkEdit ? (
                     <Stack direction="horizontal" xstyle={characterLibraryStyles.toolbarActionsInner}>
@@ -499,18 +503,19 @@ export function CharacterLibraryToolbar({
                 ) : null}
             </Stack>
             <Stack direction="horizontal" xstyle={[characterLibraryStyles.toolbarFields, libraryRefinementStyles.searchRow]}>
-                <Stack xstyle={characterLibraryStyles.toolbarSearchField}>
+                <Stack direction="horizontal" xstyle={characterLibraryStyles.toolbarSearchField}>
                     <toolbarForm.Field name="searchQuery">
                         {field => (
-                            <input
+                            <TextInput
                                 id="emberdesk-react-character-search"
-                                className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput).className ?? ''}`}
+                                size="sm"
+                                label={translate('Search characters')}
+                                isLabelHidden
+                                controlClassName={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput).className ?? ''}`}
                                 type="search"
-                                aria-label={translate('Search characters')}
                                 placeholder={`${translate('Search characters')} (${state.resultCount ?? 0})`}
                                 value={field.state.value}
-                                onChange={event => {
-                                    const searchQuery = event.target.value;
+                                onChange={searchQuery => {
                                     field.handleChange(searchQuery);
                                     bridge.applySearchQuery(searchQuery);
                                 }}
@@ -536,34 +541,21 @@ export function CharacterLibraryToolbar({
                 <Stack xstyle={characterLibraryStyles.toolbarField}>
                     <toolbarForm.Field name="sortValue">
                         {field => (
-                            <select
+                            <Selector
                                 id="emberdesk-react-character-sort"
-                                className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput, characterLibraryStyles.toolbarSelect, libraryRefinementStyles.sortSelect).className ?? ''}`}
-                                aria-label={translate('Sort characters')}
-                                title={translate('Characters sorting order')}
+                                size="sm"
+                                label={translate('Sort characters')}
+                                isLabelHidden
+                                controlClassName={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput, characterLibraryStyles.toolbarSelect, libraryRefinementStyles.sortSelect).className ?? ''}`}
                                 value={field.state.value}
-                                onChange={event => {
-                                    const sortValue = event.target.value;
+                                options={state.sortOptions
+                                    .filter(option => !option.hidden)
+                                    .map(option => ({ value: option.value, label: option.label }))}
+                                onChange={sortValue => {
                                     field.handleChange(sortValue);
                                     bridge.applySortOption(sortValue);
                                 }}
-                            >
-                                {state.sortOptions.map(option => {
-                                    const sort = parseSortOptionValue(option.value);
-                                    return (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                            hidden={option.hidden}
-                                            data-field={sort.field}
-                                            data-order={sort.order}
-                                            data-rule={sort.rule}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    );
-                                })}
-                            </select>
+                            />
                         )}
                     </toolbarForm.Field>
                 </Stack>

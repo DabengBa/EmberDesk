@@ -1,4 +1,4 @@
-import { Button, Stack } from '@astryxdesign/core';
+import { Button, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -20,7 +20,7 @@ export function DialoguePopupInput({ controller }: { controller: ReturnType<type
     useLayoutEffect(() => {
         if (state.open && state.type === 'input') input.current?.focus();
     }, [state.open, state.type]);
-    return <textarea ref={input} id="dialogue_popup_input" className="text_pole" {...stylex.props(m3PopupStyles.input)} data-react-dialogue-input="true" rows={state.rows} value={state.input} style={{ display: state.type === 'input' ? undefined : 'none' }} onChange={event => controller.setInput(event.currentTarget.value)} />;
+    return <TextArea ref={input} id="dialogue_popup_input" label={translate('Input')} isLabelHidden controlClassName={`text_pole ${stylex.props(m3PopupStyles.input).className ?? ''}`.trim()} data-react-dialogue-input="true" rows={state.rows} value={state.input} controlStyle={{ display: state.type === 'input' ? undefined : 'none' }} onChange={next => controller.setInput(next)} />;
 }
 
 /**
@@ -40,7 +40,7 @@ export function DialoguePopupControls({ commands }: { commands?: { confirmDialog
                 data-result="1"
                 onClick={commands?.confirmDialoguePopup}
             >
-                <span className="dialogue-popup-btn-label" data-i18n="Delete">{translate('Delete')}</span>
+                <Text as="span" className="dialogue-popup-btn-label" data-i18n="Delete">{translate('Delete')}</Text>
             </Button>
             <Button id="dialogue_popup_cancel" className="menu_button" xstyle={[m3PopupStyles.cancelButton]} label={translate('Cancel')} data-result="0" onClick={commands?.cancelDialoguePopup} />
         </>
@@ -66,7 +66,7 @@ export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, 
 
     return (
         <>
-            <Stack id="dialogue_del_mes" hidden={!state.active} style={{ display: state.active ? undefined : 'none' }} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
+            <Stack id="dialogue_del_mes" hidden={!state.active} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root, !state.active && delMesStyles.hidden)}>
                 <output id="dialogue_del_mes_summary" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</output>
                 <Button id="dialogue_del_mes_ok" className="menu_button" label={translate(state.ariaLabel ?? 'Delete')} isDisabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)}>{translate('Delete')}</Button>
                 <Button id="dialogue_del_mes_cancel" className="menu_button" label={translate('Cancel')} isDisabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />

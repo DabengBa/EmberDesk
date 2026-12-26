@@ -158,9 +158,9 @@ export function WorkspaceHost() {
                 </Stack>
             </Stack>
             {/* various fullscreen popups */}
-            <div {...{ name: 'templatesAndPopupsWrapper' }}> {/* this div is just for IDE sanity for quick collapsing */}
+            <Stack {...{ name: 'templatesAndPopupsWrapper' }}> {/* this wrapper is just for IDE sanity for quick collapsing */}
                 {/* Point to this element when you need a no-op selector */}
-                <template id="NULL_SELECTOR" className="displayNone"></template>
+                <template id="NULL_SELECTOR"></template>
                 <Stack id="export_format_popup" className={`list-group ${stylex.props(shellStyles.exportFormatPopup).className ?? ''}`.trim()}>
                     {panels && <ExportFormatPopup onExport={panels.exportCharacter} />}
                 </Stack>
@@ -193,7 +193,7 @@ export function WorkspaceHost() {
 
                 <WorkspaceHostSelectChatPopup panels={panels} />
                 <WorkspaceHostTagViewTemplates />
-            </div>
+            </Stack>
             <WorkspaceHostTemplates />
 
             <Stack id="sheld" {...stylex.props(shellStyles.shell)}>
@@ -205,7 +205,7 @@ export function WorkspaceHost() {
                     {panels ? (
                         <DialogueDelMesControls {...panels.bulkDelete}>
                             {active => (
-                                <Stack id="send_form" className={`no-connection ${stylex.props(composerStyles.mobileForm, composerStyles.shell).className ?? ''}`.trim()} hidden={active} style={{ display: active ? 'none' : undefined }}>
+                                <Stack id="send_form" className={`no-connection ${stylex.props(composerStyles.mobileForm, composerStyles.shell, active && composerStyles.hidden).className ?? ''}`.trim()} hidden={active}>
                                     <Stack id="emberdesk-react-composer-host" className="wide100p"><ChatComposer {...panels.composer} /></Stack>
                                 </Stack>
                             )}

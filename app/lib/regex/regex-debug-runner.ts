@@ -14,7 +14,7 @@ export interface RegexDebugRunOptions {
     renderMode: 'text' | 'message';
 }
 
-export interface RegexDebugStep {
+interface RegexDebugStep {
     label: string;
     html: string;
     id: string;

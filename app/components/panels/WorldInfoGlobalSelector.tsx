@@ -1,4 +1,4 @@
-import { Button, Stack, Text } from '@astryxdesign/core';
+import { Button, CheckboxInput, Collapsible, Stack, Text, TextInput } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { useState, useSyncExternalStore } from 'react';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -13,6 +13,7 @@ export function WorldInfoGlobalSelector({ runtime }: {
     const snapshot = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot, runtime.getSnapshot);
     const [search, setSearch] = useState('');
     const [error, setError] = useState('');
+    const [pickerOpen, setPickerOpen] = useState(false);
     const matching = snapshot.worldNames.filter(name => name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
 
     function changeActivation(update: (active: readonly string[]) => string[]) {
@@ -42,13 +43,18 @@ export function WorldInfoGlobalSelector({ runtime }: {
     const optionsClass = stylex.props(globalSelectorStyles.fieldset, globalSelectorStyles.options).className ?? '';
     const optionClass = stylex.props(globalSelectorStyles.option).className ?? '';
     return <Stack id="world_info" className="wi-global-selector" xstyle={globalSelectorStyles.root}>
-        <details className={`wi-global-picker ${pickerClass}`.trim()}>
-            <summary className={`wi-global-picker-summary ${summaryClass}`.trim()} title={translate('Select global World Info')}>
-                <AppIcon name="globe" />
-                <Text as="span" className="wi-global-trigger" xstyle={globalSelectorStyles.trigger}>{translate('Globally enabled')} · </Text>
-                <Text as="span" id="wiGlobalCount" className="wi-global-count" xstyle={globalSelectorStyles.count} aria-live="polite">{countText}</Text>
-                <AppIcon name="chevron-down" />
-            </summary>
+        <Collapsible
+            className={`wi-global-picker ${pickerClass}`.trim()}
+            isOpen={pickerOpen}
+            onOpenChange={setPickerOpen}
+            trigger={
+                <Stack direction="horizontal" className={`wi-global-picker-summary ${summaryClass}`.trim()} {...{ title: translate('Select global World Info') }}>
+                    <AppIcon name="globe" />
+                    <Text as="span" xstyle={globalSelectorStyles.trigger}>{translate('Globally enabled')} · </Text>
+                    <Text as="span" id="wiGlobalCount" className="wi-global-count" xstyle={globalSelectorStyles.count} aria-live="polite">{countText}</Text>
+                </Stack>
+            }
+        >
             <Stack className="wi-global-picker-content" xstyle={globalSelectorStyles.pickerContent}>
                 <fieldset className={`wi-global-selected ${selectedClass}`.trim()} aria-label={translate('Globally enabled world books')}>
                     {snapshot.globalActiveNames.map(name => <Stack as="span" direction="horizontal" key={name} className="wi-global-chip" xstyle={globalSelectorStyles.chip}>
@@ -57,19 +63,22 @@ export function WorldInfoGlobalSelector({ runtime }: {
                     </Stack>)}
                     <Button variant="ghost" size="sm" className="wi-global-clear" xstyle={[globalSelectorStyles.chipButton, globalSelectorStyles.clear]} onClick={() => changeActivation(() => [])} label={translate('Clear all')} />
                 </fieldset>
-                <input type="search" className="text_pole wide100p" aria-label={translate('Search global World Info')} placeholder={translate('Search World Info')} value={search} onChange={event => setSearch(event.target.value)} />
+                <TextInput type="search" size="sm" width="100%" label={translate('Search global World Info')} isLabelHidden placeholder={translate('Search World Info')} value={search} onChange={setSearch} />
                 <fieldset className={`wi-global-options ${optionsClass}`.trim()} aria-label={translate('Global World Info')}>
-                    {matching.map(name => <label key={name} className={`wi-global-option ${optionClass}`.trim()}>
-                        <input type="checkbox" checked={snapshot.globalActiveNames.includes(name)} onChange={event => {
-                            const checked = event.target.checked;
-                            changeActivation(active => checked ? [...active.filter(item => item !== name), name] : active.filter(item => item !== name));
-                        }} />
-                        <Text as="span">{name}</Text>
-                    </label>)}
+                    {matching.map(name => <Stack key={name} direction="horizontal" className={`wi-global-option ${optionClass}`.trim()}>
+                        <CheckboxInput
+                            size="sm"
+                            label={name}
+                            value={snapshot.globalActiveNames.includes(name)}
+                            onChange={checked => {
+                                changeActivation(active => checked ? [...active.filter(item => item !== name), name] : active.filter(item => item !== name));
+                            }}
+                        />
+                    </Stack>)}
                     {matching.length === 0 && <Stack className="wi-global-empty" xstyle={[globalSelectorStyles.status, globalSelectorStyles.empty]}>{snapshot.worldNames.length === 0 ? translate('No World Info found.') : translate('No matching World Info.')}</Stack>}
                 </fieldset>
                 {error && <Stack className="wi-global-error" xstyle={[globalSelectorStyles.status, globalSelectorStyles.error]} role="alert">{error}</Stack>}
             </Stack>
-        </details>
+        </Collapsible>
     </Stack>;
 }

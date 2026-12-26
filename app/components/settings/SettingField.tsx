@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { NumberInput, Selector, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef } from 'react';
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
@@ -35,20 +35,52 @@ function SettingNumber({ onNumberChange, ...props }: InputHTMLAttributes<HTMLInp
         document.addEventListener('wheel', onWheel, { passive: false });
         return () => document.removeEventListener('wheel', onWheel);
     }, [onNumberChange]);
-    return <input {...props} ref={ref} type="number" data-workspace-numeric="react" />;
+    return (
+        <NumberInput
+            ref={ref}
+            size="sm"
+            id={props.id}
+            htmlName={props.name}
+            label={props.name ?? ''}
+            isLabelHidden
+            value={Number(props.value ?? 0)}
+            min={typeof props.min === 'number' ? props.min : undefined}
+            max={typeof props.max === 'number' ? props.max : undefined}
+            step={typeof props.step === 'number' ? props.step : undefined}
+            isDisabled={props.disabled}
+            aria-describedby={props['aria-describedby']}
+            controlClassName={props.className}
+            onBlur={props.onBlur}
+            onChange={next => {
+                onNumberChange(next ?? 0);
+            }}
+            data-workspace-numeric="react"
+        />
+    );
 }
 
 function SettingTextarea({
     value,
+    label,
+    onChange,
     ...rest
-}: { value: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'>) {
+}: { value: string; label: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'>) {
     const ref = useAutosizeTextareaRef<HTMLTextAreaElement>(value);
     return (
-        <textarea
+        <TextArea
             ref={ref}
-            {...stylex.props(settingsStyles.input, settingsStyles.textarea)}
+            size="sm"
+            id={rest.id}
+            htmlName={rest.name}
+            label={label}
+            isLabelHidden
+            placeholder={rest.placeholder}
+            isDisabled={rest.disabled}
+            aria-describedby={rest['aria-describedby']}
+            controlXstyle={[settingsStyles.input, settingsStyles.textarea]}
             value={value}
-            {...rest}
+            onBlur={rest.onBlur}
+            onChange={(_, event) => onChange?.(event)}
         />
     );
 }
@@ -128,6 +160,7 @@ export function SettingField({
                                     <SettingTextarea
                                         id={fieldId}
                                         name={name}
+                                        label={label}
                                         value={textValue}
                                         placeholder={placeholder}
                                         disabled={disabled}
@@ -138,17 +171,23 @@ export function SettingField({
                                 )}
 
                                 {variant === 'text' && (
-                                    <input
+                                    <TextInput
                                         type="text"
+                                        size="sm"
                                         id={fieldId}
-                                        name={name}
-                                        {...stylex.props(settingsStyles.input)}
+                                        htmlName={name}
+                                        label={label}
+                                        isLabelHidden
+                                        controlXstyle={settingsStyles.input}
                                         value={textValue}
                                         placeholder={placeholder}
-                                        disabled={disabled}
+                                        isDisabled={disabled}
                                         aria-describedby={describedBy}
                                         onBlur={field.handleBlur}
-                                        onChange={handleTextChange}
+                                        onChange={next => {
+                                            field.handleChange(next);
+                                            onValueChange?.();
+                                        }}
                                     />
                                 )}
 
@@ -164,11 +203,6 @@ export function SettingField({
                                         disabled={disabled}
                                         aria-describedby={describedBy}
                                         onBlur={field.handleBlur}
-                                        onChange={event => {
-                                            const nextValue = event.target.value;
-                                            field.handleChange(nextValue === '' ? 0 : Number(nextValue));
-                                            onValueChange?.();
-                                        }}
                                         onNumberChange={nextValue => {
                                             field.handleChange(nextValue);
                                             onValueChange?.();
@@ -177,28 +211,25 @@ export function SettingField({
                                 )}
 
                                 {variant === 'select' && (
-                                    <select
+                                    <Selector
                                         id={fieldId}
-                                        name={name}
-                                        {...stylex.props(settingsStyles.input, settingsStyles.select)}
+                                        htmlName={name}
+                                        label={label}
+                                        isLabelHidden
+                                        size="sm"
+                                        controlXstyle={[settingsStyles.input, settingsStyles.select]}
+                                        options={options}
                                         value={String(currentValue ?? '')}
-                                        disabled={disabled}
+                                        isDisabled={disabled}
                                         aria-describedby={describedBy}
-                                        onBlur={field.handleBlur}
-                                        onChange={event => {
+                                        onChange={value => {
                                             const nextValue = selectValueType === 'number'
-                                                ? Number(event.target.value)
-                                                : event.target.value;
+                                                ? Number(value)
+                                                : value;
                                             field.handleChange(nextValue);
                                             onValueChange?.();
                                         }}
-                                    >
-                                        {options.map(option => (
-                                            <option key={option.value} value={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    />
                                 )}
 
                                 {variant === 'toggle' && (

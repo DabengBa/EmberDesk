@@ -13,7 +13,7 @@ import {
     importHistoryFiles as importHistoryFileList,
 } from '../../history-panel-service.ts';
 
-export interface ChatHistoryTarget {
+interface ChatHistoryTarget {
     account?: string | null;
     avatar?: string | null;
     chat?: string | null;
@@ -192,9 +192,7 @@ export function createChatHistoryCommands({
         return exportHistoryFile(format, alreadySaved, {
             save: saveChatConditional,
             request: async () => {
-                console.log(`exporting ${filename} in ${format} format`);
                 const body = { avatar_url: avatar, file: `${filename}.jsonl`, exportfilename: `${filename}.${format}`, format };
-                console.log(body);
                 const response = await fetch('/api/chats/export', { method: 'POST', body: JSON.stringify(body), headers: getRequestHeaders() });
                 if (response.ok && format === 'zip') {
                     return { ok: true, data: { message: t`Chat archive exported.`, result: await response.blob() } };
@@ -202,7 +200,7 @@ export function createChatHistoryCommands({
                 return { ok: response.ok, data: await response.json() };
             },
             wait: () => delay(250),
-            log: (data: unknown) => console.log(data),
+            log: () => {},
             success: (data: { message?: string }) => toastr.success(data.message ?? ''),
             failure: (message: string) => toastr.error(`Error: ${message}`),
             download: (data: Blob | string, mime: string) => download(data, `${filename}.${format}`, mime),
@@ -233,7 +231,6 @@ export function createChatHistoryCommands({
             canRegenerate: canRegenerateLastReply,
             history: async () => {
                 await displayPastChats();
-                console.log('displaying shadow');
                 openHistory();
             },
             confirmNew: async () => {

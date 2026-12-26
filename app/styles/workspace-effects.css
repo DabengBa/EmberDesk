@@ -221,6 +221,35 @@ body {
     }
 }
 
+/* Reset UA button chrome at zero specificity so Astryx Item/ListItem row buttons
+   and custom buttons do not inherit browser ButtonFace grey fills or borders. */
+:where(button) {
+    appearance: none;
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+}
+
+/* Preserve dark-surface contrast for remaining native toolbar/tag buttons outside Astryx Button. */
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, #right-nav-panel button.tag) {
+    background-color: rgb(255 244 230 / 4%);
+    border: 1px solid rgb(255 244 230 / 10%);
+    border-radius: 5px;
+    padding: 3px 8px;
+    cursor: pointer;
+}
+
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, #right-nav-panel button.tag):where(:hover:enabled) {
+    background-color: rgb(255 244 230 / 8%);
+}
+
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, #right-nav-panel button.tag):where(:disabled) {
+    cursor: default;
+    opacity: 0.55;
+}
+
 /* Preserve dark-surface contrast for remaining native inputs/selects outside Astryx form controls. */
 :where(select, textarea:not(#send_textarea), input:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'])) {
     background-color: #141312;
@@ -291,6 +320,12 @@ body:has(#character_popup.open) #top-settings-holder:has(.drawer-content.openDra
 
 body:has(#emberdesk-react-workspace-shell-chrome-host) {
     --topBarBlockSize: max(calc(var(--topBarIconSize) + var(--topBarBlockPadding)), 42px);
+}
+
+@media screen and (max-width: 560px) {
+    body:has(#emberdesk-react-workspace-shell-chrome-host) {
+        --topBarBlockSize: 56px;
+    }
 }
 
 @media (prefers-contrast: more) {

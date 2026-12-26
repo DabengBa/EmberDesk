@@ -1,15 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 
 const narrowScreen = '@media screen and (max-width: 800px)';
-
 const mobileScreen = '@media screen and (max-width: 1000px)';
-
 const desktopScreen = '@media screen and (min-width: 1001px)';
-
 const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
-
 const shellChromeNarrow = '@container (max-width: 560px)';
-
 const motionOk = '@media (prefers-reduced-motion: no-preference)';
 
 const fillDrawerGeometry = {
@@ -33,14 +28,8 @@ const mobileFullDrawerOpenGeometry = {
         [mobileScreen]: {
             display: 'flex',
             position: 'fixed',
-            height: {
-                default: 'calc(100dvh - var(--topBarBlockSize))',
-                [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))',
-            },
-            maxHeight: {
-                default: 'calc(100dvh - var(--topBarBlockSize))',
-                [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))',
-            },
+            height: { default: 'calc(100dvh - var(--topBarBlockSize))', [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))' },
+            maxHeight: { default: 'calc(100dvh - var(--topBarBlockSize))', [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))' },
             minWidth: '100dvw',
             width: '100dvw',
             maxWidth: '100dvw',
@@ -86,9 +75,7 @@ export const workspaceShellStyles = stylex.create({
             opacity: 0.5,
             alignItems: 'baseline',
             textDecoration: 'none',
-            ':hover': {
-                opacity: 1,
-            },
+            ':hover': { opacity: 1 },
         },
         ':is(button.list-group-item)': {
             width: '100%',
@@ -99,12 +86,7 @@ export const workspaceShellStyles = stylex.create({
         },
     },
     listGroupItem: {
-        ':is(.list-group-item)': {
-            opacity: 0.5,
-            ':hover': {
-                opacity: 1,
-            },
-        },
+        ':is(.list-group-item)': { opacity: 0.5, ':hover': { opacity: 1 } },
     },
     shellChromeHost: {
         position: 'absolute',
@@ -134,9 +116,7 @@ export const workspaceShellStyles = stylex.create({
         minWidth: '100px',
         width: 'var(--sheldWidth)',
     },
-    startupHidden: {
-        visibility: 'hidden',
-    },
+    startupHidden: { visibility: 'hidden' },
     formShell: {
         whiteSpace: 'nowrap',
         width: '100%',
@@ -156,9 +136,7 @@ export const workspaceShellStyles = stylex.create({
             width: stylex.firstThatWorks('100vw', '100dvw'),
         },
     },
-    topSettingsHolderInert: {
-        visibility: 'hidden',
-    },
+    topSettingsHolderInert: { visibility: 'hidden' },
     drawer: {
         alignItems: 'center',
         justifyContent: 'center',
@@ -198,10 +176,7 @@ export const workspaceShellStyles = stylex.create({
             transform: 'translateY(0)',
             height: 'calc-size(auto, size)',
             overflowY: 'auto',
-            '@starting-style': {
-                opacity: 0,
-                transform: 'translateY(-5px)',
-            },
+            '@starting-style': { opacity: 0, transform: 'translateY(-5px)' },
         },
         ':is(.maximized)': {
             width: 'var(--sheldWidth) !important',
@@ -214,26 +189,14 @@ export const workspaceShellStyles = stylex.create({
         ':is(.fillLeft)': {
             ...fillDrawerGeometry,
             position: 'fixed',
-            [desktopScreen]: {
-                ...fillDrawerGeometry[desktopScreen],
-                left: 0,
-            },
-            ':is(.openDrawer)': {
-                ...fillDrawerOpenState,
-                overflow: 'clip',
-            },
+            [desktopScreen]: { ...fillDrawerGeometry[desktopScreen], left: 0 },
+            ':is(.openDrawer)': { ...fillDrawerOpenState, overflow: 'clip' },
         },
         ':is(.fillRight)': {
             ...fillDrawerGeometry,
             position: 'fixed',
-            [desktopScreen]: {
-                ...fillDrawerGeometry[desktopScreen],
-                right: 0,
-                left: 'auto',
-            },
-            ':is(.openDrawer)': {
-                ...fillDrawerOpenState,
-            },
+            [desktopScreen]: { ...fillDrawerGeometry[desktopScreen], right: 0, left: 'auto' },
+            ':is(.openDrawer)': { ...fillDrawerOpenState },
         },
         backgroundColor: '#1A1816',
         color: 'var(--SmartThemeBodyColor)',
@@ -256,9 +219,7 @@ export const workspaceShellStyles = stylex.create({
             animationTimingFunction: { default: null, [motionOk]: 'linear' },
             animationIterationCount: { default: null, [motionOk]: 'infinite' },
             animationDirection: { default: null, [motionOk]: 'alternate' },
-            ':is(.no_animation)': {
-                animation: 'none',
-            },
+            ':is(.no_animation)': { animation: 'none' },
         },
     },
     rightNavPanel: {
@@ -313,10 +274,7 @@ export const workspaceShellStyles = stylex.create({
         display: 'flex',
         minWidth: 0,
         alignItems: 'center',
-        paddingInline: {
-            default: '4px',
-            [narrowScreen]: '2px',
-        },
+        paddingInline: { default: '4px', [narrowScreen]: '2px' },
         overflow: 'hidden',
         backgroundImage: 'radial-gradient(ellipse at left center, rgb(200 138 59 / 6%), transparent 68%)',
     },
@@ -335,6 +293,7 @@ export const workspaceShellStyles = stylex.create({
         position: 'relative',
         isolation: 'isolate',
         display: 'flex',
+        flexDirection: 'row',
         flex: '0 0 auto',
         alignItems: 'center',
         gap: '2px',
@@ -350,9 +309,9 @@ export const workspaceShellStyles = stylex.create({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minWidth: 0,
+        minWidth: { default: 0, [shellChromeNarrow]: '44px' },
         flex: '0 0 auto',
-        minHeight: '30px',
+        minHeight: { default: '30px', [shellChromeNarrow]: '44px' },
         gap: '5px',
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -362,11 +321,8 @@ export const workspaceShellStyles = stylex.create({
             ':focus-visible': '#c88a3b',
         },
         borderRadius: '5px',
-        padding: '3px 7px',
-        backgroundColor: {
-            default: 'transparent',
-            ':hover': 'rgb(255 244 230 / 8%)',
-        },
+        padding: { default: '3px 7px', [shellChromeNarrow]: '4px' },
+        backgroundColor: { default: 'transparent', ':hover': 'rgb(255 244 230 / 8%)' },
         color: 'rgb(234 228 220 / 60%)',
         fontFamily: 'inherit',
         fontSize: 'calc(var(--mainFontSize) * 0.83)',
@@ -382,18 +338,7 @@ export const workspaceShellStyles = stylex.create({
         color: 'rgb(234 228 220 / 90%)',
         borderBottomColor: 'rgb(200 138 59 / 70%)',
     },
-    navButtonLabel: {
-        [shellChromeNarrow]: {
-            position: 'absolute',
-            width: '1px',
-            height: '1px',
-            margin: '-1px',
-            overflow: 'hidden',
-            clip: 'rect(0 0 0 0)',
-            clipPath: 'inset(50%)',
-            whiteSpace: 'nowrap',
-        },
-    },
+    navButtonLabel: { display: { default: 'inline', [shellChromeNarrow]: 'none' } },
     zoomedAvatar: {
         minWidth: '100px',
         minHeight: '100px',
@@ -408,9 +353,7 @@ export const workspaceShellStyles = stylex.create({
         width: 'fit-content',
         height: 'fit-content',
         maxHeight: 'calc(60dvh - 60px)',
-        [legacyDynamicViewportFallback]: {
-            maxHeight: 'calc(60vh - 60px)',
-        },
+        [legacyDynamicViewportFallback]: { maxHeight: 'calc(60vh - 60px)' },
         maxWidth: '90dvw',
         left: '50%',
         top: '50%',
@@ -429,26 +372,10 @@ export const workspaceShellStyles = stylex.create({
             borderColor: 'var(--SmartThemeBorderColor)',
             borderRadius: '5px',
         },
-        ':is(.dragClose:focus-visible)': {
-            outline: '2px solid var(--interactable-outline-color)',
-            outlineOffset: '2px',
-        },
-        ':is(.zoomed_avatar_container)': {
-            width: '100%',
-            maxHeight: '90vh',
-            maxWidth: '90dvh',
-        },
-        ':is(img)': {
-            height: 'unset',
-            width: '100%',
-            objectFit: 'contain',
-            borderRadius: '10px',
-        },
-        [mobileScreen]: {
-            width: '100%',
-        },
+        ':is(.dragClose:focus-visible)': { outline: '2px solid var(--interactable-outline-color)', outlineOffset: '2px' },
+        ':is(.zoomed_avatar_container)': { width: '100%', maxHeight: '90vh', maxWidth: '90dvh' },
+        ':is(img)': { height: 'unset', width: '100%', objectFit: 'contain', borderRadius: '10px' },
+        [mobileScreen]: { width: '100%' },
     },
-    zoomedAvatarClose: {
-        display: 'unset',
-    },
+    zoomedAvatarClose: { display: 'unset' },
 });

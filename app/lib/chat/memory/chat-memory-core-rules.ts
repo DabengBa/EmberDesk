@@ -19,7 +19,6 @@ export type TurnSummaryStatus = (typeof TURN_SUMMARY_STATUS)[keyof typeof TURN_S
 /** Maximum automatic attempts per summary content version. */
 export const CHAT_MEMORY_MAX_AUTO_ATTEMPTS = 2;
 export const CHAT_MEMORY_ROLES = Object.freeze(['system', 'user', 'assistant'] as const);
-export type ChatMemoryRole = (typeof CHAT_MEMORY_ROLES)[number];
 export type TranslateFn = (key: string) => string;
 
 export interface ChatTurnItem {

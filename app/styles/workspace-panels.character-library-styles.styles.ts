@@ -70,6 +70,9 @@ export const characterLibraryStyles = stylex.create({
         marginInlineStart: '6px',
         color: 'var(--SmartThemeEmColor)',
         fontSize: 'calc(var(--mainFontSize) * 0.8)',
+        ':is([hidden])': {
+            display: 'none',
+        },
     },
     toolbarField: {
         display: 'flex',
@@ -267,4 +270,31 @@ export const characterLibraryStyles = stylex.create({
     panelCell: {
         minWidth: 0,
     },
+    hidden: {
+        display: 'none',
+    },
+    panelInner: (height: number) => ({
+        height: `${height}px`,
+        position: 'relative',
+        width: '100%',
+    }),
+    virtualRowPos: (offsetY: number) => ({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100%',
+        transform: `translateY(${offsetY}px)`,
+    }),
+    tagChipDynamic: (backgroundColor: string | null, color: string | null, display: 'flex' | null) => ({
+        backgroundColor,
+        color,
+        display,
+    }),
+    tagFilterPopoverPos: (top: number, right: number) => ({
+        top: `${top}px`,
+        right: `${right}px`,
+    }),
+    tagDotColor: (backgroundColor: string) => ({
+        backgroundColor,
+    }),
 });

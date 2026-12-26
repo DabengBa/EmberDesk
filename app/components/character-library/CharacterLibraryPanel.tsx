@@ -1,4 +1,4 @@
-import { Link, Stack } from '@astryxdesign/core';
+import { Link, Selector, Stack } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -187,17 +187,16 @@ function CharacterLibraryPagination({
                     </Stack>
                 </Stack>
             )}
-            <Stack className="paginationjs-size-changer">
-                <select
-                    className="J-paginationjs-size-select"
-                    aria-label="Characters per page"
+            <Stack>
+                <Selector
+                    size="sm"
+                    label="Characters per page"
+                    isLabelHidden
+                    controlClassName="J-paginationjs-size-select"
                     value={String(pagination.pageSize)}
-                    onChange={event => bridge.setCharacterListPageSize?.(Number(event.target.value))}
-                >
-                    {pagination.pageSizeOptions.map(option => (
-                        <option key={option} value={String(option)}>{`${option} ${translate('/ page')}`}</option>
-                    ))}
-                </select>
+                    options={pagination.pageSizeOptions.map(option => ({ value: String(option), label: `${option} ${translate('/ page')}` }))}
+                    onChange={value => bridge.setCharacterListPageSize?.(Number(value))}
+                />
             </Stack>
         </Stack>,
         container,
@@ -361,7 +360,7 @@ function CharacterLibraryVirtualRows({
     return (
         <Stack
             className="character-library-react-panel"
-            style={{ height: `${totalSize}px`, position: 'relative', width: '100%' }}
+            xstyle={characterLibraryStyles.panelInner(totalSize)}
         >
             {virtualItems.map(item => {
                 const entity = state.pageEntities[item.index];
@@ -374,20 +373,12 @@ function CharacterLibraryVirtualRows({
                     <Stack
                         key={rowEntities[0]?.renderKey ?? `${rowEntities[0]?.type}:${rowEntities[0]?.id}`}
                         className="character-library-react-panel__row"
-                        xstyle={[characterLibraryStyles.panelRow, characterListStyles.virtualRow]}
+                        xstyle={[characterLibraryStyles.panelRow, characterListStyles.virtualRow, characterLibraryStyles.virtualRowPos(item.start)]}
                         data-index={item.index}
                         ref={virtualizer.measureElement}
-                        style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            transform: `translateY(${item.start}px)`,
-                        }}
                     >
                         {rowEntities.map(rowEntity => (
                             <Stack
-                                className="character-library-react-panel__cell"
                                 xstyle={characterLibraryStyles.panelCell}
                                 key={rowEntity.renderKey ?? `${rowEntity.type}:${rowEntity.id}`}
                             >

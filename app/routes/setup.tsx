@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import { createFileRoute } from '@tanstack/react-router';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
@@ -39,23 +39,22 @@ function SetupPage() {
         <Stack as="main" xstyle={loginStyles.page}>
             {setupModeQuery.isPending ? (
                 <section {...stylex.props(loginStyles.card)} aria-busy="true">
-                    <p {...stylex.props(loginStyles.fieldLabel)}>{translate('Reading the installation status...')}</p>
+                    <Text as="p" xstyle={loginStyles.fieldLabel}>{translate('Reading the installation status...')}</Text>
                 </section>
             ) : setupModeQuery.isError ? (
                 <section {...stylex.props(loginStyles.card)}>
-                    <div {...stylex.props(loginStyles.error, loginStyles.errorVisible)} role="alert">
+                    <Text as="div" xstyle={[loginStyles.error, loginStyles.errorVisible]} role="alert">
                         {setupModeQuery.error instanceof Error ? setupModeQuery.error.message : translate('Could not read the installation status.')}
-                    </div>
-                    <div {...stylex.props(loginStyles.actions)}>
-                        <button
+                    </Text>
+                    <Stack direction="horizontal" xstyle={loginStyles.actions}>
+                        <Button
                             type="button"
                             {...stylex.props(loginStyles.btn)}
-                            disabled={setupModeQuery.isFetching}
+                            isDisabled={setupModeQuery.isFetching}
                             onClick={() => void setupModeQuery.refetch()}
-                        >
-                            {translate('Retry')}
-                        </button>
-                    </div>
+                            label={translate('Retry')}
+                        />
+                    </Stack>
                 </section>
             ) : (
             <SetupForm

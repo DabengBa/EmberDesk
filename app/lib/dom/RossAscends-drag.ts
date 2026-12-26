@@ -1,7 +1,7 @@
 export type BoxAxis = 'width' | 'height';
 type BoxEdge = 'Left' | 'Right' | 'Top' | 'Bottom';
 
-export interface DragState {
+interface DragState {
     actionType: 'drag' | 'resize' | null;
     isMouseDown: boolean;
     resizeChanged: boolean;

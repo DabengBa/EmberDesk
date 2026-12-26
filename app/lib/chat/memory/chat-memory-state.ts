@@ -34,7 +34,7 @@ export interface MaintenanceJob {
     resolve?: (result: MutationResult) => void;
 }
 
-export interface MaintenanceState {
+interface MaintenanceState {
     running: boolean;
     queue: MaintenanceJob[];
     abort: AbortController | null;
@@ -42,7 +42,7 @@ export interface MaintenanceState {
     retryTimer: ReturnType<typeof setTimeout> | null;
 }
 
-export interface RuntimeState {
+interface RuntimeState {
     sessionGeneration: number;
     actionRunning: { token: SessionToken; turnKey: string } | null;
     foregroundStarting: boolean;

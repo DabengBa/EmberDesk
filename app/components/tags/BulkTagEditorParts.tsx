@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { Button, IconButton, Stack, Text, TextInput } from '@astryxdesign/core';
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
@@ -22,13 +22,15 @@ export function BulkTagEditorAvatars({ avatars }: BulkTagEditorAvatarsProps) {
             className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterOverlayStyles.bulkAvatars, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`}
         >
             {avatars.map(avatar => (
-                <div
+                <Stack
                     key={avatar.id}
-                    className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''} ${stylex.props(characterListStyles.inlineAvatar).className ?? ''}`}
-                    title={avatar.name}
+                    direction="horizontal"
+                    className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''}`}
+                    xstyle={characterListStyles.inlineAvatar}
+                    {...{ title: avatar.name }}
                 >
-                    <img className={stylex.props(characterListStyles.inlineAvatarImage).className ?? ''} src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
-                </div>
+                    <img {...stylex.props(characterListStyles.inlineAvatarImage)} src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
+                </Stack>
             ))}
         </Stack>
     );
@@ -73,19 +75,20 @@ export function BulkTagEditorInput({ inputRef, query, suggestions, activeIndex, 
     };
     return (
         <Stack xstyle={s.suggestionAnchor}>
-            <input
+            <TextInput
                 ref={inputRef}
                 id="bulkTagInput"
-                className="text_pole tag_input wide100p margin0"
+                size="sm"
+                label={translate('Search / Create tags')}
+                isLabelHidden
+                controlClassName="text_pole tag_input wide100p margin0"
                 placeholder={translate('Search / Create tags')}
-                aria-label={translate('Search / Create tags')}
                 aria-controls={showSuggestions && suggestions.length ? 'bulkTagSuggestions' : undefined}
                 autoComplete="off"
-                maxLength={25}
                 type="search"
                 value={query}
                 onInput={event => event.stopPropagation()}
-                onChange={event => { setQuery(event.target.value); setActiveIndex(-1); setShowSuggestions(true); }}
+                onChange={next => { setQuery(next.slice(0, 25)); setActiveIndex(-1); setShowSuggestions(true); }}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setShowSuggestions(false)}
                 onKeyDown={onKeyDown}
@@ -114,9 +117,14 @@ function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, s
             <output {...stylex.props(s.activeSuggestion)}>
                 {suggestions[activeIndex]?.type === 'existing' ? suggestions[activeIndex].tag.name : activeIndex >= 0 ? `${translate('Create')}: ${query}` : ''}
             </output>
-            {suggestions.map((suggestion, index) => (
-                <button
+            {suggestions.map((suggestion, index) => {
+                const label = suggestion.type === 'create' ? `${translate('Create')}: ${suggestion.name}` : suggestion.tag.name;
+                return (
+                <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
+                    label={label}
                     key={suggestionId(suggestion)}
                     id={suggestionId(suggestion)}
                     tabIndex={-1}
@@ -129,10 +137,9 @@ function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, s
                         selectSuggestion(suggestion);
                         inputRef.current?.focus();
                     }}
-                >
-                    {suggestion.type === 'create' ? `${translate('Create')}: ${suggestion.name}` : suggestion.tag.name}
-                </button>
-            ))}
+                />
+                );
+            })}
         </Stack>
     );
 }
@@ -146,11 +153,9 @@ export function BulkTagEditorTagList({ tags, removeTag }: BulkTagEditorTagListPr
     return (
         <Stack id="bulkTagList" direction="horizontal" className="m-t-1 tags" xstyle={tagStyles.tags}>
             {tags.map(tag => (
-                <Stack key={tag.id} direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.tagSelected]} id={tag.id} style={{ backgroundColor: tag.color, color: tag.color2 }}>
+                <Stack key={tag.id} direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.tagSelected, s.tagColors(tag.color || null, tag.color2 || null)]} id={tag.id}>
                     <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
-                    <button type="button" className={`tag_remove ${stylex.props(s.focusable).className ?? ''}`} tabIndex={0} title={translate('Remove tag')} aria-label={`${translate('Remove tag')}: ${tag.name}`} onClick={event => { event.stopPropagation(); removeTag(tag.id); }}>
-                        <AppIcon name="circle-xmark" size="sm" />
-                    </button>
+                    <IconButton type="button" variant="ghost" size="sm" className={`tag_remove ${stylex.props(s.focusable).className ?? ''}`} tabIndex={0} tooltip={translate('Remove tag')} label={`${translate('Remove tag')}: ${tag.name}`} icon={<AppIcon name="circle-xmark" size="sm" />} onClick={event => { event.stopPropagation(); removeTag(tag.id); }} />
                 </Stack>
             ))}
         </Stack>

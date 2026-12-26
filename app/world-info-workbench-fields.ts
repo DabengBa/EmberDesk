@@ -1,6 +1,4 @@
 import { translate } from './lib/i18n/index.ts';
-import * as stylex from '@stylexjs/stylex';
-import type { CompiledStyles } from '@stylexjs/stylex';
 import { z } from 'zod';
 import { customTokenizer } from './lib/world-info/world-info-keywords.ts';
 
@@ -44,10 +42,4 @@ export function keywordChips(entry: WorldInfoReactEntrySummary): string[] {
         return [];
     }
     return raw.split(',').map(part => part.trim()).filter(Boolean);
-}
-
-type StyleArg = null | undefined | boolean | CompiledStyles;
-
-export function buttonClass(...styles: StyleArg[]): string {
-    return `menu_button ${stylex.props(...styles).className ?? ''}`;
 }

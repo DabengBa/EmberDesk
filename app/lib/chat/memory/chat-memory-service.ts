@@ -45,7 +45,7 @@ export interface ChatMemoryDisplayItem {
     manual: boolean;
 }
 
-export interface ChatMemoryViewTurn {
+interface ChatMemoryViewTurn {
     key: string | null;
     index: number;
     pinned: boolean;
@@ -152,11 +152,7 @@ export { applyChatMemoryToCoreChat };
 export { scheduleMemoryMaintenance };
 export { runImmediateMemoryConsolidation } from './chat-memory-maintenance.ts';
 
-/**
- * Display projection for the React main-chat list: each ACTIVE summary yields
- * a card anchored at the covered range's first visible message index
- * (messageIds are positional ids used by the store's messagesById).
- */
+// Maps ACTIVE summaries to cards anchored at each range's first visible message index.
 export function getChatMemoryDisplayItems(): ChatMemoryDisplayItem[] {
     if (!getSettings().enabled || state.main_api !== 'openai' || !Array.isArray(state.chat) || !state.chat.length) {
         return [];

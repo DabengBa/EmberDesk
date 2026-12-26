@@ -36,4 +36,7 @@ export const delMesStyles = stylex.create({
         display: 'inline-block',
         cursor: 'pointer',
     },
+    hidden: {
+        display: 'none',
+    },
 });

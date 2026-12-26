@@ -1,5 +1,4 @@
-import { Stack } from '@astryxdesign/core';
-import * as stylex from '@stylexjs/stylex';
+import { Button, Stack } from '@astryxdesign/core';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { AppIcon } from '@/components/icons/AppIcon';
@@ -20,10 +19,10 @@ export function CharacterLibraryEmptyBlock({
     useTranslated('');
     return (
         <Stack className="character_list_empty empty_block flex-container flexFlowColumn alignItemsCenter justifyCenter gap10p" xstyle={characterListStyles.rowEmpty}>
-            <Stack className="empty_block_text">{text}</Stack>
+            <Stack>{text}</Stack>
             <Stack className="empty_block_message" xstyle={characterListStyles.rowEmptyMessage}>{message}</Stack>
             {showClearFilters ? (
-                <button type="button" className={`menu_button clear_character_filters ${stylex.props(characterListStyles.clearFilters).className ?? ''}`}  onClick={onClearFilters}>{translate('Clear filters')}</button>
+                <Button type="button" variant="ghost" size="sm" className="menu_button clear_character_filters" xstyle={characterListStyles.clearFilters} onClick={onClearFilters} label={translate('Clear filters')} />
             ) : null}
         </Stack>
     );
@@ -32,8 +31,10 @@ export function CharacterLibraryEmptyBlock({
 
 export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
+            label="Back"
             className="bogus_folder_select bogus_folder_select_back flex-container wide100p alignitemsflexstart"
             id="BogusFolderBack"
             {...{ tagid: 'back' }}
@@ -56,6 +57,6 @@ export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
             <Stack direction="horizontal" className="bogus_folder_back_placeholder flex alignitemscenter textAlignCenter" xstyle={characterListStyles.backPlaceholder}>
                 Back
             </Stack>
-        </button>
+        </Button>
     );
 }

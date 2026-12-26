@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, Divider, IconButton, Stack } from '@astryxdesign/core';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
@@ -84,7 +85,7 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
 
     return (
         <Stack ref={rootRef} className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}>
-            <input ref={fileRef} id="openai_preset_import_file" type="file" accept=".json,.settings" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImport(file); }} />
+            <HiddenFileInput ref={fileRef} id="openai_preset_import_file" accept=".json,.settings" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImport(file); }} />
             <IconButton
                 variant="ghost"
                 size="sm"

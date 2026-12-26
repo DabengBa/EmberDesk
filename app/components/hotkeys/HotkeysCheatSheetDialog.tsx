@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Heading, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import {
     HotkeysProvider,
@@ -9,7 +9,7 @@ import {
     useHotkeyRecorder,
     type AppHotkeyId,
 } from '@tanstack/react-hotkeys';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { hotkeysCheatSheetStyles as s } from './hotkeys-cheatsheet.styles';
 
@@ -103,14 +103,6 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
 
     useHotkey('Escape', onClose, { ignoreInputs: false });
 
-    useLayoutEffect(() => {
-        const element = dialogRef.current;
-        if (element && !element.open) element.showModal();
-        return () => {
-            if (element?.open) element.close();
-        };
-    }, []);
-
     const groups = useMemo(() => {
         const map = new Map<string, typeof items>();
         for (const item of items) {
@@ -123,18 +115,15 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
     }, [items]);
 
     return (
-        <dialog
+        <Dialog
+            isOpen
+            onOpenChange={open => { if (!open) onClose(); }}
+            padding={0}
+            width="auto"
             ref={dialogRef}
             data-hotkeys-cheatsheet
             aria-labelledby={titleId}
             {...stylex.props(s.dialog)}
-            onCancel={event => {
-                event.preventDefault();
-                onClose();
-            }}
-            onClick={event => {
-                if (event.target === event.currentTarget) onClose();
-            }}
         >
             <Stack as="header" xstyle={s.header}>
                 <Stack>
@@ -181,7 +170,7 @@ function HotkeysCheatSheetBody({ onClose }: { onClose: () => void }) {
                     <Button variant="primary" label={translate('Done')} onClick={onClose} />
                 </Stack>
             </Stack>
-        </dialog>
+        </Dialog>
     );
 }
 

@@ -1,4 +1,4 @@
-import { Button, Stack } from '@astryxdesign/core';
+import { Button, Stack, TextInput } from '@astryxdesign/core';
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { chipInputStyles as s } from '@/styles/fields.styles';
@@ -80,15 +80,16 @@ export function TagChipInput({
                     />
                 </Stack>
             ))}
-            <input
+            <TextInput
                 ref={inputRef}
-                {...stylex.props(s.input)}
+                size="sm"
+                controlXstyle={s.input}
                 {...inputProps}
                 value={pending}
-                aria-label={inputAriaLabel ?? placeholder ?? translate('Tags')}
+                label={inputAriaLabel ?? placeholder ?? translate('Tags')}
+                isLabelHidden
                 placeholder={placeholder}
-                onChange={event => {
-                    const raw = event.target.value;
+                onChange={(raw, event) => {
                     const nativeEvent = event.nativeEvent;
                     if ('isComposing' in nativeEvent && nativeEvent.isComposing) {
                         updatePending(raw);

@@ -1,6 +1,5 @@
 import { Button, Code, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useMemo, useRef, useState, useEffect, useCallback, useId } from 'react';
-import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
 import Fuse from 'fuse.js';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -43,12 +42,13 @@ function SourceIndicator({ macro, details = false }: { macro: MacroBrowserMacro;
         name,
     ].filter(Boolean).join('\n');
     return (
-        <span
-            className={stylex.props(...visualClasses, details && styles.detailSource).className}
-            title={title}
+        <Text
+            as="span"
+            xstyle={[...visualClasses, details && styles.detailSource]}
+            {...{ title }}
         >
             <AppIcon name={iconName} size="sm" />
-        </span>
+        </Text>
     );
 }
 
@@ -78,7 +78,7 @@ function MacroItem({ macro, selected, filtered, onSelect, formatSignature, detai
             <Code xstyle={styles.signature}>{formatSignature(macro)}</Code>
             <Text xstyle={[styles.description, selected && styles.descriptionSelected]}>{macro.description || translate('No description')}</Text>
             {macro.aliasOf && (
-                <span title={t`Alias of ${'{{' + macro.aliasOf + '}}'}`}><AppIcon name="arrow-turn-up" /></span>
+                <Text as="span" {...{ title: t`Alias of ${'{{' + macro.aliasOf + '}}'}` }}><AppIcon name="arrow-turn-up" /></Text>
             )}
             <SourceIndicator macro={macro} />
         </Button>
@@ -114,7 +114,7 @@ function MacroDetails({ macro, formatSignature, categoryConfig }: { macro: Macro
                     <Stack xstyle={styles.detailLabel}>{translate('Arguments')}</Stack>
                     <Stack as="ul" xstyle={styles.detailArgs}>
                         {macro.unnamedArgDefs.map((arg: any, i: any) => (
-                            <Stack as="li" key={i} xstyle={styles.detailArg}>
+                            <Stack as="li" key={arg.name || `${arg.type ?? 'string'}:${arg.description ?? ''}:${arg.sampleValue ?? ''}`} xstyle={styles.detailArg}>
                                 <Code xstyle={styles.detailArgName}>{arg.name || `arg${i + 1}`}</Code>
                                 <TypeBadge type={arg.type ?? 'string'} />
                                 <Text xstyle={!arg.optional && styles.detailRequired}>
@@ -144,8 +144,8 @@ function MacroDetails({ macro, formatSignature, categoryConfig }: { macro: Macro
                 <Stack xstyle={styles.detailSection}>
                     <Stack xstyle={styles.detailLabel}>{translate('Example Usage')}</Stack>
                     <Stack as="ul" xstyle={styles.detailExamples}>
-                        {macro.exampleUsage.map((example: any, i: any) => (
-                            <Stack as="li" key={i} xstyle={styles.detailExample}>
+                        {macro.exampleUsage.map((example: any) => (
+                            <Stack as="li" key={String(example)} xstyle={styles.detailExample}>
                                 <Code xstyle={styles.detailExampleCode}>{example}</Code>
                             </Stack>
                         ))}

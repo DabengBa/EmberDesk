@@ -7,19 +7,19 @@ import { workspaceStartupStyles as startupStyles } from './workspace-startup.sty
 export function WorkspaceHostStartupOverlay({ startup }: { startup: 'loading' | 'ready' | 'failed' }) {
     return (
             <Stack id="workspace-startup" xstyle={startupStyles.root}>
-                <Stack className="workspace-startup-chat" xstyle={startupStyles.chat}>
+                <Stack xstyle={startupStyles.chat}>
                     {startup === 'failed' ? (
-                        <Stack className="workspace-startup-error" xstyle={startupStyles.error}>
+                        <Stack xstyle={startupStyles.error}>
                             <Text as="p" role="alert">{translate('Unable to start the workspace.')}</Text>
                             <Button variant="ghost" size="sm" className="menu_button" xstyle={startupStyles.reloadButton} onClick={() => location.reload()} label={translate('Reload page')} />
                         </Stack>
                     ) : (
                         <>
-                            <Stack className="workspace-startup-lines" xstyle={startupStyles.lines} aria-hidden="true">
+                            <Stack xstyle={startupStyles.lines} aria-hidden="true">
                                 <Stack as="span" direction="horizontal" xstyle={startupStyles.skeletonBar} />
                                 <Stack as="span" direction="horizontal" xstyle={[startupStyles.skeletonBar, startupStyles.skeletonBarShort]} />
                             </Stack>
-                            <Stack className="workspace-startup-lines workspace-startup-lines-user" xstyle={[startupStyles.lines, startupStyles.linesUser]} aria-hidden="true">
+                            <Stack xstyle={[startupStyles.lines, startupStyles.linesUser]} aria-hidden="true">
                                 <Stack as="span" direction="horizontal" xstyle={startupStyles.skeletonBar} />
                             </Stack>
                             <output className={`workspace-startup-status ${stylex.props(startupStyles.status).className ?? ''}`.trim()}>{translate('Loading workspace…')}</output>

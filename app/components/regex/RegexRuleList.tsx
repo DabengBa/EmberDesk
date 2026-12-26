@@ -1,4 +1,4 @@
-import { Button, Divider, IconButton, Stack, Text, useCollapsible } from '@astryxdesign/core';
+import { Button, CheckboxInput, Divider, IconButton, Stack, Text, useCollapsible } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
@@ -133,7 +133,7 @@ export function RegexBulkControls({ list }: { list: List }) {
             <Button id="bulk_delete_regex" label={translate('Delete')} icon={icon('trash')} isDisabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
         </Stack></>}
         <Stack className={`regex-list-status ${listClass}`} aria-live="polite">
-            {pending && <Stack className="regex-list-status-pending">{translate('Saving…')}</Stack>}
+            {pending && <Stack>{translate('Saving…')}</Stack>}
             {Object.entries(list.failures).map(([key, failure]) => <Stack key={key} className="regex-list-status-failure">{failure.stage === 'authorize' ? translate('Authorization not saved') : translate('Not saved')}: {failure.label}</Stack>)}
             {!pending && list.saved && <Stack className="regex-list-status-saved">{list.saved}</Stack>}
         </Stack>
@@ -177,7 +177,7 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
             if (Array.isArray(source) && source[0] === group.key && typeof source[1] === 'number') list.reorder(group, source[1], index);
         } catch { /* Ignore unrelated drag data. */ }
     }}>
-        {list.bulk && <input type="checkbox" className="regex-react-select" aria-label={`${translate('Select')} ${label}`} checked={list.selected.some(item => refKey(item) === refKey(ref))} disabled={list.pending} onChange={() => list.toggle(ref)} />}
+        {list.bulk && <CheckboxInput size="sm" className="regex-react-select" label={`${translate('Select')} ${label}`} isLabelHidden value={list.selected.some(item => refKey(item) === refKey(ref))} isDisabled={list.pending} onChange={() => list.toggle(ref)} />}
         <Stack as="span" className="regex-react-drag" draggable={!list.pending} aria-label={translate('Drag to reorder')} onDragStart={event => { event.dataTransfer.setData('application/x-ember-regex', JSON.stringify([group.key, index])); event.dataTransfer.effectAllowed = 'move'; }}>{icon('grip-lines')}</Stack>
         <Text className="regex_script_name" aria-label={label}>{label}</Text>
         <Stack className="regex-react-actions">

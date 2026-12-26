@@ -242,4 +242,7 @@ export const composerStyles = stylex.create({
             outline: 'none',
         },
     },
+    hidden: {
+        display: 'none',
+    },
 });

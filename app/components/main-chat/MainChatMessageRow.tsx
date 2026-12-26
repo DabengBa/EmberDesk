@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Button, Stack, Text } from '@astryxdesign/core';
+import { Button, CheckboxInput, Stack, Text } from '@astryxdesign/core';
 import type { MainChatCommands } from '../../lib/workspace/commands';
 import type { MainChatMessageRecord } from '../../stores/chat-store';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -29,6 +29,20 @@ import { AppIcon } from '@/components/icons/AppIcon';
 // early-return for React-owned rows via isReactMainChatMessageRow. A native
 // stopPropagation on <details> would additionally swallow the event before it
 // reaches the React root, killing every onClick inside — so none is attached.
+
+function editActionButtonProps(icon: string, label: string) {
+    return {
+        type: 'button' as const,
+        variant: 'ghost' as const,
+        size: 'sm' as const,
+        isIconOnly: true,
+        icon: <AppIcon name={icon} />,
+        tooltip: label,
+        'data-i18n': `[title]${label};[aria-label]${label}`,
+        tabIndex: 0,
+        onKeyDown: stopActivationKeyPropagation,
+    };
+}
 
 function MessageActionShell({
     message,
@@ -87,9 +101,8 @@ function MessageActionShell({
     return (
         <Stack
             direction="horizontal"
-            className={appendSx('mes_buttons', m3ChatStyles.actions, m3ChatStyles.mobileActions, m3ChatStyles.documentHiddenActions, m3ChatStyles.actionStripPresentation, m3ChatStyles.openMenuActions)}
+            className={appendSx('mes_buttons', m3ChatStyles.actions, m3ChatStyles.mobileActions, m3ChatStyles.documentHiddenActions, m3ChatStyles.actionStripPresentation, m3ChatStyles.openMenuActions, (message.editing || assistantMessage) && m3ChatStyles.hidden)}
             role="presentation"
-            style={{ display: message.editing || assistantMessage ? 'none' : undefined }}
             onKeyDown={event => {
                 if (event.key === 'Escape' && message.actionsExpanded) {
                     event.preventDefault();
@@ -122,8 +135,7 @@ function MessageActionShell({
             <Stack
                 ref={menuRef}
                 role="presentation"
-                className={appendSx(message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons', m3ChatStyles.extraActions, message.actionsExpanded && m3ChatStyles.extraActionsVisible)}
-                style={{ display: message.actionsExpanded ? 'flex' : 'none' }}
+                className={appendSx(message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons', m3ChatStyles.extraActions, message.actionsExpanded ? m3ChatStyles.extraActionsVisible : m3ChatStyles.hidden, message.actionsExpanded && m3ChatStyles.shownFlex)}
                 onClick={event => {
                     if ((event.target as HTMLElement | null)?.closest?.('.mes_button')) {
                         closeActionsMenu();
@@ -131,35 +143,34 @@ function MessageActionShell({
                 }}
             >
                 <Stack as="span" className={appendSx('mes_menu_group mes_menu_group_ext', m3ChatStyles.menuGroup, m3ChatStyles.extensionMenuGroup)}>
-                    <button type="button" title="Translate message" className={appendSx('mes_button mes_translate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" aria-label="Translate message" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <AppIcon name="language" size="sm" />
+                    <Button type="button" variant="ghost" size="sm" tooltip="Translate message" label="Translate message" icon={<AppIcon name="language" size="sm" />} className={appendSx('mes_button mes_translate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" aria-label="Translate message" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Translate message')}</Text>
-                    </button>
-                    <button type="button" title="Generate Image" className={appendSx('mes_button sd_message_gen', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" aria-label="Generate Image" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <AppIcon name="paintbrush" size="sm" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" tooltip="Generate Image" label="Generate Image" icon={<AppIcon name="paintbrush" size="sm" />} className={appendSx('mes_button sd_message_gen', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" aria-label="Generate Image" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Generate Image')}</Text>
-                    </button>
-                    <button type="button" title="Narrate" className={appendSx('mes_button mes_narrate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" aria-label="Narrate" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <AppIcon name="bullhorn" size="sm" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" tooltip="Narrate" label="Narrate" icon={<AppIcon name="bullhorn" size="sm" />} className={appendSx('mes_button mes_narrate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" aria-label="Narrate" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Narrate')}</Text>
-                    </button>
+                    </Button>
                 </Stack>
                 <Stack as="span" className={appendSx('mes_menu_group', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)}>
-                    <button type="button" title="Prompt" className={appendSx('mes_button mes_prompt', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Prompt;[aria-label]Prompt" aria-label="Prompt" tabIndex={0} onKeyDown={stopActivationKeyPropagation} style={{ display: message.promptButtonVisible ? undefined : 'none' }}>
-                        <AppIcon name="square-poll-horizontal" size="sm" />
+                    <Button type="button" variant="ghost" size="sm" tooltip="Prompt" label="Prompt" icon={<AppIcon name="square-poll-horizontal" size="sm" />} className={appendSx('mes_button mes_prompt', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, !message.promptButtonVisible && m3ChatStyles.hidden)} data-i18n="[title]Prompt;[aria-label]Prompt" aria-label="Prompt" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Prompt')}</Text>
-                    </button>
-                    <button type="button" title="Create branch" className={appendSx('mes_button mes_create_branch', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Create Branch;[aria-label]Create branch" aria-label="Create branch" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <AppIcon name="code-branch" size="sm" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" tooltip="Create branch" label="Create branch" icon={<AppIcon name="code-branch" size="sm" />} className={appendSx('mes_button mes_create_branch', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Create Branch;[aria-label]Create branch" aria-label="Create branch" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Create branch')}</Text>
-                    </button>
+                    </Button>
                 </Stack>
 
                 <Stack as="span" className={appendSx('mes_menu_group', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)}>
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         className={appendSx('mes_button mes_copy', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)}
-                        title="Copy"
+                        tooltip="Copy"
+                        label="Copy"
+                        icon={<AppIcon name="copy" size="sm" />}
                         data-i18n="[title]Copy;[aria-label]Copy"
                         aria-label="Copy"
                         tabIndex={0}
@@ -170,13 +181,16 @@ function MessageActionShell({
                         }}
                         onKeyDown={stopActivationKeyPropagation}
                     >
-                        <AppIcon name="copy" size="sm" />
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Copy')}</Text>
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         className={appendSx('mes_button mes_edit_delete', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.destructiveAction)}
-                        title="Delete this message"
+                        tooltip="Delete this message"
+                        label="Delete this message"
+                        icon={<AppIcon name="trash-can" size="sm" />}
                         data-i18n="[title]Delete this message;[aria-label]Delete this message"
                         aria-label="Delete this message"
                         tabIndex={0}
@@ -186,9 +200,8 @@ function MessageActionShell({
                         }}
                         onKeyDown={stopActivationKeyPropagation}
                     >
-                        <AppIcon name="trash-can" size="sm" />
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Delete this message')}</Text>
-                    </button>
+                    </Button>
                 </Stack>
             </Stack>
             <Button
@@ -283,7 +296,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
     };
 
     return (
-        <div
+        <Stack
+            direction="horizontal"
             ref={rowRef}
             role="presentation"
             {...roleAttributes}
@@ -325,8 +339,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                 }
             }}
         >
-            <Stack className="for_checkbox" style={{ display: bulk.active ? 'none' : 'block' }} />
-            <input type="checkbox" className={appendSx('del_checkbox', m3ChatStyles.bulkCheckbox)} data-i18n="[aria-label]Select message" aria-label="Select message" style={{ display: bulk.active ? 'grid' : 'none' }} checked={bulkSelected} disabled={bulk.busy || !canSelectBulkMessage} readOnly />
+            <Stack className={appendSx('for_checkbox', bulk.active ? m3ChatStyles.hidden : m3ChatStyles.shownBlock)} />
+            <CheckboxInput label={translate('Select message')} isLabelHidden className={appendSx('del_checkbox', m3ChatStyles.bulkCheckbox, bulk.active ? m3ChatStyles.shownGrid : m3ChatStyles.hidden)} data-i18n="[aria-label]Select message" aria-label="Select message" value={bulkSelected} isDisabled={bulk.busy || !canSelectBulkMessage} isReadOnly />
             <Stack className={appendSx('mesAvatarWrapper', m3ChatStyles.avatarColumn, m3ChatStyles.documentHiddenAvatar, isLast && m3ChatStyles.avatarColumnLast)}>
                 <Stack className={appendSx('avatar', m3ChatStyles.avatar)}>
                     {avatarFailed ? (
@@ -340,20 +354,20 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                         />
                     )}
                 </Stack>
-                <div className={appendSx('mes_timer', m3ChatStyles.timer)} title={message.timerTitle || undefined}>{message.timer}</div>
+                <Text as="div" type="inherit" className={appendSx('mes_timer', m3ChatStyles.timer)} {...{ title: message.timerTitle || undefined }}>{message.timer}</Text>
             </Stack>
             <Stack className={appendSx('mes_block', m3ChatStyles.block, m3ChatStyles.documentBlock, m3ChatStyles.openMenuBlock, roleBubbleStyle(message), turnCard && m3ChatStyles.turnCardBlock, turnCard && message.role === 'user' && m3ChatStyles.turnCardUserBlock)}>
                 <Stack direction="horizontal" className={appendSx('ch_name', m3ChatStyles.nameRow, m3ChatStyles.documentNameRow)}>
-                    <Stack direction="horizontal" className="flex-container flex1 alignitemscenter">
-                        <Stack direction="horizontal" className="flex-container alignItemsBaseline">
+                    <Stack direction="horizontal" align="center" xstyle={m3ChatStyles.nameGrow}>
+                        <Stack direction="horizontal" xstyle={m3ChatStyles.alignBaseline}>
                             <Text as="span" className={appendSx('name_text', m3ChatStyles.name, m3ChatStyles.documentHiddenName, roleNameStyle(message))}>{message.name}</Text>
 
                             <small className={appendSx('timestamp', m3ChatStyles.timestamp, m3ChatStyles.timestampToggle, m3ChatStyles.documentHiddenTimestamp)} title={message.timestampTitle}>{message.timestamp}</small>
                         </Stack>
                     </Stack>
-                    <Stack direction="horizontal" className="flex-container alignitemscenter">
+                    <Stack direction="horizontal" align="center">
                         <MessageActionShell message={message} commands={commands} />
-                        <Stack direction="horizontal" className={appendSx('mes_edit_buttons', m3ChatStyles.editButtons)} style={{ display: message.editing ? 'inline-flex' : 'none' }}>
+                        <Stack direction="horizontal" className={appendSx('mes_edit_buttons', m3ChatStyles.editButtons, message.editing ? m3ChatStyles.shownInlineFlex : m3ChatStyles.hidden)}>
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -371,97 +385,12 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 }}
                                 onKeyDown={stopActivationKeyPropagation}
                             />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                icon={<AppIcon name="copy" />}
-                                className={appendSx('mes_edit_copy menu_button', m3ChatStyles.editButton)}
-                                tooltip="Copy this message"
-                                label="Copy this message"
-                                data-i18n="[title]Copy this message;[aria-label]Copy this message"
-                                tabIndex={0}
-                                onClick={editAction(() => commands?.duplicateMessage(messageUid))}
-                                onKeyDown={stopActivationKeyPropagation}
-                            />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                icon={<AppIcon name="lightbulb" />}
-                                className={appendSx('mes_edit_add_reasoning menu_button', m3ChatStyles.editButton)}
-                                tooltip="Add a reasoning block"
-                                label="Add a reasoning block"
-                                data-i18n="[title]Add a reasoning block;[aria-label]Add a reasoning block"
-                                tabIndex={0}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    startReasoningEdit();
-                                }}
-                                onKeyDown={stopActivationKeyPropagation}
-                            />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                icon={<AppIcon name="trash-can" />}
-                                className={appendSx('mes_edit_delete menu_button', m3ChatStyles.editButton, m3ChatStyles.destructiveAction)}
-                                tooltip="Delete this message"
-                                label="Delete this message"
-                                data-i18n="[title]Delete this message;[aria-label]Delete this message"
-                                tabIndex={0}
-                                onClick={editAction(() => commands?.deleteMessage(messageUid))}
-                                onKeyDown={stopActivationKeyPropagation}
-                            />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                onKeyDown={stopActivationKeyPropagation}
-                                icon={<AppIcon name="chevron-up" />}
-                                className={appendSx('mes_edit_up menu_button', m3ChatStyles.editButton)}
-                                tooltip="Move message up"
-                                label="Move message up"
-                                data-i18n="[title]Move message up;[aria-label]Move message up"
-                                tabIndex={0}
-                                onClick={editAction(() => commands?.moveMessage(messageUid, 'up'))}
-                            />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                icon={<AppIcon name="chevron-down" />}
-                                className={appendSx('mes_edit_down menu_button', m3ChatStyles.editButton)}
-                                tooltip="Move message down"
-                                label="Move message down"
-                                onKeyDown={stopActivationKeyPropagation}
-                                data-i18n="[title]Move message down;[aria-label]Move message down"
-                                tabIndex={0}
-                                onClick={editAction(() => commands?.moveMessage(messageUid, 'down'))}
-                            />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                isIconOnly
-                                icon={<AppIcon name="xmark" />}
-                                className={appendSx('mes_edit_cancel menu_button', m3ChatStyles.editButton, m3ChatStyles.editCancel)}
-                                tooltip="Cancel"
-                                label="Cancel"
-                                data-i18n="[title]Cancel;[aria-label]Cancel"
-                                tabIndex={0}
-                                data-action="cancel-edit"
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    void commands?.cancelMessageEdit(messageUid);
-                                }}
-                                onKeyDown={stopActivationKeyPropagation}
-                            />
+                            <Button {...editActionButtonProps('copy', 'Copy this message')} className={appendSx('mes_edit_copy menu_button', m3ChatStyles.editButton)} label="Copy this message" onClick={editAction(() => commands?.duplicateMessage(messageUid))} />
+                            <Button {...editActionButtonProps('lightbulb', 'Add a reasoning block')} className={appendSx('mes_edit_add_reasoning menu_button', m3ChatStyles.editButton)} label="Add a reasoning block" onClick={event => { event.stopPropagation(); startReasoningEdit(); }} />
+                            <Button {...editActionButtonProps('trash-can', 'Delete this message')} className={appendSx('mes_edit_delete menu_button', m3ChatStyles.editButton, m3ChatStyles.destructiveAction)} label="Delete this message" onClick={editAction(() => commands?.deleteMessage(messageUid))} />
+                            <Button {...editActionButtonProps('chevron-up', 'Move message up')} className={appendSx('mes_edit_up menu_button', m3ChatStyles.editButton)} label="Move message up" onClick={editAction(() => commands?.moveMessage(messageUid, 'up'))} />
+                            <Button {...editActionButtonProps('chevron-down', 'Move message down')} className={appendSx('mes_edit_down menu_button', m3ChatStyles.editButton)} label="Move message down" onClick={editAction(() => commands?.moveMessage(messageUid, 'down'))} />
+                            <Button {...editActionButtonProps('xmark', 'Cancel')} className={appendSx('mes_edit_cancel menu_button', m3ChatStyles.editButton, m3ChatStyles.editCancel)} label="Cancel" data-action="cancel-edit" onClick={event => { event.stopPropagation(); void commands?.cancelMessageEdit(messageUid); }} />
                         </Stack>
                     </Stack>
                 </Stack>
@@ -480,7 +409,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                             setReasoningOpen(!message.reasoningOpen);
                         }}
                     >
-                        <Stack direction="horizontal" className={appendSx('mes_reasoning_header_block flex-container', m3ChatStyles.reasoningHeaderBlock)} hidden={message.reasoningEditing} style={{ display: message.reasoningEditing ? 'none' : undefined }}>
+                        <Stack direction="horizontal" className={appendSx('mes_reasoning_header_block flex-container', m3ChatStyles.reasoningHeaderBlock, message.reasoningEditing && m3ChatStyles.hidden)} hidden={message.reasoningEditing}>
                             <Stack direction="horizontal" className={appendSx('mes_reasoning_header flex-container', m3ChatStyles.reasoningHeader)}>
                                 <Text as="span" className="mes_reasoning_header_title">{translate('Thought for some time')}</Text>
                                 <Stack className={appendSx('mes_reasoning_arrow', m3ChatStyles.reasoningArrow)}>
@@ -488,16 +417,15 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 </Stack>
                             </Stack>
                         </Stack>
-                        <Stack direction="horizontal" className={appendSx('mes_reasoning_actions flex-container', m3ChatStyles.reasoningActions)} hidden={!message.reasoningOpen || (message.reasoningEditing && message.state === 'editing')} style={{ display: !message.reasoningOpen || (message.reasoningEditing && message.state === 'editing') ? 'none' : undefined }}>
+                        <Stack direction="horizontal" className={appendSx('mes_reasoning_actions flex-container', m3ChatStyles.reasoningActions, (!message.reasoningOpen || (message.reasoningEditing && message.state === 'editing')) && m3ChatStyles.hidden)} hidden={!message.reasoningOpen || (message.reasoningEditing && message.state === 'editing')}>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 isIconOnly
                                 icon={<AppIcon name="check" />}
-                                className={appendSx('mes_reasoning_edit_done menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.editDone, m3ChatStyles.reasoningAction)}
+                                className={appendSx('mes_reasoning_edit_done menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.editDone, m3ChatStyles.reasoningAction, !message.reasoningEditing && m3ChatStyles.hidden)}
                                 hidden={!message.reasoningEditing}
-                                style={{ display: !message.reasoningEditing ? 'none' : undefined }}
                                 tooltip="Confirm"
                                 label="Confirm Edit"
                                 data-i18n="[title]Confirm Edit;[aria-label]Confirm Edit"
@@ -515,9 +443,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 size="sm"
                                 isIconOnly
                                 icon={<AppIcon name="trash-can" />}
-                                className={appendSx('mes_reasoning_delete menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.reasoningAction)}
+                                className={appendSx('mes_reasoning_delete menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.reasoningAction, !message.reasoningEditing && m3ChatStyles.hidden)}
                                 hidden={!message.reasoningEditing}
-                                style={{ display: !message.reasoningEditing ? 'none' : undefined }}
                                 tooltip="Remove reasoning"
                                 label="Remove reasoning"
                                 data-i18n="[title]Remove reasoning;[aria-label]Remove reasoning"
@@ -535,9 +462,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 size="sm"
                                 isIconOnly
                                 icon={<AppIcon name="xmark" />}
-                                className={appendSx('mes_reasoning_edit_cancel menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.editCancel, m3ChatStyles.reasoningAction)}
+                                className={appendSx('mes_reasoning_edit_cancel menu_button edit_button', m3ChatStyles.editButton, m3ChatStyles.editCancel, m3ChatStyles.reasoningAction, !message.reasoningEditing && m3ChatStyles.hidden)}
                                 hidden={!message.reasoningEditing}
-                                style={{ display: !message.reasoningEditing ? 'none' : undefined }}
                                 tooltip="Cancel edit"
                                 label="Cancel edit"
                                 data-i18n="[title]Cancel edit;[aria-label]Cancel edit"
@@ -555,9 +481,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 size="sm"
                                 isIconOnly
                                 icon={<AppIcon name="minimize" />}
-                                className={appendSx('mes_reasoning_close_all mes_button', m3ChatStyles.actionButton)}
+                                className={appendSx('mes_reasoning_close_all mes_button', m3ChatStyles.actionButton, message.reasoningEditing && m3ChatStyles.hidden)}
                                 hidden={message.reasoningEditing}
-                                style={{ display: message.reasoningEditing ? 'none' : undefined }}
                                 tooltip="Collapse all reasoning blocks"
                                 label="Collapse all reasoning blocks"
                                 data-i18n="[title]Collapse all reasoning blocks;[aria-label]Collapse all reasoning blocks"
@@ -575,9 +500,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 isIconOnly
                                 onPointerUp={event => event.stopPropagation()}
                                 icon={<AppIcon name="copy" />}
-                                className={appendSx('mes_reasoning_copy mes_button', m3ChatStyles.actionButton)}
+                                className={appendSx('mes_reasoning_copy mes_button', m3ChatStyles.actionButton, (message.reasoningEditing || !message.render?.reasoningHtml) && m3ChatStyles.hidden)}
                                 hidden={message.reasoningEditing || !message.render?.reasoningHtml}
-                                style={{ display: message.reasoningEditing || !message.render?.reasoningHtml ? 'none' : undefined }}
                                 tooltip="Copy reasoning"
                                 label="Copy reasoning"
                                 data-i18n="[title]Copy reasoning;[aria-label]Copy reasoning"
@@ -596,9 +520,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 tooltip="Edit reasoning"
                                 label="Edit reasoning"
                                 icon={<AppIcon name="pencil" />}
-                                className={appendSx('mes_reasoning_edit mes_button', m3ChatStyles.actionButton)}
+                                className={appendSx('mes_reasoning_edit mes_button', m3ChatStyles.actionButton, message.reasoningEditing && m3ChatStyles.hidden)}
                                 hidden={message.reasoningEditing}
-                                style={{ display: message.reasoningEditing ? 'none' : undefined }}
                                 data-i18n="[title]Edit reasoning;[aria-label]Edit reasoning"
                                 tabIndex={0}
                                 onClick={event => {
@@ -629,7 +552,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                 </details>
                 {message.regenerationStatus ? (
                     <output className={appendSx('generation_regeneration_status', m3ChatStyles.generationStatus)} aria-live="polite">
-                        <AppIcon name="circle-notch" className={stylex.props(m3ChatStyles.generationStatusSpinner).className} />
+                        <AppIcon name="circle-notch" xstyle={m3ChatStyles.generationStatusSpinner} />
                         <Text as="span">{message.regenerationStatus}</Text>
                     </output>
                 ) : null}
@@ -663,7 +586,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                         aria-live="polite"
                         data-recovery-stage={message.recoveryStage ?? 'primary'}
                     >
-                        <AppIcon name="circle-notch" className={stylex.props(m3ChatStyles.generationStatusSpinner).className} />
+                        <AppIcon name="circle-notch" xstyle={m3ChatStyles.generationStatusSpinner} />
                         <Text as="span">{message.recoveryStatus}</Text>
                     </output>
                 ) : null}
@@ -676,7 +599,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                 <StaticHtml className={appendSx('mes_file_wrapper', m3ChatStyles.fileWrapper)} html={render.fileHtml} />
                 <StaticHtml className="mes_bias" html={render.biasHtml} />
             </Stack>
-        </div>
+        </Stack>
     );
 }, (prev, next) => prev.message === next.message
     && prev.isLast === next.isLast

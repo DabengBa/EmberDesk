@@ -1,4 +1,4 @@
-import { Button, Divider, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Divider, Heading, Stack, Text, TextArea } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { AppIcon } from '@/components/icons/AppIcon';
@@ -47,13 +47,13 @@ function WorkspaceHostGreetingTemplates() {
             <Stack id="alternate_greetings_template" className="template_element">
                 <Stack className="alternate_grettings flexFlowColumn flex-container">
                     <Stack className="title_restorable">
-                        <Heading level={3}><Text as="span" data-i18n="Alternate Greetings" className="mdhotkey_location">Alternate Greetings</Text></Heading>
+                        <Heading level={3}><Text as="span" data-i18n="Alternate Greetings">Alternate Greetings</Text></Heading>
                         <Stack className="menu_button menu_button_icon add_alternate_greeting">
                             <AppIcon name="plus" />
                             <Text as="span" data-i18n="Add">Add</Text>
                         </Stack>
                     </Stack>
-                    <small className="justifyLeft" data-i18n="Alternate_Greetings_desc">
+                    <small data-i18n="Alternate_Greetings_desc">
                         Alternate first-message texts stored with the character card.
                     </small>
                     <Divider />
@@ -69,24 +69,24 @@ function WorkspaceHostGreetingTemplates() {
                     <details open>
                         <summary aria-labelledby="alternate_greeting_title">
                             <Stack className="title_restorable gap5px">
-                                <Stack className="flex-container alignItemsCenter">
+                                <Stack direction="horizontal" align="center">
                                     <strong id="alternate_greeting_title"><Text as="span" data-i18n="Alternate Greeting #">Alternate Greeting #</Text><Stack as="span" direction="horizontal" className="greeting_index" /></strong>
                                     <Button variant="ghost" size="sm" isIconOnly icon={<AppIcon name="expand" />} className="editor_maximize right_menu_button" tooltip="Expand the editor" label="Expand the editor" data-i18n="[title]Expand the editor;[aria-label]Expand the editor" />
                                 </Stack>
                                 <Stack as="span" direction="horizontal" className="expander" />
-                                <div className="menu_button menu_button_icon move_up_alternate_greeting" title="Move up" data-i18n="[title]Move up">
+                                <Stack direction="horizontal" className="menu_button menu_button_icon move_up_alternate_greeting" {...{ title: 'Move up' }} data-i18n="[title]Move up">
                                     <AppIcon name="chevron-up" />
-                                </div>
-                                <div className="menu_button menu_button_icon move_down_alternate_greeting" title="Move down" data-i18n="[title]Move down">
+                                </Stack>
+                                <Stack direction="horizontal" className="menu_button menu_button_icon move_down_alternate_greeting" {...{ title: 'Move down' }} data-i18n="[title]Move down">
                                     <AppIcon name="chevron-down" />
-                                </div>
+                                </Stack>
                                 <Stack className="menu_button menu_button_icon delete_alternate_greeting">
                                     <AppIcon name="trash-alt" />
                                     <Text as="span" data-i18n="Delete">Delete</Text>
                                 </Stack>
                             </Stack>
                         </summary>
-                        <textarea data-macros="" name="alternate_greetings" data-i18n="[placeholder](This will be the first message from the character that starts every chat)" placeholder="(This will be the first message from the character that starts every chat)" className="text_pole textarea_compact alternate_greeting_text" defaultValue="" autoComplete="off" rows={12}></textarea>
+                        <TextArea label="Alternate greeting" isLabelHidden value={undefined as never} data-macros="" htmlName="alternate_greetings" data-i18n="[placeholder](This will be the first message from the character that starts every chat)" placeholder="(This will be the first message from the character that starts every chat)" controlClassName="text_pole textarea_compact alternate_greeting_text" autoComplete="off" rows={12} />
                     </details>
                 </Stack>
             </Stack>

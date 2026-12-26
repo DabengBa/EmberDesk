@@ -13,20 +13,20 @@ export function WorkspaceHostTagViewTemplates() {
         <Stack id="tag_view_template" className="template_element">
             <Stack className={`tag_view_item ${stylex.props(tagStyles.tagViewItem).className ?? ''}`}>
                 <Stack className="drag-handle" data-i18n="[title]Drag to reorder tag">☰</Stack>
-                <div title="Tag as folder" className="tag_as_folder right_menu_button" data-i18n="[title]Use tag as folder">
+                <Stack direction="horizontal" {...{ title: 'Tag as folder' }} className="tag_as_folder right_menu_button" data-i18n="[title]Use tag as folder">
                     <AppIcon name="folder-open" />
-                    <Stack as="span" direction="horizontal" className="tag_folder_indicator" />
-                </div>
+                    <Stack as="span" direction="horizontal" />
+                </Stack>
                 <Stack className="right_menu_button eye-toggle">
                     <AppIcon name="eye" />
                 </Stack>
                 <Stack className={`tag_view_color_picker ${stylex.props(tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color" />
                 <Stack className={`tag_view_color_picker ${stylex.props(tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color2" />
-                <div className={`tag_view_name ${stylex.props(tagStyles.tagViewName).className ?? ''}`} contentEditable="true"></div>
-                <Stack className={`tag_view_counter ${stylex.props(tagStyles.tagViewCounter).className ?? ''}`}><Stack as="span" direction="horizontal" className="tag_view_counter_value" />&nbsp;<Text as="span" data-i18n="tag_entries">entries</Text></Stack>
-                <div title="Delete tag" className={`tag_delete right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`} data-i18n="[title]Delete tag">
+                <Text as="div" type="inherit" className="tag_view_name" xstyle={tagStyles.tagViewName} {...{ contentEditable: true }}>{null}</Text>
+                <Stack xstyle={tagStyles.tagViewCounter}><Stack as="span" direction="horizontal" />&nbsp;<Text as="span" data-i18n="tag_entries">entries</Text></Stack>
+                <Stack direction="horizontal" {...{ title: 'Delete tag' }} className="tag_delete right_menu_button" xstyle={tagStyles.tagDelete} data-i18n="[title]Delete tag">
                     <AppIcon name="trash-can" />
-                </div>
+                </Stack>
             </Stack>
         </Stack>
         </>

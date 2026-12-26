@@ -7,6 +7,12 @@ const smallPhone = '@media (max-width: 480px)';
  * to legacy popup markup so the styles do not leak into unrelated dialogs.
  */
 export const popupLayoutStyles = stylex.create({
+    hidden: {
+        display: 'none',
+    },
+    shownBlock: {
+        display: 'block',
+    },
     dialogColor: {
         ':is(dialog)': { color: 'var(--SmartThemeBodyColor)' },
     },

@@ -1,3 +1,4 @@
+import { Text, TextArea } from '@astryxdesign/core';
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import type { MacroBrowserProps } from '../macros/MacroBrowser';
@@ -16,13 +17,13 @@ const MacroBrowserPanel = lazy(() => import('../macros/MacroBrowser').then(m => 
  * defense against executable markup, not a replacement for that policy.
  */
 export function StaticHtml({ html, className }: { html: string; className?: string }) {
-    const ref = useRef<HTMLDivElement>(null);
+    const ref = useRef<HTMLElement>(null);
     useLayoutEffect(() => {
         const element = ref.current;
         if (!element) {
             return;
         }
-        const last = element as HTMLDivElement & { __edHtml?: string };
+        const last = element as HTMLElement & { __edHtml?: string };
         if (last.__edHtml !== html) {
             const fragment = DOMPurify.sanitize(html, {
                 RETURN_DOM_FRAGMENT: true,
@@ -43,7 +44,7 @@ export function StaticHtml({ html, className }: { html: string; className?: stri
             last.__edHtml = html;
         }
     }, [html]);
-    return <div ref={ref} className={className} />;
+    return <Text as="div" type="inherit" ref={ref} className={className}>{null}</Text>;
 }
 
 /**
@@ -69,17 +70,19 @@ export function DraftTextarea({
     initialText: string;
     onEdit: (text: string) => void;
 }) {
-    const [frozenInitial] = useState(initialText);
+    const [draftValue, setDraftValue] = useState(initialText);
     return (
-        <textarea
+        <TextArea
             id={id}
-            className={className}
+            label={ariaLabel}
+            isLabelHidden
+            controlClassName={className}
             data-i18n={`[aria-label]${ariaLabel}`}
             aria-label={ariaLabel}
-            defaultValue={frozenInitial}
-            onChange={event => {
-                event.stopPropagation();
-                onEdit(event.target.value);
+            value={draftValue}
+            onChange={next => {
+                setDraftValue(next);
+                onEdit(next);
             }}
         />
     );

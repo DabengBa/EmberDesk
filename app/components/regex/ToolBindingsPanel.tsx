@@ -50,7 +50,7 @@ export function ToolBindingsPanel({ bridge }: { bridge: ToolBindingsBridge }) {
             return <Stack key={binding.id} data-tool-binding-row="" xstyle={toolBindingStyles.row}>
                 <Stack data-tool-binding-name="" xstyle={[toolBindingStyles.name, !binding.enabled && toolBindingStyles.disabledName]}>
                     <Text xstyle={toolBindingStyles.nameText} aria-label={name}>{name}</Text>
-                    {binding.stealth && <span title={translate('Stealth: hidden from chat, no follow-up generation')}><AppIcon name="ghost" size="xsm" /></span>}
+                    {binding.stealth && <Text as="span" type="inherit" {...{ title: translate('Stealth: hidden from chat, no follow-up generation') }}><AppIcon name="ghost" size="xsm" /></Text>}
                 </Stack>
                 <Stack xstyle={regexSettingsStyles.actions}>
                     <FieldSwitch variant="success" checked={binding.enabled} ariaLabel={`${translate('Enabled')}: ${binding.displayName || binding.name}`} onToggle={enabled => service.save({ ...binding, enabled })} />

@@ -1,4 +1,4 @@
-import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { createHistoryPanelController } from '../../lib/history-panel-service';
@@ -10,6 +10,7 @@ import { popupSafariStyles } from '../local-dialogs/popup-safari.styles';
 import { ChatBackupsBrowser, type ChatBackupsCommands } from '../chat-backups/ChatBackupsBrowser';
 import { LiveSelectChatList, type SelectChatListItem, type SelectChatListBridge, type SelectChatListState } from './SelectChatList';
 import { AppIcon } from '@/components/icons/AppIcon';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
 
 export interface RecoveryDraftBridge {
     list(): Promise<RecoveryDraft[]>;
@@ -98,9 +99,9 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
             {' '}<Button type="button" variant="ghost" size="sm" label={translate(shown === draft.id ? 'Hide unsent text' : 'Show unsent text')} xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.ghostButton]} aria-expanded={shown === draft.id} onClick={() => setShown(shown === draft.id ? null : draft.id)}>{translate(shown === draft.id ? 'Hide unsent text' : 'Show unsent text')}</Button>
             {shown === draft.id && <Stack xstyle={m3SelectChatStyles.recoveryText}>
                 <Text as="p">{translate('Select and copy the text you need. Nothing is inserted or overwritten automatically. Export contains the complete recovery data.')}</Text>
-                {getRecoveryUnsentText(draft.snapshot).map((item, index) => <label key={`${item.kind}-${item.messageId ?? ''}-${index}`} {...stylex.props(m3SelectChatStyles.recoveryUnsentLabel)}>
+                {getRecoveryUnsentText(draft.snapshot).map((item) => <label key={`${item.kind}-${item.messageId ?? 'composer'}`} {...stylex.props(m3SelectChatStyles.recoveryUnsentLabel)}>
                     {item.kind === 'composer' ? translate('Composer draft') : `${translate(item.kind === 'message' ? 'Message edit draft' : 'Reasoning edit draft')} ${item.messageId}`}
-                    <textarea className="text_pole" readOnly value={item.text} onFocus={event => event.currentTarget.select()} {...stylex.props(m3SelectChatStyles.recoveryUnsentText)} />
+                    <TextArea label={translate('Recovery draft text')} isLabelHidden isReadOnly value={item.text} onFocus={event => event.currentTarget.select()} controlClassName={`text_pole ${stylex.props(m3SelectChatStyles.recoveryUnsentText).className ?? ''}`.trim()} />
                 </label>)}
                 {getRecoveryUnsentText(draft.snapshot).length === 0 && <Text as="p">{translate('No unsent text was captured in this snapshot.')}</Text>}
             </Stack>}
@@ -126,30 +127,30 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
     const { searchQuery, busy, items } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
     return (
         <>
-            <div name="selectChatPopupHeader" {...stylex.props(m3SelectChatStyles.header)}>
+            <Stack direction="horizontal" {...{ name: 'selectChatPopupHeader' }} xstyle={m3SelectChatStyles.header}>
                 <Heading level={2} id="selectChatPopupHeaderText" xstyle={m3SelectChatStyles.title}>
                     {listState.avatarImg && <img {...stylex.props(m3SelectChatStyles.titleAvatar)} src={listState.avatarImg} alt="" />}
                     <Text as="span" xstyle={m3SelectChatStyles.titleText}><Text as="span" id="ChatHistoryCharName">{listState.characterName ? `${listState.characterName} · ` : ''}</Text>{translate('Chat History')} <Text as="span" xstyle={m3SelectChatStyles.count}>({items.length})</Text></Text>
                 </Heading>
-                <IconButton id="select_chat_cross" variant="ghost" xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]} className="chat-history-close" label={translate('Close')} onClick={onClose} icon={<AppIcon name="xmark" />} />
-            </div>
+                <IconButton id="select_chat_cross" variant="ghost" xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]} label={translate('Close')} onClick={onClose} icon={<AppIcon name="xmark" />} />
+            </Stack>
             <Stack direction="horizontal" xstyle={m3SelectChatStyles.toolbar}>
                 <Stack id="select_chat_import" xstyle={m3SelectChatStyles.import}>
                     <form id="form_import_chat" method="post" encType="multipart/form-data" hidden onSubmit={(event) => event.preventDefault()}>
-                        <input type="file" id="chat_import_file" accept=".json, .jsonl, .zip" multiple name="avatar" ref={importInput} onChange={event => onImportFile(event.currentTarget)} />
-                        <input id="chat_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" hidden />
-                        <input id="chat_import_avatar_url" name="avatar_url" className="text_pole" defaultValue="" autoComplete="off" hidden />
-                        <input id="chat_import_character_name" name="character_name" className="text_pole" defaultValue="" autoComplete="off" hidden />
+                        <HiddenFileInput id="chat_import_file" accept=".json, .jsonl, .zip" multiple name="avatar" ref={importInput} onChange={event => onImportFile(event.currentTarget)} />
+                        <input type="hidden" id="chat_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" />
+                        <input type="hidden" id="chat_import_avatar_url" name="avatar_url" className="text_pole" defaultValue="" autoComplete="off" />
+                        <input type="hidden" id="chat_import_character_name" name="character_name" className="text_pole" defaultValue="" autoComplete="off" />
                     </form>
                 </Stack>
-                <input type="search" id="select_chat_search" ref={searchInput} {...stylex.props(m3SelectChatStyles.search)} aria-label={searchLabel} placeholder={`${searchLabel}…`} autoComplete="off" value={searchQuery} onChange={event => onSearch(event.currentTarget.value)} />
+                <TextInput type="search" id="select_chat_search" label={searchLabel} isLabelHidden ref={searchInput} controlClassName={stylex.props(m3SelectChatStyles.search).className} aria-label={searchLabel} placeholder={`${searchLabel}…`} autoComplete="off" value={searchQuery} onChange={next => onSearch(next)} />
                 <Button id="newChatFromManageScreenButton" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label={translate('New Chat')} onClick={onNewChat} icon={<AppIcon name="plus" />} />
                 <Button id="chat_import_button" xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} variant="ghost" label={translate('Import Chat')} onClick={() => importInput.current?.click()} icon={<AppIcon name="file-import" />}>{translate('Import')}</Button>
                 {backupCommands && <ChatBackupsBrowser commands={backupCommands} triggerStyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]} />}
             </Stack>
             {recovery && <><PendingHistoryDeletes bridge={recovery} /><RecoveryDrafts bridge={recovery} /></>}
 
-            <Stack id="select_chat_div" aria-busy={busy} className={stylex.props(m3SelectChatStyles.list, popupSafariStyles.selectChatList).className}>
+            <Stack id="select_chat_div" aria-busy={busy} {...stylex.props(m3SelectChatStyles.list, popupSafariStyles.selectChatList)}>
                 <LiveSelectChatList controller={controller} state={{ ...listState, items: [], searchQuery: '', highlightNames: [], loading: false }} bridge={{ ...listBridge, controller }} />
             </Stack>
         </>

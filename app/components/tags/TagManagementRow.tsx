@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { Button, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -29,11 +29,13 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
     children?: ReactNode;
 }) {
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
+            size="sm"
+            label={ariaLabel}
             className={`${className} ${stylex.props(s.focusable).className ?? ''}`}
             tabIndex={tabIndex ?? 0}
-            title={title}
+            {...{ title }}
             aria-label={ariaLabel}
             onMouseDown={onMouseDown}
             onClick={event => {
@@ -42,7 +44,7 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
             }}
         >
             {children}
-        </button>
+        </Button>
     );
 }
 
@@ -185,12 +187,14 @@ export function TagManagementRow({
                 onDrop(tag.id);
             }}
         >
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="sm"
+                label={translate('Drag to reorder tag')}
                 className={`drag-handle ${stylex.props(s.focusable).className ?? ''}`}
                 tabIndex={0}
                 draggable={!disabled}
-                title={translate('Drag to reorder tag')}
+                {...{ title: translate('Drag to reorder tag') }}
                 aria-label={translate('Drag to reorder tag')}
                 onDragStart={event => {
                     event.dataTransfer.effectAllowed = 'move';
@@ -210,7 +214,7 @@ export function TagManagementRow({
                 }}
             >
                 ☰
-            </button>
+            </Button>
             <IconAction
                 className={`tag_as_folder right_menu_button ${stylex.props(tagStyles.tagAsFolder).className ?? ''}`}
                 title={translate(folder.tooltip)}
@@ -220,8 +224,7 @@ export function TagManagementRow({
                 <AppIcon name={folder.className} />
                 <Text
                     as="span"
-                    className="tag_folder_indicator"
-                    style={{ color: folder.color, fontSize: `calc(var(--mainFontSize) * ${folder.size})` }}
+                    xstyle={s.folderIconStyle(folder.color || null, `calc(var(--mainFontSize) * ${folder.size})`)}
                 >
                     {folder.icon}
                 </Text>
@@ -249,14 +252,15 @@ export function TagManagementRow({
                 />
             </Stack>
             {editing ? (
-                <input
+                <TextInput
                     ref={inputRef}
-                    className={`tag_view_name text_pole ${stylex.props(s.nameInput).className ?? ''}`}
+                    size="sm"
+                    label={translate('Tag name')}
+                    isLabelHidden
+                    controlClassName={`tag_view_name text_pole ${stylex.props(s.nameInput).className ?? ''}`}
                     value={draft}
-                    aria-label={translate('Tag name')}
-                    style={{ backgroundColor: tag.color, color: tag.color2 }}
-
-                    onChange={event => setDraft(event.target.value)}
+                    controlStyle={{ backgroundColor: tag.color, color: tag.color2 }}
+                    onChange={setDraft}
                     onInput={event => event.stopPropagation()}
                     onBlur={event => {
                         event.stopPropagation();
@@ -275,23 +279,23 @@ export function TagManagementRow({
                     }}
                 />
             ) : (
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    label={tag.name}
                     className={`tag_view_name ${stylex.props(s.focusable, s.name, tagStyles.tagViewName).className ?? ''}`}
                     tabIndex={0}
-                    title={translate('Click name to rename.')}
-                    style={{ backgroundColor: tag.color, color: tag.color2 }}
+                    {...{ title: translate('Click name to rename.') }}
+                    xstyle={s.tagColors(tag.color || null, tag.color2 || null)}
                     onClick={event => {
                         event.stopPropagation();
                         startEditing();
                     }}
                     onBlur={event => event.stopPropagation()}
-                >
-                    {tag.name}
-                </button>
+                />
             )}
-            <Stack direction="horizontal" className="tag_view_counter" xstyle={[s.counter, tagStyles.tagViewCounter]}>
-                <Text as="span" className="tag_view_counter_value">{tag.count}</Text>&nbsp;
+            <Stack direction="horizontal" xstyle={[s.counter, tagStyles.tagViewCounter]}>
+                <Text as="span">{tag.count}</Text>&nbsp;
                 <Text as="span" data-i18n="tag_entries">{translate('entries')}</Text>
             </Stack>
             <IconAction

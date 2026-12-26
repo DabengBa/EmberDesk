@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Stack, Text, TextInput } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
@@ -50,21 +50,23 @@ function RecoveryField({
         {(field: any) => (
             <Stack {...stylex.props(loginStyles.field)}>
                 <label htmlFor={id} {...stylex.props(loginStyles.fieldLabel)}>{translate(label)}</label>
-                <input
-                    {...stylex.props(loginStyles.input)}
+                <TextInput
+                    label={translate(label)}
+                    isLabelHidden
+                    controlXstyle={loginStyles.input}
                     id={id}
-                    name={id}
-                    type={inputType}
+                    htmlName={id}
+                    type={inputType as 'text' | 'password'}
                     autoComplete={autoComplete}
                     placeholder={translate(placeholder)}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    disabled={disabled}
-                    onChange={event => {
-                        field.handleChange(event.target.value);
-                        onChange(event.target.value);
+                    isDisabled={disabled}
+                    onChange={value => {
+                        field.handleChange(value);
+                        onChange(value);
                     }}
                     {...extraInputProps}
                 />
@@ -88,7 +90,7 @@ export function RecoveryForm({
 }: RecoveryFormProps) {
     useTranslated('');
     return (
-        <Stack as="section" {...stylex.props(loginStyles.card, !recoveryVisible && loginStyles.hidden)} style={!recoveryVisible ? { display: 'none' } : undefined} id="recoveryCard" aria-labelledby="recovery-title">
+        <Stack as="section" {...stylex.props(loginStyles.card, !recoveryVisible && loginStyles.hidden)} id="recoveryCard" aria-labelledby="recovery-title">
             <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="recovery-title" {...stylex.props(loginStyles.headerTitle)}>{translate('Reset password')}</Heading>
@@ -99,7 +101,7 @@ export function RecoveryForm({
                     <RecoveryField form={form} name="handle" id="recoverHandle" label="Username" inputType="text" autoComplete="username" placeholder="Please enter a username"
                         disabled={isSubmitting || currentStep === 2} invalid={invalidField === 'handle'}
                         describedBy={invalidField === 'handle' ? 'recoveryError' : undefined}
-                        extraInputProps={{ required: true, 'aria-required': 'true' }}
+                        extraInputProps={{ isRequired: true, 'aria-required': 'true' }}
                         onChange={onHandleChange} />
                 </Stack>
 
@@ -107,11 +109,11 @@ export function RecoveryForm({
                     {translate('Recovery codes are printed to the server console. They are not sent by email or SMS; ask your administrator for one.')}
                 </Text>
 
-                <Stack id="recoveryStep1" {...stylex.props(loginStyles.actions, currentStep !== 1 && loginStyles.hidden)} style={currentStep !== 1 ? { display: 'none' } : undefined}>
+                <Stack id="recoveryStep1" {...stylex.props(loginStyles.actions, currentStep !== 1 && loginStyles.hidden)}>
                     <Button type="submit" variant="primary" {...stylex.props(loginStyles.btn)} id="sendCodeBtn" isDisabled={isSubmitting} aria-describedby="recoveryCodeHint" label={translate('Generate recovery code')} />
                 </Stack>
 
-                <Stack id="recoveryStep2" {...stylex.props(currentStep !== 2 && loginStyles.hidden)} style={currentStep !== 2 ? { display: 'none' } : undefined}>
+                <Stack id="recoveryStep2" {...stylex.props(currentStep !== 2 && loginStyles.hidden)}>
                     <Stack {...stylex.props(loginStyles.fieldStack)}>
                         <RecoveryField form={form} name="code" id="recoveryCode" label="Recovery code" inputType="text" autoComplete="one-time-code" placeholder="000000"
                             disabled={isSubmitting} invalid={invalidField === 'code'}

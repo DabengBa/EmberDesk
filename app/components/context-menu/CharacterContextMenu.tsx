@@ -1,5 +1,4 @@
-import { Stack } from '@astryxdesign/core';
-import * as stylex from '@stylexjs/stylex';
+import { Button, Stack } from '@astryxdesign/core';
 import { characterOverlayStyles } from '@/styles/character-contract.styles';
 import { useTranslated } from '../../lib/i18n/index.ts';
 /**
@@ -10,10 +9,10 @@ import { useTranslated } from '../../lib/i18n/index.ts';
 export function CharacterContextMenu() {
     return (
         <Stack as="ul" xstyle={characterOverlayStyles.contextMenuList}>
-            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><button id="character_context_menu_favorite" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Favorite')}</button></Stack>
-            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><button id="character_context_menu_tag" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Tag')}</button></Stack>
-            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><button id="character_context_menu_duplicate" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Duplicate')}</button></Stack>
-            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><button id="character_context_menu_delete" className={`${stylex.props(characterOverlayStyles.contextMenuButton, characterOverlayStyles.contextMenuDelete).className ?? ''}`}>{useTranslated('Delete')}</button></Stack>
+            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><Button variant="ghost" id="character_context_menu_favorite" xstyle={characterOverlayStyles.contextMenuButton} label={useTranslated('Favorite')} /></Stack>
+            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><Button variant="ghost" id="character_context_menu_tag" xstyle={characterOverlayStyles.contextMenuButton} label={useTranslated('Tag')} /></Stack>
+            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><Button variant="ghost" id="character_context_menu_duplicate" xstyle={characterOverlayStyles.contextMenuButton} label={useTranslated('Duplicate')} /></Stack>
+            <Stack as="li" xstyle={characterOverlayStyles.contextMenuRow}><Button variant="ghost" id="character_context_menu_delete" xstyle={[characterOverlayStyles.contextMenuButton, characterOverlayStyles.contextMenuDelete]} label={useTranslated('Delete')} /></Stack>
         </Stack>
     );
 }

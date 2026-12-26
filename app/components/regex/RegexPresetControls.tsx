@@ -1,4 +1,4 @@
-import { IconButton, Stack } from '@astryxdesign/core';
+import { IconButton, Selector, Stack } from '@astryxdesign/core';
 import { useEffect, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -28,10 +28,17 @@ export function RegexPresetControls({ controller, onError }: { controller?: Rege
     }
     return <Stack id="regex_presets_block" xstyle={sx.presetRow}>
         <label htmlFor="regex_presets" {...stylex.props(sx.presetLabel)}>{translate('Regex Presets')}</label>
-        <select id="regex_presets" {...stylex.props(sx.select)} value={state.selected} disabled={!controller || pending} onChange={event => { const id = event.target.value; void command(() => controller?.select(id)); }}>
-            {!state.presets.length && <option value="">{translate('No presets')}</option>}
-            {state.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-        </select>
+        <Selector
+            id="regex_presets"
+            size="sm"
+            label={translate('Regex Presets')}
+            isLabelHidden
+            controlClassName={stylex.props(sx.select).className}
+            value={state.selected}
+            isDisabled={!controller || pending}
+            options={state.presets.length ? state.presets.map(preset => ({ value: preset.id, label: preset.name })) : [{ value: '', label: translate('No presets') }]}
+            onChange={id => { void command(() => controller?.select(id)); }}
+        />
         <Stack xstyle={sx.actions}>
             {actions.map(({ key, label, icon }) => <IconButton
                 key={key}

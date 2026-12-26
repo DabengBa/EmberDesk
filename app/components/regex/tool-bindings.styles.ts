@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-export const toolBindingStyles = stylex.create({
+const combinedToolBindingStyles = stylex.create({
     toolbar: { display: 'flex', alignItems: 'center', gap: '12px' },
     forceControl: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, overflowWrap: 'anywhere', color: 'rgb(234 228 220 / 60%)' },
     add: { marginInlineEnd: 0, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.2, textDecorationLine: 'none' },
@@ -21,9 +21,6 @@ export const toolBindingStyles = stylex.create({
     },
 
     disabledName: { opacity: 0.55 },
-});
-
-export const toolBindingEditorStyles = stylex.create({
     editor: { display: 'grid', gap: '10px', minWidth: 0, paddingBlockEnd: '4px' },
     title: { margin: 0 },
     intro: { color: 'var(--SmartThemeBodyColor)', opacity: 0.72, lineHeight: 1.5 },
@@ -54,3 +51,6 @@ export const toolBindingEditorStyles = stylex.create({
     option: { display: 'flex', alignItems: 'center', gap: '6px', minHeight: '32px', cursor: 'pointer' },
     checkbox: { accentColor: 'var(--SmartThemeQuoteColor)', flexShrink: 0, margin: 0 },
 });
+
+export const toolBindingStyles = combinedToolBindingStyles;
+export const toolBindingEditorStyles = combinedToolBindingStyles;

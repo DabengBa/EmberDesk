@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Heading, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,10 +48,8 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     useEffect(() => {
         const dialog = dialogRef.current;
         const trigger = returnFocus.current ?? document.activeElement;
-        dialog?.showModal();
         dialog?.querySelector<HTMLElement>('textarea, input:not([type="hidden"]), select, button:not([disabled])')?.focus();
         return () => {
-            dialog?.close();
             const target = trigger instanceof HTMLElement && trigger.isConnected
                 ? trigger : document.querySelector<HTMLButtonElement>('[data-chat-backups-toggle]');
             target?.focus();
@@ -59,60 +57,43 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     }, [returnFocus]);
 
     return createPortal(
-        <dialog
+        <Dialog
+            isOpen
+            onOpenChange={open => { if (!open) onClose(); }}
+            padding={0}
+            width="auto"
             ref={dialogRef}
             {...stylex.props(styles.dialogOverlay)}
             role={destructive ? 'alertdialog' : 'dialog'}
             aria-labelledby={titleId}
-            onCancel={event => { event.preventDefault(); onClose(); }}
             onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-            onClickCapture={event => { if (event.target === event.currentTarget) onClose(); }}
         >
             <Stack xstyle={[styles.dialog, destructive && styles.dialogCompact]}>
                 <Heading level={3} id={titleId} xstyle={styles.dialogTitle}>{title}</Heading>
                 {children}
             </Stack>
-        </dialog>,
+        </Dialog>,
         document.body,
     );
 }
 
-export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowserProps) {
-    const queryClient = useQueryClient();
-    const [isOpen, setIsOpen] = useState(false);
-    const [viewing, setViewing] = useState<{ name: string; content: string } | null>(null);
-    const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
-    const dialogTriggerRef = useRef<HTMLElement | null>(null);
-    const [actionError, setActionError] = useState('');
-    const [status, setStatus] = useState('');
-    const busyRef = useRef(false);
-    const listId = useId();
-
-    const backupsQuery = useQuery<ChatBackupInfo[]>({
-        queryKey: chatBackupsQueryKey(),
-        enabled: isOpen,
-        staleTime: 0,
-        gcTime: 0,
-        retry: false,
-        refetchOnWindowFocus: false,
-        queryFn: async ({ signal }) => {
-            const response = await apiFetch('/api/backups/chat/get', { signal });
-            if (!response.ok) throw new Error('Backup list request failed');
-            const data: unknown = await response.json();
-            if (!Array.isArray(data)) throw new Error('Invalid backup list');
-            return sortBackups(data as ChatBackupInfo[]);
-        },
-    });
-
-    const refresh = useCallback(() => {
-        void queryClient.resetQueries({ queryKey: chatBackupsQueryKey() });
-    }, [queryClient]);
-
-    useEffect(() => {
-        window.addEventListener('emberdesk:chat-backups-refresh', refresh);
-        return () => window.removeEventListener('emberdesk:chat-backups-refresh', refresh);
-    }, [refresh]);
-
+function useChatBackupMutations({
+    commands,
+    queryClient,
+    busyRef,
+    setActionError,
+    setStatus,
+    setViewing,
+    setConfirmingDelete,
+}: {
+    commands: ChatBackupsBrowserProps['commands'];
+    queryClient: ReturnType<typeof useQueryClient>;
+    busyRef: React.RefObject<boolean>;
+    setActionError: (value: string) => void;
+    setStatus: (value: string) => void;
+    setViewing: (value: { name: string; content: string } | null) => void;
+    setConfirmingDelete: (value: string | null) => void;
+}) {
     const viewMutation = useMutation({
         mutationFn: async (name: string) => {
             const response = await apiFetch('/api/backups/chat/download', { body: { name } });
@@ -189,10 +170,6 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
         },
     });
 
-    const { mutate: mutateView } = viewMutation;
-    const { mutate: mutateRestore } = restoreMutation;
-    const { mutate: mutateDelete } = deleteMutation;
-
     const busy: 'view' | 'restore' | 'delete' | null = viewMutation.isPending
         ? 'view'
         : restoreMutation.isPending
@@ -200,6 +177,60 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
             : deleteMutation.isPending
                 ? 'delete'
                 : null;
+
+    return {
+        busy,
+        mutateView: viewMutation.mutate,
+        mutateRestore: restoreMutation.mutate,
+        mutateDelete: deleteMutation.mutate,
+    };
+}
+
+export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowserProps) {
+    const queryClient = useQueryClient();
+    const [isOpen, setIsOpen] = useState(false);
+    const [viewing, setViewing] = useState<{ name: string; content: string } | null>(null);
+    const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
+    const dialogTriggerRef = useRef<HTMLElement | null>(null);
+    const [actionError, setActionError] = useState('');
+    const [status, setStatus] = useState('');
+    const busyRef = useRef(false);
+    const listId = useId();
+
+    const backupsQuery = useQuery<ChatBackupInfo[]>({
+        queryKey: chatBackupsQueryKey(),
+        enabled: isOpen,
+        staleTime: 0,
+        gcTime: 0,
+        retry: false,
+        refetchOnWindowFocus: false,
+        queryFn: async ({ signal }) => {
+            const response = await apiFetch('/api/backups/chat/get', { signal });
+            if (!response.ok) throw new Error('Backup list request failed');
+            const data: unknown = await response.json();
+            if (!Array.isArray(data)) throw new Error('Invalid backup list');
+            return sortBackups(data as ChatBackupInfo[]);
+        },
+    });
+
+    const refresh = useCallback(() => {
+        void queryClient.resetQueries({ queryKey: chatBackupsQueryKey() });
+    }, [queryClient]);
+
+    useEffect(() => {
+        window.addEventListener('emberdesk:chat-backups-refresh', refresh);
+        return () => window.removeEventListener('emberdesk:chat-backups-refresh', refresh);
+    }, [refresh]);
+
+    const { busy, mutateView, mutateRestore, mutateDelete } = useChatBackupMutations({
+        commands,
+        queryClient,
+        busyRef,
+        setActionError,
+        setStatus,
+        setViewing,
+        setConfirmingDelete,
+    });
 
     const viewBackup = useCallback((name: string) => {
         if (busyRef.current) return;
@@ -269,9 +300,11 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
             )}
             {viewing !== null && (
                 <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef} onClose={() => setViewing(null)}>
-                    <textarea
-                        className={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
-                        readOnly
+                    <TextArea
+                        label={t('Backup content')}
+                        isLabelHidden
+                        controlClassName={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
+                        isReadOnly
                         value={viewing.content}
                         aria-label={t('Backup content')}
                     />

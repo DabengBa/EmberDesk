@@ -1,12 +1,8 @@
+import { Button } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { controlStyles } from '@/styles/controls.styles';
-
-const styles = stylex.create({
-    // Reset native fieldset chrome so the group keeps the previous div layout.
-    group: { margin: 0, padding: 0, minWidth: 0 },
-});
 
 export type SegmentedControlOption<T extends string | number | boolean> = {
     value: T;
@@ -39,18 +35,21 @@ export function SegmentedControl<T extends string | number | boolean>({
 }) {
     const hasMatch = options.some(option => option.value === value);
     return (
-        <fieldset {...stylex.props(controlStyles.segmented, styles.group, sx ?? null)} aria-label={ariaLabel} {...attrs}>
+        <fieldset {...stylex.props(controlStyles.segmented, controlStyles.segmentedGroup, sx ?? null)} aria-label={ariaLabel} {...attrs}>
             {options.map(option => (
-                <button
+                <Button
                     key={String(option.value)}
                     type="button"
+                    variant="ghost"
+                    size="sm"
+                    label={typeof option.label === 'string' ? option.label : String(option.value)}
                     {...stylex.props(
                         controlStyles.segOption,
                         value === option.value ? controlStyles.segOptionOn : null,
                         option.disabled ? controlStyles.segOptionDisabled : null,
                     )}
                     aria-pressed={value === option.value}
-                    disabled={option.disabled}
+                    isDisabled={option.disabled}
                     onClick={() => {
                         if (value !== option.value && !option.disabled) {
                             onSelect(option.value);
@@ -58,17 +57,20 @@ export function SegmentedControl<T extends string | number | boolean>({
                     }}
                 >
                     {option.label}
-                </button>
+                </Button>
             ))}
             {!hasMatch && fallbackLabel !== undefined ? (
-                <button
+                <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
+                    label={typeof fallbackLabel === 'string' ? fallbackLabel : String(value)}
                     {...stylex.props(controlStyles.segOption, controlStyles.segOptionDisabled)}
-                    disabled
+                    isDisabled
                     aria-pressed="true"
                 >
                     {fallbackLabel}
-                </button>
+                </Button>
             ) : null}
         </fieldset>
     );

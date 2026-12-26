@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button, Heading, Link, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Link, Selector, Stack, Text } from '@astryxdesign/core';
 import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -140,18 +140,17 @@ export function SettingsLanguageSection({ uiLocale }: { uiLocale: string }) {
                 <Heading level={2} id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</Heading>
                 <Text as="span" id="settings-ui-language-note" xstyle={settingsStyles.fieldDescription}>{t('Reloads on change')}</Text>
             </Stack>
-            <select
+            <Selector
                 id="settings-ui-language"
+                label={t('Language')}
+                isLabelHidden
                 aria-labelledby="settings-ui-language-label"
                 aria-describedby="settings-ui-language-note"
-                {...stylex.props(settingsStyles.input, settingsStyles.select, settingsStyles.languageSelect)}
+                controlXstyle={[settingsStyles.input, settingsStyles.select, settingsStyles.languageSelect]}
                 value={uiLocale}
-                onChange={event => setUiLocale(event.target.value)}
-            >
-                {uiLocaleOptions.map(option => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                ))}
-            </select>
+                options={uiLocaleOptions.map(option => ({ value: option.id, label: option.label }))}
+                onChange={value => setUiLocale(value)}
+            />
         </section>
     );
 }

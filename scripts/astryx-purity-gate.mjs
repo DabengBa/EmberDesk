@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanBuilt } from '../node_modules/@astryxdesign/cli/api/doctor/built-checks.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -72,7 +73,39 @@ function runDoctorJson() {
     return JSON.parse(stdout);
 }
 
+function printBreakdown() {
+    const scan = scanBuilt(
+        path.join(repoRoot, 'app'),
+        ['@astryxdesign/core', '@astryxdesign/icons', '@astryxdesign/theme-neutral'],
+    );
+    const findings = scan.findings ?? [];
+    const byRule = new Map();
+    const byDir = new Map();
+    for (const finding of findings) {
+        const ruleKey = `${finding.category} | ${finding.message.split(':')[0]}`;
+        byRule.set(ruleKey, (byRule.get(ruleKey) ?? 0) + 1);
+        const parts = String(finding.file ?? '').split('/');
+        const dir = parts[0] === 'components' && parts.length > 2
+            ? `components/${parts[1]}`
+            : (parts.length > 1 ? parts[0] : '(app root)');
+        const stat = byDir.get(dir) ?? { total: 0, styling: 0, components: 0 };
+        stat.total += 1;
+        if (finding.category === 'Styling') stat.styling += 1;
+        else stat.components += 1;
+        byDir.set(dir, stat);
+    }
+    console.log('\n[astryx-purity] Breakdown by rule:');
+    for (const [rule, count] of [...byRule.entries()].sort((a, b) => b[1] - a[1])) {
+        console.log(`  ${String(count).padStart(4)}  ${rule}`);
+    }
+    console.log('\n[astryx-purity] Breakdown by module:');
+    for (const [dir, stat] of [...byDir.entries()].sort((a, b) => b[1].total - a[1].total)) {
+        console.log(`  ${String(stat.total).padStart(4)} (Styling ${String(stat.styling).padStart(3)}, Comp ${String(stat.components).padStart(3)})  ${dir}`);
+    }
+}
+
 function main() {
+    const breakdown = process.argv.includes('--breakdown');
     const budget = JSON.parse(fs.readFileSync(defaultBudgetPath, 'utf8'));
     const report = parsePurityDoctorReport(runDoctorJson());
     const result = evaluatePurityBudget(report, budget);
@@ -82,6 +115,10 @@ function main() {
         + `(Styling ${report.styling}/${budget.maxStyling}, `
         + `Astryx components ${report.components}/${budget.maxComponents})`,
     );
+
+    if (breakdown) {
+        printBreakdown();
+    }
 
     if (!result.ok) {
         for (const violation of result.violations) {

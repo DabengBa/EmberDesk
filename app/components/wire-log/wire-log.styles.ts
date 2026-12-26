@@ -329,4 +329,7 @@ export const wireLogStyles = stylex.create({
         fontSize: '0.82rem',
         lineHeight: 1.4,
     },
+    jsonIndent: (depth: number) => ({
+        paddingLeft: `${depth * 12}px`,
+    }),
 });

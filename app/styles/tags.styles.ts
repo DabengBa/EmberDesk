@@ -94,4 +94,12 @@ export const tagSurfaceStyles = stylex.create({
     dragging: {
         opacity: 0.5,
     },
+    tagColors: (backgroundColor: string | null, color: string | null) => ({
+        backgroundColor,
+        color,
+    }),
+    folderIconStyle: (color: string | null, fontSize: string) => ({
+        color,
+        fontSize,
+    }),
 });

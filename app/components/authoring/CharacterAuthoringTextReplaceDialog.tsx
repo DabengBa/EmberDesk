@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, IconButton, Stack, Text, TextArea } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { getCurrentChatId } from '../../lib/characters/workspace-characters';
@@ -12,10 +12,6 @@ import {
 } from './text-replace-model';
 import { TextReplaceCheckRow, TextReplaceMatchRow } from './CharacterAuthoringTextReplaceParts';
 import { AppIcon } from '@/components/icons/AppIcon';
-
-const localStyles = stylex.create({
-    hidden: { display: 'none' },
-});
 
 export function CharacterAuthoringTextReplaceDialog({
     commands,
@@ -286,7 +282,7 @@ export function CharacterAuthoringTextReplaceDialog({
                 }
             }}
         >
-            <dialog open aria-modal="true" aria-label={translate('Find and replace')} {...stylex.props(authoringStyles.modalCard, authoringStyles.replaceModalCard)}>
+            <Dialog isOpen isInline onOpenChange={open => { if (!open) void handleClose(); }} aria-label={translate('Find and replace')} padding={0} {...stylex.props(authoringStyles.modalCard, authoringStyles.replaceModalCard)}>
                 <Stack direction="horizontal" xstyle={[authoringStyles.modalHead, authoringStyles.replaceHead]}>
                     <Text as="span" xstyle={authoringStyles.modalTitle}>{translate('Find and replace')}</Text>
 
@@ -354,8 +350,8 @@ export function CharacterAuthoringTextReplaceDialog({
                                 && applyResult.areas?.chats?.status !== 'failed' ? (
                                     <Stack>{translate('No matches needed writing.')}</Stack>
                                 ) : null}
-                            {(applyResult.warnings ?? []).map((warning, index) => (
-                                <Stack key={index} xstyle={authoringStyles.replaceWarningText}>
+                            {(applyResult.warnings ?? []).map((warning) => (
+                                <Stack key={`${warning.code ?? 'warning'}:${warning.name ?? ''}`} xstyle={authoringStyles.replaceWarningText}>
                                     {warning.code === 'shared_world_book'
                                         ? translate('World book “${0}” is shared by ${1} character cards').replace('${0}', String(warning.name ?? '')).replace('${1}', String(warning.characters ?? 0))
                                         : warning.code === 'world_book_projection_failed'
@@ -396,15 +392,18 @@ export function CharacterAuthoringTextReplaceDialog({
                             <Stack xstyle={authoringStyles.replaceField}>
                                 <label htmlFor={`${scopeId}-find`} {...stylex.props(authoringStyles.fieldLabel)}>{translate('Find')}</label>
                                 <Stack direction="horizontal" xstyle={authoringStyles.replaceInputShell}>
-                                    <textarea
+                                    <TextArea
                                         id={`${scopeId}-find`}
+                                        size="sm"
+                                        label={translate('Find')}
+                                        isLabelHidden
                                         rows={1}
                                         value={query}
-                                        disabled={busy !== ''}
-                                        autoFocus
+                                        isDisabled={busy !== ''}
+                                        hasAutoFocus
                                         placeholder={regex ? translate('Regular expression (supports capture references like $1)') : translate('Text to find')}
-                                        {...stylex.props(authoringStyles.replaceQueryInput, authoringStyles.replaceInputInner)}
-                                        onChange={event => setQuery(event.target.value)}
+                                        controlClassName={stylex.props(authoringStyles.replaceQueryInput, authoringStyles.replaceInputInner).className}
+                                        onChange={setQuery}
                                     />
                                     <Stack direction="horizontal" xstyle={authoringStyles.replaceOptions}>
                                         {([
@@ -431,13 +430,16 @@ export function CharacterAuthoringTextReplaceDialog({
                             </Stack>
                             <label {...stylex.props(authoringStyles.replaceField)}>
                                 <Text as="span" xstyle={authoringStyles.fieldLabel}>{translate('Replace with')}</Text>
-                                <textarea
+                                <TextArea
+                                    size="sm"
+                                    label={translate('Replace with')}
+                                    isLabelHidden
                                     rows={1}
                                     value={replacement}
-                                    disabled={busy !== ''}
+                                    isDisabled={busy !== ''}
                                     placeholder={translate('Replacement text (may be empty)')}
-                                    {...stylex.props(authoringStyles.replaceInputShell, authoringStyles.replaceQueryInput)}
-                                    onChange={event => setReplacement(event.target.value)}
+                                    controlClassName={stylex.props(authoringStyles.replaceInputShell, authoringStyles.replaceQueryInput).className}
+                                    onChange={setReplacement}
                                 />
                             </label>
                         </Stack>
@@ -472,7 +474,7 @@ export function CharacterAuthoringTextReplaceDialog({
                                                 </Button>
                                             ) : null}
                                         </Stack>
-                                        <Stack id={detailId} hidden={!active || !expanded} xstyle={!active || !expanded ? localStyles.hidden : null}>
+                                        <Stack id={detailId} hidden={!active || !expanded} xstyle={!active || !expanded ? authoringStyles.textReplaceHidden : null}>
                                             <Stack direction="horizontal" xstyle={[authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested]}>
                                                 {fields.map(field => (
                                                     <TextReplaceCheckRow key={field.id} checked={selected.has(field.id)}
@@ -502,11 +504,11 @@ export function CharacterAuthoringTextReplaceDialog({
                                             .replace('${1}', String(previewAreas.worldBook.boundCharacterCount))}
                                     </Stack>
                                 ) : null}
-                                {areaStatusNotes.map((note, index) => (
-                                    <Stack key={index} xstyle={authoringStyles.replaceMutedText}>{note}</Stack>
+                                {areaStatusNotes.map((note) => (
+                                    <Stack key={note} xstyle={authoringStyles.replaceMutedText}>{note}</Stack>
                                 ))}
-                                {(preview.warnings ?? []).filter(warning => warning.code !== 'shared_world_book').map((warning, index) => (
-                                    <Stack key={index} xstyle={authoringStyles.replaceWarningText}>{translate('Warning: ${0}').replace('${0}', String(warning.code ?? ''))}</Stack>
+                                {(preview.warnings ?? []).filter(warning => warning.code !== 'shared_world_book').map((warning) => (
+                                    <Stack key={`${warning.code ?? 'warning'}:${warning.name ?? ''}`} xstyle={authoringStyles.replaceWarningText}>{translate('Warning: ${0}').replace('${0}', String(warning.code ?? ''))}</Stack>
                                 ))}
                                 {matchGroups.length ? (
                                     <Stack xstyle={authoringStyles.replaceMatchList}>
@@ -558,7 +560,7 @@ export function CharacterAuthoringTextReplaceDialog({
 
                     </Stack>
                 )}
-            </dialog>
+            </Dialog>
         </Stack>,
         document.body,
     );

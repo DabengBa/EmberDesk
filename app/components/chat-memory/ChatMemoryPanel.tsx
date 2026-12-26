@@ -1,4 +1,4 @@
-import { Button, Stack, Text } from '@astryxdesign/core';
+import { Button, CheckboxInput, Dialog, NumberInput, Selector, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
@@ -53,8 +53,6 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
     useEffect(() => {
         mounted.current = true;
         const previousFocus = document.activeElement;
-        const dialog = dialogRef.current;
-        dialog?.showModal();
         const refresh = () => {
             const next = bridge.getView();
             setView(next);
@@ -65,7 +63,6 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
         return () => {
             mounted.current = false;
             unsubscribe();
-            dialog?.close();
             if (!discardApproved.current && hasDraft.current) bridge.onDraftDiscarded();
             if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
         };
@@ -96,7 +93,7 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
         } catch (reason) {
             if (mounted.current) setError(`操作未完成：${reason instanceof Error ? reason.message : String(reason)}`);
         } finally {
-            if (mounted.current) setPending(false);
+            setPending(false);
         }
     }
 
@@ -104,17 +101,7 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
     const busy = pending || view.running;
     const current = { ...view.settings, ...draft } as ChatMemorySettings;
     return (
-        <dialog ref={dialogRef} aria-label="对话记忆" {...stylex.props(chrome.overlay)}
-            onCancel={event => { event.preventDefault(); requestClose(); }}
-            onClickCapture={event => { if (event.target === event.currentTarget) requestClose(); }}
-            onKeyDownCapture={event => {
-                if (event.key !== 'Tab') return;
-                const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled)')).filter(node => node.getClientRects().length);
-                const first = controls[0];
-                const last = controls.at(-1);
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-            }}>
+        <Dialog isOpen onOpenChange={open => { if (!open) requestClose(); }} padding={0} width="auto" ref={dialogRef} aria-label="对话记忆" {...stylex.props(chrome.overlay)}>
             <section {...stylex.props(chrome.panel, styles.panel)}>
                 <Stack as="header" xstyle={chrome.header}>
                     <strong {...stylex.props(chrome.title)}>对话记忆</strong><Text as="span" xstyle={chrome.scope}>当前会话</Text>
@@ -145,10 +132,10 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
                         <Text as="p" xstyle={styles.muted}>只修改当前会话。恢复默认会删除会话覆盖，继续继承全局设置。</Text>
                         {(Object.keys(labels) as (keyof ChatMemorySettings)[]).map(key => <Stack key={key} data-testid={`setting-${key}`} xstyle={styles.row}>
                             <label htmlFor={`chat-memory-${key}`}>{labels[key]}</label>
-                            {key === 'enabled' ? <input id={`chat-memory-${key}`} type="checkbox" checked={current.enabled} disabled={busy} {...stylex.props(styles.toggle)} onChange={event => setDraft(previous => ({ ...previous, enabled: event.target.checked }))} />
-                                : key === 'role' ? <select id={`chat-memory-${key}`} value={current.role} disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, role: event.target.value as ChatMemorySettings['role'] }))}><option value="system">system</option><option value="assistant">assistant</option><option value="user">user</option></select>
-                                    : key === 'prompt' || key === 'wrap' ? <textarea id={`chat-memory-${key}`} value={current[key]} rows={key === 'prompt' ? 5 : 3} required disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, [key]: event.target.value }))} />
-                                        : <input id={`chat-memory-${key}`} type="number" data-workspace-numeric="react" data-memory-numeric={key} value={Number.isNaN(current[key]) ? '' : current[key]} min={1} step={1} required disabled={busy} {...stylex.props(styles.field)} onChange={event => setDraft(previous => ({ ...previous, [key]: event.target.valueAsNumber }))} />}
+                            {key === 'enabled' ? <CheckboxInput id={`chat-memory-${key}`} label={labels[key]} isLabelHidden value={current.enabled} isDisabled={busy} xstyle={styles.toggle} onChange={checked => setDraft(previous => ({ ...previous, enabled: checked }))} />
+                                : key === 'role' ? <Selector id={`chat-memory-${key}`} label={labels[key]} isLabelHidden value={current.role} isDisabled={busy} controlClassName={stylex.props(styles.field).className} options={[{ value: 'system', label: 'system' }, { value: 'assistant', label: 'assistant' }, { value: 'user', label: 'user' }]} onChange={next => setDraft(previous => ({ ...previous, role: next as ChatMemorySettings['role'] }))} />
+                                    : key === 'prompt' || key === 'wrap' ? <TextArea id={`chat-memory-${key}`} label={labels[key]} isLabelHidden value={current[key]} rows={key === 'prompt' ? 5 : 3} isRequired isDisabled={busy} controlClassName={stylex.props(styles.field).className} onChange={next => setDraft(previous => ({ ...previous, [key]: next }))} />
+                                        : <NumberInput id={`chat-memory-${key}`} label={labels[key]} isLabelHidden data-workspace-numeric="react" data-memory-numeric={key} hasClear value={Number.isNaN(current[key]) ? null : current[key]} min={1} step={1} isRequired isDisabled={busy} controlClassName={stylex.props(styles.field).className} onChange={next => setDraft(previous => ({ ...previous, [key]: next ?? Number.NaN }))} />}
                             <Stack xstyle={styles.toolbar}><Text as="span" xstyle={styles.muted}>{Object.hasOwn(draft, key) ? '尚未应用' : Object.hasOwn(view.overrides, key) ? '当前会话覆盖' : '继承全局设置'}</Text>
                                 <Button size="sm" variant="ghost" isDisabled={busy || !Object.hasOwn(view.overrides, key)} label="恢复默认" xstyle={chrome.button} onClick={() => void run(() => bridge.updateSettings({ [key]: null }), [key])} />
                             </Stack>
@@ -160,10 +147,10 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
                     {tab === '历史' && <>
                         <Text as="p" xstyle={styles.muted}>当前会话的操作记录；失败不代表已保存。</Text>
                         {!view.history.length && <Text as="p">暂无操作记录。</Text>}
-                        {[...view.history].reverse().map((entry, index) => <article key={index} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{formatLocaleDateTime(entry.at)}</time><Text as="span">{entry.action} · {entry.status}</Text>{entry.turnKey && <Text as="span" xstyle={styles.muted}>{entry.turnKey}</Text>}{entry.error && <Text as="p" xstyle={styles.text}>{entry.error}</Text>}</article>)}
+                        {[...view.history].reverse().map((entry) => <article key={`${entry.at}:${entry.action}:${entry.status}:${entry.turnKey ?? ''}`} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{formatLocaleDateTime(entry.at)}</time><Text as="span">{entry.action} · {entry.status}</Text>{entry.turnKey && <Text as="span" xstyle={styles.muted}>{entry.turnKey}</Text>}{entry.error && <Text as="p" xstyle={styles.text}>{entry.error}</Text>}</article>)}
                     </>}
                 </Stack>
             </section>
-        </dialog>
+        </Dialog>
     );
 }
