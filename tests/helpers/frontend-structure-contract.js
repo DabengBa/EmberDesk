@@ -48,8 +48,10 @@ export function getTagById(html, id, { contractName = `id ${id}` } = {}) {
 export function expectButtonAffordance(tag, label, { contractName = label } = {}) {
     // Astryx buttons and contract adapters render a native <button>: implicit role,
     // native keyboard reachability, and label prop -> aria-label.
+    const escapedLabel = escapeRegExp(label);
+    const labelValuePattern = `(?:"${escapedLabel}"|\\{translate\\(['"]${escapedLabel}['"]\\)\\})`;
     if (/^<(?:Contract)?(?:Icon)?Button\b/.test(tag)) {
-        if (!new RegExp(`\\blabel="${escapeRegExp(label)}"`).test(tag)) {
+        if (!new RegExp(`\\blabel=${labelValuePattern}`).test(tag)) {
             fail(contractName, `expected label="${label}"`);
         }
         return;
@@ -61,7 +63,7 @@ export function expectButtonAffordance(tag, label, { contractName = label } = {}
     if (!native && !/\btabindex="0"|\btabIndex=\{0\}/.test(tag)) {
         fail(contractName, 'expected tabindex="0"');
     }
-    if (!new RegExp(`\\baria-label="${escapeRegExp(label)}"`).test(tag)) {
+    if (!new RegExp(`\\baria-label=${labelValuePattern}`).test(tag)) {
         fail(contractName, `expected aria-label="${label}"`);
     }
 }

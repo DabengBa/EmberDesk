@@ -93,6 +93,7 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
                 tooltip={translate('More character actions')}
                 aria-haspopup="menu"
                 aria-expanded={open}
+                data-character-export-trigger="true"
                 icon={<AppIcon name="ellipsis" />}
                 onClick={() => {
                     const next = !open;

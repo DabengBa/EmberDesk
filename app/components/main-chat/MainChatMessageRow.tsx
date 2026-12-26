@@ -118,8 +118,8 @@ function MessageActionShell({
                 size="sm"
                 isIconOnly
                 ref={hintRef}
-                tooltip="Message Actions"
-                label="Message Actions"
+                tooltip={translate('Message Actions')}
+                label={translate('Message Actions')}
                 icon={<AppIcon name="ellipsis" />}
                 className={appendSx('mes_button extraMesButtonsHint', m3ChatStyles.actionButton, m3ChatStyles.actionHint)}
                 data-i18n="[title]Message Actions;[aria-label]Message Actions"
@@ -143,21 +143,21 @@ function MessageActionShell({
                 }}
             >
                 <Stack as="span" className={appendSx('mes_menu_group mes_menu_group_ext', m3ChatStyles.menuGroup, m3ChatStyles.extensionMenuGroup)}>
-                    <Button type="button" variant="ghost" size="sm" tooltip="Translate message" label="Translate message" icon={<AppIcon name="language" size="sm" />} className={appendSx('mes_button mes_translate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" aria-label="Translate message" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
+                    <Button type="button" variant="ghost" size="sm" tooltip={translate('Translate message')} label={translate('Translate message')} icon={<AppIcon name="language" size="sm" />} className={appendSx('mes_button mes_translate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" aria-label={translate('Translate message')} tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Translate message')}</Text>
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" tooltip="Generate Image" label="Generate Image" icon={<AppIcon name="paintbrush" size="sm" />} className={appendSx('mes_button sd_message_gen', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" aria-label="Generate Image" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
+                    <Button type="button" variant="ghost" size="sm" tooltip={translate('Generate Image')} label={translate('Generate Image')} icon={<AppIcon name="paintbrush" size="sm" />} className={appendSx('mes_button sd_message_gen', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" aria-label={translate('Generate Image')} tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Generate Image')}</Text>
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" tooltip="Narrate" label="Narrate" icon={<AppIcon name="bullhorn" size="sm" />} className={appendSx('mes_button mes_narrate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" aria-label="Narrate" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
+                    <Button type="button" variant="ghost" size="sm" tooltip={translate('Narrate')} label={translate('Narrate')} icon={<AppIcon name="bullhorn" size="sm" />} className={appendSx('mes_button mes_narrate', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" aria-label={translate('Narrate')} tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Narrate')}</Text>
                     </Button>
                 </Stack>
                 <Stack as="span" className={appendSx('mes_menu_group', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)}>
-                    <Button type="button" variant="ghost" size="sm" tooltip="Prompt" label="Prompt" icon={<AppIcon name="square-poll-horizontal" size="sm" />} className={appendSx('mes_button mes_prompt', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, !message.promptButtonVisible && m3ChatStyles.hidden)} data-i18n="[title]Prompt;[aria-label]Prompt" aria-label="Prompt" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
+                    <Button type="button" variant="ghost" size="sm" tooltip={translate('Prompt')} label={translate('Prompt')} icon={<AppIcon name="square-poll-horizontal" size="sm" />} className={appendSx('mes_button mes_prompt', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, !message.promptButtonVisible && m3ChatStyles.hidden)} data-i18n="[title]Prompt;[aria-label]Prompt" aria-label={translate('Prompt')} tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Prompt')}</Text>
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" tooltip="Create branch" label="Create branch" icon={<AppIcon name="code-branch" size="sm" />} className={appendSx('mes_button mes_create_branch', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Create Branch;[aria-label]Create branch" aria-label="Create branch" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
+                    <Button type="button" variant="ghost" size="sm" tooltip={translate('Create branch')} label={translate('Create branch')} icon={<AppIcon name="code-branch" size="sm" />} className={appendSx('mes_button mes_create_branch', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Create Branch;[aria-label]Create branch" aria-label={translate('Create branch')} tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
                         <Text as="span" className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Create branch')}</Text>
                     </Button>
                 </Stack>
@@ -168,11 +168,11 @@ function MessageActionShell({
                         variant="ghost"
                         size="sm"
                         className={appendSx('mes_button mes_copy', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)}
-                        tooltip="Copy"
-                        label="Copy"
+                        tooltip={translate('Copy')}
+                        label={translate('Copy')}
                         icon={<AppIcon name="copy" size="sm" />}
                         data-i18n="[title]Copy;[aria-label]Copy"
-                        aria-label="Copy"
+                        aria-label={translate('Copy')}
                         tabIndex={0}
                         onPointerUp={event => event.stopPropagation()}
                         onClick={event => {
@@ -188,11 +188,11 @@ function MessageActionShell({
                         variant="ghost"
                         size="sm"
                         className={appendSx('mes_button mes_edit_delete', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, m3ChatStyles.destructiveAction)}
-                        tooltip="Delete this message"
-                        label="Delete this message"
+                        tooltip={translate('Delete this message')}
+                        label={translate('Delete this message')}
                         icon={<AppIcon name="trash-can" size="sm" />}
                         data-i18n="[title]Delete this message;[aria-label]Delete this message"
-                        aria-label="Delete this message"
+                        aria-label={translate('Delete this message')}
                         tabIndex={0}
                         onClick={event => {
                             event.stopPropagation();
@@ -211,8 +211,8 @@ function MessageActionShell({
                 isIconOnly
                 icon={<AppIcon name="pencil" />}
                 className={appendSx('mes_button mes_edit', m3ChatStyles.actionButton)}
-                tooltip="Edit"
-                label="Edit"
+                tooltip={translate('Edit')}
+                label={translate('Edit')}
                 data-i18n="[title]Edit;[aria-label]Edit"
                 tabIndex={0}
                 onClick={event => {

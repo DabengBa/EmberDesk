@@ -340,7 +340,14 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
     menu: {
         position: 'absolute',
         top: 'calc(100% + 5px)',
-        right: 0,
+        right: {
+            default: 0,
+            '@media (max-width: 640px)': 'auto',
+        },
+        left: {
+            default: 'auto',
+            '@media (max-width: 640px)': 0,
+        },
         zIndex: 40,
         display: 'flex',
         flexDirection: 'column',
@@ -360,7 +367,14 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         gap: '8px',
         width: '100%',
         margin: 0,
-        padding: '6px 9px',
+        minHeight: {
+            default: 'auto',
+            '@media (max-width: 640px)': '36px',
+        },
+        padding: {
+            default: '6px 9px',
+            '@media (max-width: 640px)': '8px 12px',
+        },
         borderWidth: 0,
         borderRadius: '6px',
         backgroundColor: {

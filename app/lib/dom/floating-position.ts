@@ -92,6 +92,11 @@ export function createPopper(
         if (destroyed || isHiddenOrDetached(reference) || isHiddenOrDetached(floating)) {
             return;
         }
+        // Apply fixed positioning before measuring so static block elements
+        // shrink-wrap to their intrinsic width rather than measuring at 100vw.
+        if (floating.style.position !== 'fixed') {
+            floating.style.position = 'fixed';
+        }
         const refRect = reference.getBoundingClientRect();
         const floatRect = floating.getBoundingClientRect();
         const floatWidth = floatRect.width || floating.offsetWidth || 0;

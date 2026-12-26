@@ -65,18 +65,33 @@ const pulse = stylex.keyframes({
 export const workspaceShellStyles = stylex.create({
     exportFormatPopup: {
         display: 'none',
+        position: 'fixed',
+        width: 'max-content',
         zIndex: 9999,
-        fontSize: 'calc(var(--mainFontSize) * 1.1)',
+        minWidth: '132px',
+        padding: '4px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 85%, transparent)',
+        borderRadius: '9px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 94%, var(--SmartThemeBodyColor) 6%)',
+        boxShadow: '0 12px 28px var(--SmartThemeShadowColor)',
+        fontSize: 'calc(var(--mainFontSize) * 0.9)',
         ':is(.list-group-item)': {
             display: 'flex',
             columnGap: '10px',
-            padding: '5px 5px',
+            minHeight: '36px',
+            padding: '7px 10px',
+            borderRadius: '6px',
             color: 'var(--SmartThemeBodyColor)',
             cursor: 'pointer',
-            opacity: 0.5,
-            alignItems: 'baseline',
+            opacity: 0.92,
+            alignItems: 'center',
             textDecoration: 'none',
-            ':hover': { opacity: 1 },
+            ':hover': {
+                opacity: 1,
+                backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 18%, transparent)',
+            },
         },
         ':is(button.list-group-item)': {
             width: '100%',
@@ -87,7 +102,17 @@ export const workspaceShellStyles = stylex.create({
         },
     },
     listGroupItem: {
-        ':is(.list-group-item)': { opacity: 0.5, ':hover': { opacity: 1 } },
+        minHeight: '36px',
+        padding: '7px 10px',
+        borderRadius: '6px',
+        justifyContent: 'flex-start',
+        ':is(.list-group-item)': {
+            opacity: 0.92,
+            ':hover': {
+                opacity: 1,
+                backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 18%, transparent)',
+            },
+        },
     },
     shellChromeHost: {
         position: 'absolute',

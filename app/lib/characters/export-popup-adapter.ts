@@ -94,8 +94,19 @@ export function createCharacterExportPopupAdapter(ports: CharacterExportPopupAda
             return;
         }
 
+        let resolvedReference = referenceElement;
+        if (typeof referenceElement.getBoundingClientRect === 'function') {
+            const rect = referenceElement.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) {
+                const visibleTrigger = getVisibleCharacterExportTrigger();
+                if (visibleTrigger instanceof HTMLElement) {
+                    resolvedReference = visibleTrigger;
+                }
+            }
+        }
+
         target = nextTarget;
-        getController()?.toggle(referenceElement);
+        getController()?.toggle(resolvedReference);
     }
 
     function getVisibleCharacterExportTrigger() {
@@ -155,6 +166,7 @@ function findVisibleCharacterExportTrigger(deps: { document: Document; HTMLEleme
     const authoringPanel = document.querySelector('[data-react-authoring-owner="characterAuthoring"]');
     const reactExportButton = document.querySelector('#right-nav-panel-tabs button[data-character-export-trigger]')
         ?? authoringPanel?.querySelector('button[data-character-export-trigger]')
+        ?? authoringPanel?.querySelector('button[aria-haspopup="menu"]')
         ?? [...(authoringPanel?.querySelectorAll('button') ?? [])]
             .find(button => button.textContent?.trim() === 'Export');
 

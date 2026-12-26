@@ -58,7 +58,7 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
             setOpen(false);
             rootRef.current?.querySelector<HTMLElement>('.preset-menu-trigger')?.focus();
         },
-        { enabled: open, ignoreInputs: false },
+        { target: rootRef, enabled: open, ignoreInputs: false, capture: true, stopPropagation: true, conflictBehavior: 'allow' },
     );
 
     useEffect(() => {
@@ -84,15 +84,26 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
     const popupStyle = stylex.props(presetActionStyles.popup).className ?? '';
 
     return (
-        <Stack ref={rootRef} className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}>
+        <Stack
+            ref={rootRef}
+            className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && open) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setOpen(false);
+                    rootRef.current?.querySelector<HTMLElement>('.preset-menu-trigger')?.focus();
+                }
+            }}
+        >
             <HiddenFileInput ref={fileRef} id="openai_preset_import_file" accept=".json,.settings" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImport(file); }} />
             <IconButton
                 variant="ghost"
                 size="sm"
                 className={`preset-menu-trigger margin0 menu_button menu_button_icon${triggerStyle ? ` ${triggerStyle}` : ''}`}
-                tooltip="More preset actions"
+                tooltip={translate('More preset actions')}
                 data-i18n="[title]More preset actions;[aria-label]More preset actions"
-                label="More preset actions"
+                label={translate('More preset actions')}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 isDisabled={busy}

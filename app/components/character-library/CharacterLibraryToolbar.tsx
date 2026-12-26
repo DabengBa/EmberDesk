@@ -189,9 +189,12 @@ function CharacterTagFilterPopover({
         if (!rect) {
             return null;
         }
+        const popoverWidth = Math.min(320, Math.max(window.innerWidth - 16, 0));
+        const maxRight = Math.max(window.innerWidth - popoverWidth - 8, 8);
+        const preferredRight = Math.round(window.innerWidth - rect.right);
         return {
             top: Math.round(rect.bottom + 6),
-            right: Math.max(Math.round(window.innerWidth - rect.right), 8),
+            right: Math.min(Math.max(preferredRight, 8), maxRight),
         };
     }, [anchorRef]);
     const [position, setPosition] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
@@ -212,9 +215,10 @@ function CharacterTagFilterPopover({
         };
     }, [measureAnchor]);
 
-    useHotkey('Escape', onClose, { ignoreInputs: false });
+    useHotkey('Escape', onClose, { target: popoverRef, ignoreInputs: false, capture: true, stopPropagation: true, conflictBehavior: 'allow' });
 
     useEffect(() => {
+        popoverRef.current?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
         const onPointerDown = (event: MouseEvent) => {
             const target = event.target instanceof Node ? event.target : null;
             if (!target || popoverRef.current?.contains(target) || anchorRef.current?.contains(target)) {
@@ -254,6 +258,13 @@ function CharacterTagFilterPopover({
             aria-label={translate('Tag filters')}
             className={`character-tag-filter-popover ${stylex.props(characterLibraryStyles.tagFilterPopover).className ?? ''}`}
             xstyle={characterLibraryStyles.tagFilterPopoverPos(position.top, position.right)}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onClose();
+                }
+            }}
         >
             <Stack direction="horizontal" xstyle={characterLibraryStyles.tagFilterPopoverHead}>
                 <TextInput

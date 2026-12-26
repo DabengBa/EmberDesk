@@ -85,7 +85,14 @@ export const presetActionStyles = stylex.create({
         width: '100%',
         alignItems: 'center',
         gap: '6px',
-        padding: '4px 10px',
+        minHeight: {
+            default: 'auto',
+            '@media (max-width: 640px)': '36px',
+        },
+        padding: {
+            default: '4px 10px',
+            '@media (max-width: 640px)': '8px 12px',
+        },
         cursor: 'pointer',
         color: 'var(--SmartThemeBodyColor)',
         fontFamily: 'inherit',
