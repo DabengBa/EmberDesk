@@ -26,7 +26,7 @@ export function RegexPresetControls({ controller, onError }: { controller?: Rege
         catch (error) { onError(error instanceof Error ? error.message : String(error)); update(value => value + 1); }
         finally { setPending(false); }
     }
-    return <Stack id="regex_presets_block" xstyle={sx.presetRow}>
+    return <Stack id="regex_presets_block" direction="horizontal" xstyle={sx.presetRow}>
         <label htmlFor="regex_presets" {...stylex.props(sx.presetLabel)}>{translate('Regex Presets')}</label>
         <Selector
             id="regex_presets"
@@ -39,7 +39,7 @@ export function RegexPresetControls({ controller, onError }: { controller?: Rege
             options={state.presets.length ? state.presets.map(preset => ({ value: preset.id, label: preset.name })) : [{ value: '', label: translate('No presets') }]}
             onChange={id => { void command(() => controller?.select(id)); }}
         />
-        <Stack xstyle={sx.actions}>
+        <Stack direction="horizontal" xstyle={sx.actions}>
             {actions.map(({ key, label, icon }) => <IconButton
                 key={key}
                 id={`regex_preset_${key}`}

@@ -37,7 +37,14 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         alignItems: 'center',
         boxSizing: 'border-box',
         gap: '10px',
-        height: '38px',
+        height: {
+            default: '38px',
+            [narrowScreen]: 'auto',
+        },
+        minHeight: {
+            default: '38px',
+            [narrowScreen]: '44px',
+        },
         padding: '0 10px',
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -62,7 +69,14 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        padding: '1px 9px',
+        padding: {
+            default: '1px 9px',
+            [narrowScreen]: '4px 10px',
+        },
+        minHeight: {
+            default: null,
+            [narrowScreen]: '38px',
+        },
         borderRadius: '999px',
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -134,6 +148,10 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         width: '4.5em',
         margin: 0,
         padding: '2px 6px',
+        minHeight: {
+            default: null,
+            [narrowScreen]: '36px',
+        },
         borderRadius: '8px',
         fontSize: 'calc(var(--mainFontSize) * 0.82)',
         textAlign: 'center',
@@ -175,7 +193,10 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
     },
     flexInput: {
         minWidth: 0,
-        flex: '1 1 140px',
+        flex: {
+            default: '1 1 140px',
+            [narrowScreen]: '1 1 100%',
+        },
         accentColor: 'var(--SmartThemeQuoteColor)',
         borderColor: {
             default: 'var(--form-control-border-color)',
@@ -195,7 +216,14 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
     },
     bookSelect: {
         margin: 0,
-        height: 'calc(var(--mainFontSize) * 1.95)',
+        height: {
+            default: 'calc(var(--mainFontSize) * 1.95)',
+            [narrowScreen]: '38px',
+        },
+        minHeight: {
+            default: null,
+            [narrowScreen]: '38px',
+        },
         borderRadius: '5px',
         backgroundColor: '#141312',
         fontWeight: 700,
@@ -269,8 +297,18 @@ export const worldInfoWorkbenchStylesPart1 = stylex.create({
         color: 'var(--SmartThemeQuoteColor)',
     },
     buttonIcon: {
-        width: '32px',
-        minWidth: '32px',
+        width: {
+            default: '32px',
+            [narrowScreen]: '38px',
+        },
+        minWidth: {
+            default: '32px',
+            [narrowScreen]: '38px',
+        },
+        minHeight: {
+            default: null,
+            [narrowScreen]: '38px',
+        },
         padding: '4px',
         fontSize: 'calc(var(--mainFontSize) * 0.85)',
     },

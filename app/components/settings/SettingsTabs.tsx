@@ -22,7 +22,7 @@ export function SettingsTabs({ tabs, activeTab, onChange, showDescription = true
     return (
         <Stack xstyle={settingsStyles.tabs}>
             {tabs.length > 1 ? (
-            <Stack xstyle={settingsStyles.tabsList} aria-label={translate('Settings sections')}>
+            <Stack direction="horizontal" xstyle={settingsStyles.tabsList} aria-label={translate('Settings sections')}>
                 {tabs.map(tab => {
                     const isActive = tab.id === activeTab;
                     return (

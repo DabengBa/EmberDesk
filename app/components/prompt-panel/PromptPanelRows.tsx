@@ -157,6 +157,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                             />
                             {locked ? (
                                 <Stack
+                                    direction="horizontal"
                                     className="prompt-panel-item-name"
                                     xstyle={[listStyles.itemName, listStyles.lockedName, !entry.enabled && listStyles.itemDisabledName]}
                                     aria-label={`${translate('Locked')} · ${translate('Placeholder')}`}
@@ -175,7 +176,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     tooltip={translate('Expand to edit')}
                                 >
                                     <Text as="span" className="prompt-panel-item-name-text" xstyle={listStyles.itemNameText}>{displayName}</Text>
-                                    <Stack as="span" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
+                                    <Stack as="span" direction="horizontal" className="prompt-panel-item-meta" xstyle={listStyles.itemMeta}>
                                         {prompt?.role ? <Badge className="prompt-panel-badge" variant="neutral" label={roleLabels[prompt.role] ?? prompt.role} xstyle={listStyles.badge} /> : null}
                                         {isAbsolute ? <Badge className="prompt-panel-badge" variant="neutral" label={`@${translate('Depth')}`} xstyle={listStyles.badge} /> : null}
                                     </Stack>
@@ -212,7 +213,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                             />
                                         </Stack>
                                         <Stack xstyle={listStyles.field}>
-                                            <Stack xstyle={listStyles.fieldHead}>
+                                            <Stack direction="horizontal" xstyle={listStyles.fieldHead}>
                                                 <label {...stylex.props(listStyles.fieldLabel)}>{translate('Content')}</label>
                                                 <IconButton
                                                     variant="ghost"

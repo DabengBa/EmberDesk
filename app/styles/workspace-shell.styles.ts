@@ -5,6 +5,7 @@ const mobileScreen = '@media screen and (max-width: 1000px)';
 const desktopScreen = '@media screen and (min-width: 1001px)';
 const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
 const shellChromeNarrow = '@container (max-width: 560px)';
+const shellChromeCompact = '@container (max-width: 440px)';
 const motionOk = '@media (prefers-reduced-motion: no-preference)';
 
 const fillDrawerGeometry = {
@@ -250,9 +251,9 @@ export const workspaceShellStyles = stylex.create({
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto',
         alignItems: 'center',
-        gap: '8px',
+        gap: { default: '8px', '@media screen and (max-width: 440px)': '4px' },
         height: '100%',
-        padding: '0 10px',
+        padding: { default: '0 10px', '@media screen and (max-width: 440px)': '0 6px' },
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'rgb(255 244 230 / 7%)',
@@ -283,7 +284,7 @@ export const workspaceShellStyles = stylex.create({
         minWidth: 0,
         overflow: 'hidden',
         color: 'rgb(234 228 220 / 90%)',
-        fontSize: 'calc(var(--mainFontSize) * 1.02)',
+        fontSize: { default: 'calc(var(--mainFontSize) * 1.02)', [shellChromeCompact]: 'calc(var(--mainFontSize) * 0.92)' },
         fontWeight: 700,
         lineHeight: 1.25,
         textOverflow: 'ellipsis',
@@ -296,8 +297,8 @@ export const workspaceShellStyles = stylex.create({
         flexDirection: 'row',
         flex: '0 0 auto',
         alignItems: 'center',
-        gap: '2px',
-        padding: '4px',
+        gap: { default: '2px', [shellChromeCompact]: '1px' },
+        padding: { default: '4px', [shellChromeCompact]: '2px' },
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'rgb(255 244 230 / 8%)',
@@ -309,7 +310,7 @@ export const workspaceShellStyles = stylex.create({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minWidth: { default: 0, [shellChromeNarrow]: '44px' },
+        minWidth: { default: 0, [shellChromeNarrow]: '44px', [shellChromeCompact]: '38px' },
         flex: '0 0 auto',
         minHeight: { default: '30px', [shellChromeNarrow]: '44px' },
         gap: '5px',

@@ -414,10 +414,10 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     return (
         <Dialog isOpen onOpenChange={open => { if (!open) bridge.close(); }} padding={0} width="auto" ref={dialogRef} className={`prompt-inspector-overlay ${stylex.props(styles.overlay).className ?? ''}`.trim()} aria-label={translate('Prompt preview')}>
             <Stack xstyle={styles.panel}>
-                <Stack xstyle={styles.header}>
+                <Stack direction="horizontal" xstyle={styles.header}>
                     <Heading level={2} xstyle={styles.headerTitle}>{translate('View Prompt')}</Heading>
                     <Badge className="prompt-inspector-badge-preview" variant="neutral" label={translate('Preview (not sent)')} xstyle={[styles.badge, styles.badgeHighlight]} />
-                    <Stack className="prompt-inspector-actions" xstyle={styles.actions}>
+                    <Stack direction="horizontal" className="prompt-inspector-actions" xstyle={styles.actions}>
                         <Button
                             size="sm"
                             variant="ghost"
@@ -450,7 +450,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                     </Stack>
                 </Stack>
                 {actions.length > 1 || pipeline || result?.model ? (
-                    <Stack className="prompt-inspector-meta" xstyle={styles.meta}>
+                    <Stack direction="horizontal" className="prompt-inspector-meta" xstyle={styles.meta}>
                         {actions.length > 1 ? (
                             <Selector
                                 size="sm"
@@ -500,7 +500,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                     </Stack>
                 ) : null}
                 {empty ? (
-                    <Stack xstyle={styles.status}>{EMPTY_REASON_LABELS[empty.reason] ?? empty.reason}</Stack>
+                    <Stack xstyle={styles.status}>{translate(EMPTY_REASON_LABELS[empty.reason] ?? empty.reason)}</Stack>
                 ) : null}
 
                 {result ? (
@@ -553,7 +553,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
             </Stack>
         ) : null}
 
-        <Stack xstyle={styles.toolbar}>
+        <Stack direction="horizontal" xstyle={styles.toolbar}>
             <Heading level={3} xstyle={styles.toolbarTitle}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
             <TextInput
                 type="search"
@@ -578,7 +578,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
                     {translate('Summarized turns (${0} turns; original text is not in the prompt)').replace('${0}', String(result.summarized.length))}
                 </Stack>
                 {result.summarized.map(entry => (
-                    <Stack key={entry.summaryId} xstyle={styles.droppedItem}>
+                    <Stack direction="horizontal" key={entry.summaryId} xstyle={styles.droppedItem}>
                         <Badge variant="neutral" label={translate('Summary')} xstyle={styles.badge} />
                         <Text as="span" xstyle={styles.itemId}>{entry.identifier}</Text>
                         <Badge variant="neutral" label={translate('Covers ${0} messages').replace('${0}', String(entry.coveredCount))} xstyle={styles.badge} />
@@ -596,7 +596,7 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
                     {translate('⚠ Messages dropped by the budget (${0} dropped; not in the prompt)').replace('${0}', String(result.dropped.length))}
                 </Stack>
                 {result.dropped.map(entry => (
-                    <Stack key={entry.identifier} xstyle={styles.droppedItem}>
+                    <Stack direction="horizontal" key={entry.identifier} xstyle={styles.droppedItem}>
                         <Badge variant="neutral" label={ROLE_BADGE_LABELS[entry.role ?? ''] ?? entry.role ?? '?'} xstyle={styles.badge} />
                         <Text as="span" xstyle={styles.itemId}>{entry.identifier}</Text>
                         {entry.hasMedia ? <Badge variant="neutral" label={translate('Has attachment')} xstyle={styles.badge} /> : null}
@@ -614,7 +614,7 @@ function RequestDetails({ request }: { request: PromptInspectorResult['request']
         <Collapsible defaultIsOpen={false} trigger={translate('Request details')} xstyle={styles.params}>
             <Stack xstyle={styles.paramsGrid}>
                 {PARAM_KEYS.filter(({ key }) => request[key] !== undefined).map(({ key, label }) => (
-                    <Stack key={key} className="prompt-inspector-param" xstyle={styles.param}>
+                    <Stack direction="horizontal" key={key} className="prompt-inspector-param" xstyle={styles.param}>
                         <Text as="span" xstyle={styles.paramKey}>{label}</Text>
                         <Text as="span" xstyle={styles.paramValue}>{formatParamValue(request[key])}</Text>
                     </Stack>

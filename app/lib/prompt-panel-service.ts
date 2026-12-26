@@ -1,3 +1,5 @@
+import { translate } from './i18n/index.ts';
+
 /** The snapshot used for a token recount, captured before async work starts. */
 interface PromptRecountSnapshot {
     identity: unknown;
@@ -155,7 +157,7 @@ export function createPromptPanelService(ports: PromptPanelPorts) {
             if (patch && Object.prototype.hasOwnProperty.call(patch, 'injection_trigger')) patch = { ...patch, injection_trigger: normalizeTriggers(patch.injection_trigger) };
             Object.assign(prompt, patch); persist();
         },
-        addPrompt() { const settings = ports.settings(); if (!Array.isArray(settings.prompts)) settings.prompts = []; const identifier = ports.uuid(); settings.prompts.push({ identifier, name: 'New Prompt', role: 'system', system_prompt: false, marker: false, content: '', injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['all'] }); ports.ensureOrder().push({ identifier, enabled: true }); persist(); return identifier; },
+        addPrompt() { const settings = ports.settings(); if (!Array.isArray(settings.prompts)) settings.prompts = []; const identifier = ports.uuid(); settings.prompts.push({ identifier, name: translate('New Prompt'), role: 'system', system_prompt: false, marker: false, content: '', injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['all'] }); ports.ensureOrder().push({ identifier, enabled: true }); persist(); return identifier; },
         deletePrompt(identifier: string) { const settings = ports.settings(); const prompts = Array.isArray(settings.prompts) ? settings.prompts : []; const prompt = prompts.find(item => item?.identifier === identifier); if (!prompt || prompt.marker) return; settings.prompts = prompts.filter(item => item?.identifier !== identifier); const order = ports.order(); const index = order.findIndex(item => item.identifier === identifier); if (index >= 0) order.splice(index, 1); persist(); },
         setPipelineEnabled(enabled: boolean) {
             const pipeline = ensurePipeline();

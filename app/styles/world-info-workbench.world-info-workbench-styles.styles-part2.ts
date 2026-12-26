@@ -115,6 +115,9 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
         animationDuration: { default: null, [motionOk]: '0.22s' },
         animationTimingFunction: { default: null, [motionOk]: 'ease-out' },
     },
+    bodySingle: {
+        gridTemplateColumns: '1fr',
+    },
     pane: {
         minHeight: 0,
         minWidth: 0,
@@ -269,10 +272,11 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
     },
     entryRowInner: {
         display: 'flex',
-        alignItems: 'flex-start',
+        alignItems: 'center',
         gap: '8px',
         width: '100%',
         minWidth: 0,
+        pointerEvents: 'none',
     },
     entryRowContent: {
         display: 'flex',
@@ -281,6 +285,7 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
         gap: '3px',
         minWidth: 0,
         flex: '1 1 auto',
+        pointerEvents: 'none',
     },
     entryMetaRight: {
         marginLeft: 'auto',
@@ -302,6 +307,8 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
     entryAction: {
         position: 'absolute',
         inset: 0,
+        width: '100%',
+        height: '100%',
         backgroundColor: 'transparent',
         borderWidth: 0,
         borderRadius: 'inherit',
@@ -310,6 +317,7 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
     entrySwitch: {
         position: 'relative',
         zIndex: 1,
+        pointerEvents: 'auto',
         scale: '0.8',
         transformOrigin: 'left center',
         marginInlineEnd: '-6px',
@@ -394,25 +402,31 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: '6px',
-        padding: '7px 10px',
+        gap: '4px',
+        padding: '6px 8px',
         borderBottomWidth: '1px',
         borderBottomStyle: 'solid',
         borderBottomColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 30%, transparent)',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 8%, var(--SmartThemeBlurTintColor) 92%)',
-        fontSize: 'calc(var(--mainFontSize) * 0.82)',
+        fontSize: 'calc(var(--mainFontSize) * 0.76)',
     },
     multiBarCount: {
         display: 'inline-flex',
         alignItems: 'center',
         gap: '5px',
-        padding: '1px 8px',
+        padding: '1px 7px',
         borderRadius: '999px',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
         color: 'var(--SmartThemeQuoteColor)',
         fontWeight: 700,
         marginRight: '2px',
         whiteSpace: 'nowrap',
+    },
+    multiBarButton: {
+        padding: '2px 6px',
+        minHeight: '24px',
+        fontSize: 'calc(var(--mainFontSize) * 0.74)',
+        gap: '3px',
     },
 
     /* ---------- Editor ---------- */

@@ -117,7 +117,7 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                 placeholder="https://api.openai.com/v1"
             />
             <Stack xstyle={[settingsStyles.spanAll, settingsStyles.serviceGroup]}>
-                <Stack xstyle={settingsStyles.headingRow}>
+                <Stack direction="horizontal" xstyle={settingsStyles.headingRow}>
                     <label htmlFor="provider-secret-input" {...stylex.props(settingsStyles.fieldLabel)}>API Key</label>
                     {activeSecret && <Text as="span" xstyle={settingsStyles.statusLabel}>
                         <Stack as="span" aria-hidden="true" xstyle={[settingsStyles.statusDot, settingsStyles.statusDotConnected]} />
@@ -125,7 +125,7 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                     </Text>}
                 </Stack>
 
-                <Stack xstyle={settingsStyles.inlineActions}>
+                <Stack direction="horizontal" xstyle={settingsStyles.inlineActions}>
                     <TextInput
                         type="password"
                         size="sm"
@@ -188,7 +188,7 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
             />
             <Stack xstyle={settingsStyles.spanAll}><RubySwitch /></Stack>
             {canRunProviderActions ? (
-                <Stack xstyle={[settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions]}>
+                <Stack direction="horizontal" xstyle={[settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions]}>
                     <Button
                         size="sm"
                         variant={isPristine ? 'primary' : 'secondary'}

@@ -13,7 +13,7 @@ import { splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info
 
 export function SectionHeader({ icon, title }: { icon: string; title: string }) {
     return (
-        <Stack as="header" xstyle={s.editorSectionHeader}>
+        <Stack as="header" direction="horizontal" xstyle={s.editorSectionHeader}>
             <AppIcon name={icon} xstyle={s.sectionIcon} />
             <Heading level={4} xstyle={s.editorSectionTitle}>{title}</Heading>
             <Stack as="span" direction="horizontal" xstyle={s.sectionRule} aria-hidden="true" />

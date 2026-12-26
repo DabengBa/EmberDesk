@@ -32,11 +32,11 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
 }) {
     return (
         <Stack as="header" xstyle={settingsStyles.pageHeader}>
-            <Stack xstyle={settingsStyles.pageHeaderRow}>
+            <Stack direction="horizontal" xstyle={settingsStyles.pageHeaderRow}>
                 <Stack>
                     <Heading level={1} {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</Heading>
                 </Stack>
-                <Stack xstyle={settingsStyles.headerActions}>
+                <Stack direction="horizontal" xstyle={settingsStyles.headerActions}>
                     <Button
                         size="sm"
                         variant="secondary"
@@ -62,7 +62,7 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
 
 export function SettingsSectionNav({ scrollPaneRef }: { scrollPaneRef: RefObject<HTMLDivElement | null> }) {
     return (
-        <Stack as="nav" aria-label={t('Settings sections')} xstyle={settingsStyles.sectionNav}>
+        <Stack as="nav" direction="horizontal" aria-label={t('Settings sections')} xstyle={settingsStyles.sectionNav}>
             {settingsSections.map(([id, label]) => (
                 <Link key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
                     const pane = scrollPaneRef.current;

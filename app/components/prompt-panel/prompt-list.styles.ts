@@ -277,9 +277,16 @@ export const listStyles = stylex.create({
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
     },
-    modalTextarea: {
+    modalBody: {
         flex: 1,
         minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+    },
+    modalTextarea: {
+        flex: 1,
+        minHeight: 'min(520px, 60vh)',
+        height: '100%',
         width: '100%',
         resize: 'none',
         backgroundColor: '#141312',

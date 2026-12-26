@@ -72,6 +72,7 @@ export function AuthoringWorkspacePanelBasics({
                     <Button
                         type="button"
                         variant="ghost"
+                        isIconOnly
                         {...stylex.props(authoringStyles.avatarUploadTrigger)}
                         label={translate("Change character avatar")}
                         onClick={event => {

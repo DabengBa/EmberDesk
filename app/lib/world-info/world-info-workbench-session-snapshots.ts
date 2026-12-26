@@ -66,9 +66,12 @@ async function getFacadeSnapshot(deps: any, state: any, ctx: any) {
     const entrySummaries = await getEntrySummaries(deps, state, ctx);
     if (revision !== state.selectionRevision) return getFacadeSnapshot(deps, state, ctx);
     let nextSelectedUid = state.selectedEntryUid;
-    const data = nextSelectedUid ? await deps.loadWorldInfo(editorWorldName) : null;
+    const data = editorWorldName ? await deps.loadWorldInfo(editorWorldName) : null;
     if (revision !== state.selectionRevision) return getFacadeSnapshot(deps, state, ctx);
 
+    const totalEntryCount = data?.entries && typeof data.entries === 'object'
+        ? Object.keys(data.entries).length
+        : entrySummaries.length;
     const selectedEntry = data?.entries && nextSelectedUid
         ? buildWorldInfoWorkbenchEntryDetail(data.entries[nextSelectedUid] ?? data.entries[Number(nextSelectedUid)])
         : null;
@@ -83,7 +86,7 @@ async function getFacadeSnapshot(deps: any, state: any, ctx: any) {
         globalActiveNames: [...state.selectedWorldInfo],
         globalActiveCount: state.selectedWorldInfo.length,
         editorWorldName,
-        entryCount: entrySummaries.length,
+        entryCount: totalEntryCount,
         entrySummaries,
         selectedEntryUid: nextSelectedUid,
         selectedEntry,

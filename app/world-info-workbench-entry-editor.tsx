@@ -205,7 +205,7 @@ export function EntryEditor({
                         onBlur={() => { if (timerRef.current) flush(); }}
                     />
                 </label>
-                <Stack xstyle={s.switchRow}>
+                <Stack direction="horizontal" xstyle={s.switchRow}>
                     <SegmentedControl<boolean>
                         ariaLabel={translate('Trigger mode')}
                         attrs={{ 'data-world-info-react-field': 'constant' }}

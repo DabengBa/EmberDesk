@@ -14,10 +14,27 @@ export const libraryRefinementStyles = stylex.create({
             position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)',
         },
         ':is(.emberdesk-react-character-library-toolbar) .rm_tag_filter button': {
-            background: 'rgb(255 255 255 / 4%)', border: '1px solid rgb(255 244 230 / 8%)', borderRadius: '5px', paddingInline: '4px',
+            background: 'rgb(255 255 255 / 4%)',
+            border: '1px solid rgb(255 244 230 / 8%)',
+            borderRadius: '5px',
+            paddingInline: '4px',
+            minWidth: { default: null, '@media (max-width: 768px)': '38px' },
+            minHeight: { default: null, '@media (max-width: 768px)': '38px' },
+        },
+        ':is(.emberdesk-react-character-library-toolbar) .manageTags': {
+            minWidth: { default: null, '@media (max-width: 768px)': '38px' },
+            minHeight: { default: null, '@media (max-width: 768px)': '38px' },
+        },
+        ':is(.emberdesk-react-character-library-toolbar) #emberdesk-react-character-sort': {
+            minHeight: { default: null, '@media (max-width: 768px)': '38px' },
+            height: { default: null, '@media (max-width: 768px)': '38px' },
         },
         ':is(.emberdesk-react-character-library-toolbar) input, :is(.emberdesk-react-character-library-toolbar) select': {
-            backgroundColor: '#22201D', border: '1px solid rgb(255 244 230 / 8%)', color: '#EAE4DC', borderRadius: '5px',
+            backgroundColor: '#22201D',
+            border: '1px solid rgb(255 244 230 / 8%)',
+            color: '#EAE4DC',
+            borderRadius: '5px',
+            minHeight: { default: null, '@media (max-width: 768px)': '38px' },
         },
         ':is(.emberdesk-react-character-library-toolbar) input[type="search"], :is(.emberdesk-react-character-library-toolbar) select, :is(.emberdesk-react-character-library-toolbar) .character-library-bulk-selected-count': {
             fontVariantNumeric: 'tabular-nums',
@@ -38,7 +55,11 @@ export const libraryRefinementStyles = stylex.create({
         ':is(.emberdesk-react-character-library-toolbar) button:first-child': { marginInlineEnd: 'auto' },
     },
     sortSelect: {
-        fieldSizing: 'fixed', width: '4.8rem', paddingInline: '4px',
+        fieldSizing: 'fixed',
+        width: '4.8rem',
+        paddingInline: '4px',
+        minHeight: { default: null, '@media (max-width: 768px)': '38px' },
+        height: { default: null, '@media (max-width: 768px)': '38px' },
     },
     row: {
         backgroundColor: { default: '#1A1816', ':hover': 'color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent)' },
@@ -69,6 +90,15 @@ export const libraryRefinementStyles = stylex.create({
         color: 'inherit',
         textAlign: 'inherit',
         cursor: 'inherit',
+    },
+    interactableContent: {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: '10px',
+        width: '100%',
+        minWidth: 0,
+        textAlign: 'left',
     },
     dialog: {
         boxSizing: 'border-box',

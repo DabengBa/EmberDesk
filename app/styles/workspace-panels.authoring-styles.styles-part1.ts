@@ -36,9 +36,10 @@ export const authoringStylesPart1 = stylex.create({
     fields: {
         display: 'flex',
         flexDirection: 'column',
-        flex: '1 1 0',
+        flex: '1 0 auto',
         minHeight: 'min-content',
         gap: '8px',
+        paddingBottom: '8px',
     },
     field: {
         display: 'flex',
@@ -49,11 +50,12 @@ export const authoringStylesPart1 = stylex.create({
     /* Description and first message share whatever height the fixed sections
        leave, down to a readable floor; the drawer scrolls past that. */
     sectionFit: {
-        flex: '1 1 0',
+        flex: '1 0 auto',
         minHeight: 'min-content',
+        gap: '10px',
     },
     fieldFit: {
-        flex: '1 1 0',
+        flex: '1 0 auto',
         minHeight: 'min-content',
     },
     fieldLabel: {
@@ -316,8 +318,8 @@ export const authoringStylesPart1 = stylex.create({
     },
     worldBooks: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        gap: '12px',
+        gridTemplateColumns: '1fr',
+        gap: '10px',
         alignItems: 'start',
     },
     worldBookBlock: {

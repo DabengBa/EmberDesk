@@ -99,23 +99,19 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const segmentedControlStyle = stylex.props(aiConfigControlStyles.segmentedControl).className ?? '';
     const segmentedOptionStyle = stylex.props(aiConfigControlStyles.segmentedOption).className ?? '';
     const selectedOptionStyle = stylex.props(aiConfigControlStyles.segmentedOption, aiConfigControlStyles.segmentedOptionSelected).className ?? '';
-    const segmentedRadioStyle = stylex.props(aiConfigControlStyles.segmentedRadio).className ?? '';
     const baseReasoningStyle = `${segmentedOptionStyle}`;
     const selectedReasoningStyle = selectedOptionStyle;
 
-    const presetActionsRowStyle = stylex.props(presetActionStyles.row).className ?? '';
     const presetActionsRowButtonStyle = stylex.props(presetActionStyles.rowButton).className ?? '';
     const configSectionClass = `ai-config-section width100p ${stylex.props(aiConfigControlStyles.section).className ?? ''}`;
     const dividedConfigSectionClass = `ai-config-section width100p ${stylex.props(aiConfigControlStyles.section, aiConfigControlStyles.dividedSection).className ?? ''}`;
 
     const headerClass = `config-section-header ${stylex.props(aiConfigControlStyles.sectionHeader).className ?? ''}`;
     const headerTextProps = stylex.props(aiConfigControlStyles.sectionHeaderText);
-    const rangePairClass = `range-block-pair ${stylex.props(aiConfigControlStyles.rangePair).className ?? ''}`;
-    const gridRangeClass = `range-block ${stylex.props(aiConfigControlStyles.gridRange).className ?? ''}`;
 
     return (
         <>
-                <Stack className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header).className ?? ''}`}>
+                <Stack direction="horizontal" className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header).className ?? ''}`}>
 
                     <Stack className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className ?? ''}`}>{translate('Presets')}</Stack>
                 </Stack>
@@ -124,8 +120,8 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         <Stack as="section" className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
                             <Stack id="openai_api-presets">
                                 <Stack>
-                                    <Stack className={headerClass} id="ai-config-presets-title"><Text as="span" {...headerTextProps}>{translate('Preset')}</Text></Stack>
-                                    <Stack className={`preset-actions-row${presetActionsRowStyle ? ` ${presetActionsRowStyle}` : ''}`}>
+                                    <Stack direction="horizontal" className={headerClass} id="ai-config-presets-title"><Text as="span" {...headerTextProps}>{translate('Preset')}</Text></Stack>
+                                    <Stack direction="horizontal" className="preset-actions-row" xstyle={presetActionStyles.row}>
                                         <select id="settings_preset_openai" aria-labelledby="ai-config-presets-title" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
                                             {!snapshot.names.includes(snapshot.selected) && <option value="">{snapshot.selected ? `${snapshot.selected} (${translate('not installed')})` : translate('No preset applied')}</option>}
                                             {snapshot.names.map(name => <option value={name} key={name}>{name}</option>)}
@@ -150,7 +146,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         </Stack>
                         <Stack as="section" className={dividedConfigSectionClass} id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
                             <Stack id="openai_settings">
-                                <Stack className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
+                                <Stack direction="horizontal" className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
                                     <Text as="span" {...headerTextProps}>{translate('Prompt Manager')}</Text>
                                     {promptHeaderActions}
                                 </Stack>
@@ -160,15 +156,15 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                             </Stack>
                         </Stack>
                         <Stack as="section" className={dividedConfigSectionClass} id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
-                            <Stack className={headerClass} id="ai-config-parameters-title"><Text as="span" {...headerTextProps}>{translate('Generation Parameters')}</Text></Stack>
+                            <Stack direction="horizontal" className={headerClass} id="ai-config-parameters-title"><Text as="span" {...headerTextProps}>{translate('Generation Parameters')}</Text></Stack>
 
                             <Stack id="range_block_openai">
-                                <Stack className={rangePairClass}>
-                                    <Stack className={gridRangeClass}>
+                                <Stack className="range-block-pair" xstyle={aiConfigControlStyles.rangePair}>
+                                    <Stack className="range-block" xstyle={aiConfigControlStyles.gridRange}>
                                         <Stack className="range-block-title" >{translate('Context')}</Stack>
                                         <NumericInput key={snapshot.selected} id="openai_max_context" className="text_pole" unit="k" data-unit="k" min="0.5" step="0.5" {...numeric('openai_max_context', 1000)} />
                                     </Stack>
-                                    <Stack className={gridRangeClass}>
+                                    <Stack className="range-block" xstyle={aiConfigControlStyles.gridRange}>
                                         <Stack className="range-block-title" >{translate('Max Response')}</Stack>
                                         <NumericInput key={snapshot.selected} id="openai_max_tokens" className="text_pole" unit="k" data-unit="k" min="0.1" max="128" step="0.1" {...numeric('openai_max_tokens', 1000)} />
                                     </Stack>
@@ -186,7 +182,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                             <SlidingHighlight selected="label:has(input:checked)" />
                                             {reasoningOptions.map(option => {
                                                 const selected = value('reasoning_effort') === option;
-                                                return <RadioListItem key={option} value={option} label={translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle} ${segmentedRadioStyle}`} />;
+                                                return <RadioListItem key={option} value={option} label={translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle}`} />;
                                             })}
                                         </RadioList>
                                         <select id="openai_reasoning_effort" hidden {...text('reasoning_effort')}>

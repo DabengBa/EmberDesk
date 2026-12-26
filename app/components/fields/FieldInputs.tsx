@@ -1,4 +1,4 @@
-import { Selector, TextArea, TextInput } from '@astryxdesign/core';
+import { Selector, Stack, TextArea, TextInput } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { Children, isValidElement, type ChangeEvent, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react';
@@ -107,6 +107,7 @@ export function FieldTextArea(props: { sx?: StyleXStyles } & ComponentPropsWithR
 
 export function FieldSelect({
     sx,
+    xstyle,
     className,
     children,
     value,
@@ -118,9 +119,10 @@ export function FieldSelect({
     ...rest
 }: {
     sx?: StyleXStyles;
+    xstyle?: StyleXStyles;
 } & ComponentPropsWithRef<'select'>) {
     const options = extractSelectOptions(children);
-    return (
+    const selector = (
         <Selector
             size="sm"
             label={ariaLabel ?? name ?? ''}
@@ -138,4 +140,5 @@ export function FieldSelect({
             {...(rest as Record<string, unknown>)}
         />
     );
+    return xstyle ? <Stack xstyle={xstyle}>{selector}</Stack> : selector;
 }

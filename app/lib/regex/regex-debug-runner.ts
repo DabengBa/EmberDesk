@@ -1,5 +1,6 @@
 // Turns debug groups into rendered transformation steps. Panel-facing only.
 import { escapeHtml } from '../utils/string.ts';
+import { translate } from '../i18n/index.ts';
 import { messageFormatting } from './shell-context.ts';
 import { executeRegexScriptForDebugging } from './regex-debug-executor.ts';
 
@@ -55,11 +56,11 @@ export function runForDebug(
             totalCaptured += result.charsCaptured;
             totalAdded += result.charsAdded;
             totalRemoved += result.charsRemoved;
-            const metrics = `<div class="step-metrics">Captured: ${result.charsCaptured} · Added: ${result.charsAdded} · Removed: ${result.charsRemoved}</div>`;
+            const metrics = `<div class="step-metrics">${escapeHtml(translate('Captured'))}: ${result.charsCaptured} · ${escapeHtml(translate('Added'))}: ${result.charsAdded} · ${escapeHtml(translate('Removed'))}: ${result.charsRemoved}</div>`;
             const errorHtml = result.error ? `<div class="regex-debugger-error">${escapeHtml(result.error)}</div>` : '';
             const outputHtml = displayMode === 'highlight' ? result.highlightedOutput : escapeHtml(result.output);
             steps.push({
-                label: `After: ${script.scriptName}`,
+                label: `${translate('After')}: ${script.scriptName}`,
                 html: `${metrics}${errorHtml}${outputHtml}`,
                 id: script.id,
             });
@@ -67,7 +68,7 @@ export function runForDebug(
         }
     }
 
-    const summary = `<div id="regex_debugger_final_summary" class="regex-debugger-summary">Captured: ${totalCaptured} · Added: ${totalAdded} · Removed: ${totalRemoved}</div>`;
+    const summary = `<div id="regex_debugger_final_summary" class="regex-debugger-summary">${escapeHtml(translate('Captured'))}: ${totalCaptured} · ${escapeHtml(translate('Added'))}: ${totalAdded} · ${escapeHtml(translate('Removed'))}: ${totalRemoved}</div>`;
     const finalHtml = renderMode === 'message'
         ? `<div class="mes"><div class="mes_text">${messageFormatting(textForNextStep, 'Debugger', true, false, null)}</div></div>${summary}`
         : `${escapeHtml(textForNextStep)}${summary}`;

@@ -8,7 +8,11 @@ const medium = '@media (max-width: 960px)';
 
 export const settingsStylesPart2 = stylex.create({
     languageSelect: {
-        width: 'min(48%, 188px)',
+        width: {
+            default: '188px',
+            [narrow]: '156px',
+        },
+        minWidth: '150px',
         flexShrink: 0,
     },
     input: {
@@ -138,14 +142,9 @@ export const settingsStylesPart2 = stylex.create({
         display: 'flex',
         gap: '10px',
         marginTop: '10px',
-        alignItems: {
-            default: null,
-            [narrow]: 'stretch',
-        },
-        flexDirection: {
-            default: 'row',
-            [narrow]: 'column',
-        },
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        flexDirection: 'row',
     },
     inlineActionsInput: {
         flex: '1 1 auto',
@@ -175,16 +174,11 @@ export const settingsStylesPart2 = stylex.create({
     saveBar: {
         gridColumn: '1 / -1',
         display: 'flex',
-        alignItems: {
-            default: 'center',
-            [narrow]: 'stretch',
-        },
+        alignItems: 'center',
         justifyContent: 'space-between',
         gap: '10px',
-        flexDirection: {
-            default: 'row',
-            [narrow]: 'column',
-        },
+        flexDirection: 'row',
+        flexWrap: 'wrap',
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'var(--settings-border)',
@@ -203,6 +197,7 @@ export const settingsStylesPart2 = stylex.create({
     },
     side: {
         display: 'flex',
+        minWidth: 0,
         width: 'min(100%, 360px)',
         flex: {
             default: '0 0 360px',
@@ -212,6 +207,7 @@ export const settingsStylesPart2 = stylex.create({
         gap: '10px',
     },
     sidePanel: {
+        minWidth: 0,
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'var(--settings-border)',
@@ -274,6 +270,8 @@ export const settingsStylesPart2 = stylex.create({
         lineHeight: 1.45,
         margin: 0,
         paddingLeft: '18px',
+        overflowWrap: 'anywhere',
+        wordBreak: 'break-word',
     },
     tabPanelOverlay: {
         minHeight: 0,

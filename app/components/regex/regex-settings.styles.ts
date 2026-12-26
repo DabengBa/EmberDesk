@@ -6,7 +6,10 @@ const edge = 'rgb(255 244 230 / 8%)';
 const ink = 'rgb(234 228 220 / 90%)';
 
 
+const phone = '@media (max-width: 768px)';
+
 export const regexSettingsStyles = stylex.create({
+    hidden: { display: 'none' },
     drawer: {
         ':is(#RegexPanel.openDrawer)': {
             borderWidth: '1px', borderStyle: 'solid', borderColor: edge,
@@ -24,6 +27,7 @@ export const regexSettingsStyles = stylex.create({
         flexWrap: 'wrap', paddingBottom: '9px',
     },
     tabs: { width: 'auto', margin: 0 },
+    tabOption: { flex: '0 0 auto', minHeight: { default: null, [phone]: '36px' } },
     toolsToolbar: { flexWrap: 'nowrap' },
     toolsTabs: { minWidth: 0 },
     toolsTabOption: { flexBasis: 'auto', minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' },
@@ -31,7 +35,7 @@ export const regexSettingsStyles = stylex.create({
     actions: { display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 },
     button: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
-        padding: '3px 8px', minHeight: '28px', whiteSpace: 'nowrap', borderRadius: '5px',
+        padding: '3px 8px', minHeight: { default: '28px', [phone]: '36px' }, whiteSpace: 'nowrap', borderRadius: '5px',
         font: 'inherit', fontSize: '0.9em', color: ink,
         borderWidth: '1px', borderStyle: 'solid', borderColor: 'transparent',
         backgroundColor: { default: 'transparent', ':hover:not(:disabled)': edge },
@@ -51,7 +55,12 @@ export const regexSettingsStyles = stylex.create({
         borderWidth: '1px', borderStyle: 'solid', borderColor: edge, borderRadius: '5px',
         outline: { ':focus-visible': '1px solid var(--form-control-border-color-focus)' },
     },
-    presetAction: { width: '28px', minWidth: '28px', height: '28px', padding: 0 },
+    presetAction: {
+        width: { default: '28px', [phone]: '36px' },
+        minWidth: { default: '28px', [phone]: '36px' },
+        height: { default: '28px', [phone]: '36px' },
+        padding: 0,
+    },
     danger: {
         color: { default: ink, ':hover:not(:disabled)': '#D07B70' },
         backgroundColor: { default: 'transparent', ':hover:not(:disabled)': 'rgb(208 123 112 / 10%)' },

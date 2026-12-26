@@ -23,16 +23,16 @@ export const aiConfigControlStyles = stylex.create({
         fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.03em', opacity: 0.45, whiteSpace: 'nowrap',
     },
     rangePair: {
-        display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '5px',
+        display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', marginBottom: '5px', width: '100%',
         ':is(.range-block-pair) input[type="number"]': { fontVariantNumeric: 'tabular-nums' },
     },
-    gridRange: { marginBottom: 0 },
+    gridRange: { marginBottom: 0, minWidth: 0 },
 
     unitWrapper: {
-        position: 'relative', display: 'flex', width: '100%',
+        position: 'relative', display: 'flex', width: '100%', minWidth: 0,
         '::after': { content: 'attr(data-unit)', position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', opacity: 0.4, fontSize: '0.85em' },
     },
-    unitInput: { flex: 1, paddingRight: '2em', fontVariantNumeric: 'tabular-nums' },
+    unitInput: { flex: 1, minWidth: 0, width: '100%', paddingRight: '2em', fontVariantNumeric: 'tabular-nums' },
 
     segmentedControl: {
         position: 'relative',

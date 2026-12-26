@@ -1,5 +1,4 @@
 import { Stack } from '@astryxdesign/core';
-import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { controlStyles } from '@/styles/controls.styles';
 import { AppIcon } from '@/components/icons/AppIcon';
@@ -19,7 +18,7 @@ export function FieldCheck({
     sx?: StyleXStyles;
 }) {
     return (
-        <Stack as="span" direction="horizontal" {...stylex.props(controlStyles.check, checked ? controlStyles.checkOn : null, sx ?? null)} aria-hidden="true">
+        <Stack as="span" direction="horizontal" xstyle={[controlStyles.check, checked ? controlStyles.checkOn : null, sx ?? null]} aria-hidden="true">
             <AppIcon name="check" />
         </Stack>
     );

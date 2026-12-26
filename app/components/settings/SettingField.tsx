@@ -145,7 +145,7 @@ export function SettingField({
                                 return (
                             <label {...stylex.props(settingsStyles.field, stylex.defaultMarker(), (variant === 'toggle' || layout !== undefined) && settingsStyles.spanAll, layout === 'inline-number' && settingsStyles.numberRow)}>
                                 {variant !== 'toggle' && (
-                                    <Stack xstyle={Boolean(labelBadge) && settingsStyles.headingRow}>
+                                    <Stack direction={labelBadge ? 'horizontal' : 'vertical'} xstyle={Boolean(labelBadge) && settingsStyles.headingRow}>
                                         <Text as="span" xstyle={settingsStyles.fieldLabel}>{label}</Text>
                                         {labelBadge && <Text as="span" xstyle={settingsStyles.fieldBadge}>{labelBadge}</Text>}
                                         {description && (
@@ -233,7 +233,7 @@ export function SettingField({
                                 )}
 
                                 {variant === 'toggle' && (
-                                    <Stack as="span" xstyle={settingsStyles.toggle}>
+                                    <Stack as="span" direction="horizontal" xstyle={settingsStyles.toggle}>
                                         <Stack as="span" xstyle={settingsStyles.toggleBody}>
                                             <Text as="span" xstyle={settingsStyles.fieldLabel}>{label}</Text>
                                             {description && (

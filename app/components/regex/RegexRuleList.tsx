@@ -169,7 +169,7 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         return () => { document.removeEventListener('click', outside); };
     }, [isOpen, setIsOpen]);
     const command = (action: RegexListAction) => { setIsOpen(false); void list.execute(action); };
-    return <Stack className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
+    return <Stack direction="horizontal" className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
         event.preventDefault();
         const payload = event.dataTransfer.getData('application/x-ember-regex');
         try {
@@ -180,7 +180,7 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         {list.bulk && <CheckboxInput size="sm" className="regex-react-select" label={`${translate('Select')} ${label}`} isLabelHidden value={list.selected.some(item => refKey(item) === refKey(ref))} isDisabled={list.pending} onChange={() => list.toggle(ref)} />}
         <Stack as="span" className="regex-react-drag" draggable={!list.pending} aria-label={translate('Drag to reorder')} onDragStart={event => { event.dataTransfer.setData('application/x-ember-regex', JSON.stringify([group.key, index])); event.dataTransfer.effectAllowed = 'move'; }}>{icon('grip-lines')}</Stack>
         <Text className="regex_script_name" aria-label={label}>{label}</Text>
-        <Stack className="regex-react-actions">
+        <Stack direction="horizontal" className="regex-react-actions">
             <IconButton variant="ghost" label={`${translate('Move')} ${label} ${translate('up')}`} tooltip={translate('Move up')} icon={icon('arrow-up')} isDisabled={list.pending || index === 0} onClick={() => list.reorder(group, index, index - 1)} />
             <IconButton variant="ghost" label={`${translate('Move')} ${label} ${translate('down')}`} tooltip={translate('Move down')} icon={icon('arrow-down')} isDisabled={list.pending || index === group.rules.length - 1} onClick={() => list.reorder(group, index, index + 1)} />
             <IconButton variant="ghost" label={`${translate(rule.disabled ? 'Enable' : 'Disable')} ${label}`} tooltip={translate(rule.disabled ? 'Enable script' : 'Disable script')} icon={icon(rule.disabled ? 'toggle-off' : 'toggle-on')} isDisabled={list.pending} onClick={() => command({ kind: 'enable', refs: [ref], enabled: rule.disabled, authorize: true })} />

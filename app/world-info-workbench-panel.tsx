@@ -306,7 +306,8 @@ export function WorldInfoWorkbenchPanel({
                         <worldInfoForm.Field name="selectedWorldIndex">
                             {field => (
                                 <FieldSelect
-                                    sx={[s.flexInput, s.bookSelect]}
+                                    xstyle={s.flexInput}
+                                    sx={s.bookSelect}
                                     data-world-info-react-control="world-select"
                                     aria-label={translate('Select a world book to edit')}
                                     value={field.state.value}
@@ -397,7 +398,7 @@ export function WorldInfoWorkbenchPanel({
                     </Stack>
                 </Stack>
 
-                <Stack xstyle={s.body} data-world-info-react-layout="split">
+                <Stack xstyle={[s.body, !selectedWorldName ? s.bodySingle : undefined]} data-world-info-react-layout="split">
                     <Stack
                         xstyle={[s.pane, showListPane ? undefined : s.paneHidden]}
                         data-world-info-react-pane="list"
@@ -456,7 +457,7 @@ export function WorldInfoWorkbenchPanel({
                                             {field => (
                                                 <FieldTextInput
                                                     sx={s.searchInput}
-                                                    type="search"
+                                                    type="text"
                                                     data-world-info-react-control="search"
                                                     aria-label={translate('Search entries')}
                                                     placeholder={translate('Search')}
@@ -518,7 +519,7 @@ export function WorldInfoWorkbenchPanel({
                                     size="sm"
                                     label={translate('Select all')}
                                     className="menu_button"
-                                    xstyle={[s.button, s.buttonGhost]}
+                                    xstyle={[s.button, s.buttonGhost, s.multiBarButton]}
                                     data-world-info-react-action="multi-select-all"
                                     onClick={() => setSelectedUids(new Set(entrySummaries.map(entry => entry.uid)))}
                                 >
@@ -530,7 +531,7 @@ export function WorldInfoWorkbenchPanel({
                                     size="sm"
                                     label={translate('Clear')}
                                     className="menu_button"
-                                    xstyle={[s.button, s.buttonGhost]}
+                                    xstyle={[s.button, s.buttonGhost, s.multiBarButton]}
                                     data-world-info-react-action="multi-select-clear"
                                     isDisabled={selectedUids.size === 0}
                                     onClick={() => setSelectedUids(new Set())}
@@ -550,7 +551,7 @@ export function WorldInfoWorkbenchPanel({
                                         size="sm"
                                         label={item.label}
                                         className="menu_button"
-                                        xstyle={[s.button, item.style]}
+                                        xstyle={[s.button, item.style, s.multiBarButton]}
                                         data-world-info-react-action={item.action}
                                         isDisabled={selectedUids.size === 0}
                                         onClick={() => runBulkCommand(item.run)}
@@ -620,10 +621,10 @@ export function WorldInfoWorkbenchPanel({
                         ) : null}
                     </Stack>
                     <Stack
-                        xstyle={[s.pane, showEditorPane ? undefined : s.paneHidden]}
+                        xstyle={[s.pane, showEditorPane && selectedWorldName ? undefined : s.paneHidden]}
                         data-world-info-react-pane="editor"
-                        hidden={!showEditorPane}
-                        data-world-info-react-editor-visible={showEditorPane ? 'true' : undefined}
+                        hidden={!showEditorPane || !selectedWorldName}
+                        data-world-info-react-editor-visible={showEditorPane && selectedWorldName ? 'true' : undefined}
                     >
                         <EntryEditor
                             key={JSON.stringify([selectedWorldName, bridgeState.selectedEntryUid ?? ''])}

@@ -31,7 +31,7 @@ export const worldInfoWorkbenchStylesPart3 = stylex.create({
         overflowY: 'auto',
         minHeight: 0,
         flex: '1 1 auto',
-        padding: '12px 14px',
+        padding: '12px 14px 16px',
         display: 'flex',
         flexDirection: 'column',
         gap: '14px',
@@ -174,8 +174,7 @@ export const worldInfoWorkbenchStylesPart3 = stylex.create({
 
     /* ---------- Sticky status bar ---------- */
     statusBar: {
-        position: 'sticky',
-        bottom: 0,
+        position: 'relative',
         zIndex: 3,
         flex: '0 0 auto',
         display: 'flex',

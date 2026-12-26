@@ -311,8 +311,8 @@ export function SettingsSurface({
                             <SettingsLanguageSection uiLocale={uiLocale} />
                             </Stack>
 
-                            <Stack xstyle={[settingsStyles.saveBar, isCompact && settingsStyles.saveBarOverlay]}>
-                                <Stack xstyle={settingsStyles.saveBarNote}>
+                            <Stack direction="horizontal" xstyle={[settingsStyles.saveBar, isCompact && settingsStyles.saveBarOverlay]}>
+                                <Stack direction="horizontal" xstyle={settingsStyles.saveBarNote}>
                                     {isCompact ? (
                                     <Button
                                         size="sm"

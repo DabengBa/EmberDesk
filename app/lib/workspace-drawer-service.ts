@@ -7,7 +7,7 @@ export function updateCharacterSearchSort(
     searchTerm: unknown,
     saved: { field: string; order: string },
 ): boolean {
-    if (!selector) return false;
+    if (!selector || !selector.options) return false;
     const options = Array.from(selector.options);
     const search = options.find(option => option.dataset.field === 'search');
     if (!search) return false;

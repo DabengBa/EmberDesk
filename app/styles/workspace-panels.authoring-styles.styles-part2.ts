@@ -127,8 +127,8 @@ export const authoringStylesPart2 = stylex.create({
         maxHeight: '38vh',
     },
     textareaFit: {
-        flex: '1 1 0',
-        minHeight: '72px',
+        flex: '1 0 auto',
+        minHeight: '84px',
         resize: 'none',
         overflowY: 'auto',
     },

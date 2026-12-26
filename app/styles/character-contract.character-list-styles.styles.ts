@@ -91,6 +91,7 @@ export const characterListStyles = stylex.create({
         display: 'flex',
         flexDirection: 'column',
         flexWrap: 'nowrap',
+        flex: '1 1 auto',
         gap: '2px',
         minWidth: 0,
     },
@@ -189,7 +190,7 @@ export const characterListStyles = stylex.create({
         outline: 'none',
     },
     rowAvatarInset: { flexShrink: 0, padding: '4px' },
-    rowAvatarImage: { width: '24px', height: '36px', objectFit: 'cover', borderRadius: '5px' },
+    rowAvatarImage: { width: '32px', height: '42px', objectFit: 'cover', borderRadius: '6px' },
     favoriteIcon: {
         color: '#C88A3B',
         fontSize: 'calc(var(--mainFontSize) * 0.8)',

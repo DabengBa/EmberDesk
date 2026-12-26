@@ -1,12 +1,23 @@
 import * as stylex from '@stylexjs/stylex';
 
+const MOBILE = '@media (max-width: 640px)';
+
 export const hotkeysCheatSheetStyles = stylex.create({
     dialog: {
         boxSizing: 'border-box',
-        width: 'min(640px, calc(100% - 32px))',
+        width: {
+            default: 'min(640px, calc(100vw - 32px))',
+            [MOBILE]: 'calc(100vw - 24px)',
+        },
         maxHeight: 'calc(100dvh - 48px)',
-        paddingBlock: '20px',
-        paddingInline: '20px',
+        paddingBlock: {
+            default: '20px',
+            [MOBILE]: '16px',
+        },
+        paddingInline: {
+            default: '20px',
+            [MOBILE]: '16px',
+        },
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'var(--SmartThemeBorderColor)',
@@ -17,17 +28,30 @@ export const hotkeysCheatSheetStyles = stylex.create({
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'stretch',
         rowGap: '14px',
+        textAlign: 'left',
     },
     header: {
         display: 'flex',
-        alignItems: 'center',
+        flexDirection: 'row',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
         columnGap: '12px',
+        width: '100%',
         paddingBottom: '10px',
         borderBottomWidth: '1px',
         borderBottomStyle: 'solid',
         borderBottomColor: 'var(--SmartThemeBorderColor)',
+    },
+    headerMeta: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        rowGap: '2px',
+        flexGrow: 1,
+        minWidth: 0,
+        textAlign: 'left',
     },
     title: {
         marginTop: 0,
@@ -36,6 +60,7 @@ export const hotkeysCheatSheetStyles = stylex.create({
         marginLeft: 0,
         fontSize: '1.05rem',
         fontWeight: 600,
+        textAlign: 'left',
     },
     subtitle: {
         marginTop: '2px',
@@ -44,18 +69,23 @@ export const hotkeysCheatSheetStyles = stylex.create({
         marginLeft: 0,
         fontSize: '0.82rem',
         opacity: 0.72,
+        textAlign: 'left',
     },
     body: {
         overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'stretch',
         rowGap: '16px',
+        width: '100%',
         paddingRight: '4px',
     },
     group: {
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'stretch',
         rowGap: '6px',
+        width: '100%',
     },
     groupTitle: {
         marginTop: 0,
@@ -67,6 +97,7 @@ export const hotkeysCheatSheetStyles = stylex.create({
         textTransform: 'uppercase',
         letterSpacing: '0.06em',
         opacity: 0.65,
+        textAlign: 'left',
     },
     list: {
         listStyleType: 'none',
@@ -80,13 +111,26 @@ export const hotkeysCheatSheetStyles = stylex.create({
         paddingLeft: 0,
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'stretch',
         rowGap: '6px',
+        width: '100%',
     },
     row: {
         display: 'flex',
+        flexDirection: 'row',
+        flexWrap: {
+            default: 'nowrap',
+            [MOBILE]: 'wrap',
+        },
         alignItems: 'center',
         justifyContent: 'space-between',
         columnGap: '12px',
+        rowGap: {
+            default: '0px',
+            [MOBILE]: '8px',
+        },
+        width: '100%',
+        boxSizing: 'border-box',
         paddingBlock: '8px',
         paddingInline: '10px',
         borderWidth: '1px',
@@ -97,24 +141,31 @@ export const hotkeysCheatSheetStyles = stylex.create({
     rowInfo: {
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'flex-start',
         rowGap: '2px',
+        flexGrow: 1,
         minWidth: 0,
+        textAlign: 'left',
     },
     rowName: {
         fontSize: '0.9rem',
         fontWeight: 500,
+        textAlign: 'left',
     },
     rowDesc: {
         fontSize: '0.78rem',
         opacity: 0.7,
+        textAlign: 'left',
     },
     rowError: {
         fontSize: '0.76rem',
         color: 'var(--SmartThemeQuoteColor)',
         marginTop: '2px',
+        textAlign: 'left',
     },
     rowControls: {
         display: 'flex',
+        flexDirection: 'row',
         alignItems: 'center',
         columnGap: '6px',
         flexShrink: 0,
@@ -139,9 +190,19 @@ export const hotkeysCheatSheetStyles = stylex.create({
     },
     footer: {
         display: 'flex',
+        flexDirection: 'row',
+        flexWrap: {
+            default: 'nowrap',
+            [MOBILE]: 'wrap',
+        },
         alignItems: 'center',
         justifyContent: 'space-between',
         columnGap: '12px',
+        rowGap: {
+            default: '0px',
+            [MOBILE]: '10px',
+        },
+        width: '100%',
         paddingTop: '10px',
         borderTopWidth: '1px',
         borderTopStyle: 'solid',
@@ -150,10 +211,28 @@ export const hotkeysCheatSheetStyles = stylex.create({
     footerHint: {
         fontSize: '0.78rem',
         opacity: 0.68,
+        textAlign: 'left',
     },
     footerActions: {
         display: 'flex',
+        flexDirection: 'row',
         alignItems: 'center',
         columnGap: '8px',
+        flexShrink: 0,
+    },
+    actionButton: {
+        flexShrink: 0,
+        minHeight: {
+            default: '30px',
+            [MOBILE]: '36px',
+        },
+        minWidth: {
+            default: 'auto',
+            [MOBILE]: '48px',
+        },
+        paddingInline: {
+            default: '10px',
+            [MOBILE]: '12px',
+        },
     },
 });

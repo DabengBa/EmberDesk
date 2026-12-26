@@ -529,35 +529,35 @@ body.noShadows:where(:has(#sheld)) * {
     border-radius: 50%;
     background: #AE7444;
 }
-.character-detail-back, .character-detail-header-actions { display: none; }
+#right-nav-panel:not([data-menu-type='character_edit']):not([data-menu-type='create']) :is(.character-detail-back, .character-detail-header-actions) { display: none !important; }
 /* Character detail fills the drawer body so the long-text fields can take the
    height the fixed sections leave. The legacy drawer scripts set an inline
    display on #rm_ch_create_block, and the panel shell wrappers are plain
-   elements, so neither can be owned by a StyleX class. Scoped to the edit
-   menu type so the inline display the drawer scripts write when the editor
+   elements, so neither can be owned by a StyleX class. Scoped to the authoring
+   menu types so the inline display the drawer scripts write when the editor
    closes still wins. */
-#right-nav-panel[data-menu-type='character_edit'] #rm_ch_create_block,
-#right-nav-panel[data-menu-type='character_edit'] #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel,
-#right-nav-panel[data-menu-type='character_edit'] #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel > .flex-container {
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #rm_ch_create_block,
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel,
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel > .flex-container {
     display: flex !important;
     flex-direction: column;
     flex: 1 1 0;
     min-height: 0;
 }
-#right-nav-panel[data-menu-type='character_edit'] #rm_PinAndTabs {
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #rm_PinAndTabs {
     position: sticky;
     top: 0;
     flex-shrink: 0;
     z-index: 5;
     background: #1a1816;
 }
-#right-nav-panel[data-menu-type='character_edit'] #right-nav-panel-tabs {
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #right-nav-panel-tabs {
     overflow: visible;
     position: relative;
     z-index: 5;
 }
-#right-nav-panel[data-menu-type='character_edit'] #right-nav-panel-tabs :is(.workspace-panel-title-label, #rm_button_selected_ch, .workspace-panel-actions) { display: none; }
-#right-nav-panel[data-menu-type='character_edit'] :is(.character-detail-back, .character-detail-header-actions, .character-detail-header-actions fieldset) {
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) #right-nav-panel-tabs :is(.workspace-panel-title-label, #rm_button_selected_ch, .workspace-panel-actions) { display: none !important; }
+#right-nav-panel:is([data-menu-type='character_edit'], [data-menu-type='create']) :is(.character-detail-back, .character-detail-header-actions, .character-detail-header-actions fieldset) {
     display: inline-flex;
     align-items: center;
     gap: 6px;

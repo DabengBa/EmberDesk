@@ -70,14 +70,14 @@ function RegexEditorOptions({
                             <Text>{translate('Min Depth')}</Text>
                             <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
                         </small>
-                        <NumberInput size="sm" htmlName="min_depth" label="Min Depth" isLabelHidden min={-1} max={9999} placeholder="Unlimited" value={draft.minDepth ?? null} onChange={value => change({ minDepth: value })} />
+                        <NumberInput size="sm" htmlName="min_depth" label="Min Depth" isLabelHidden min={-1} max={9999} placeholder={translate('Unlimited')} value={draft.minDepth ?? null} onChange={value => change({ minDepth: value })} />
                     </Stack>
                     <Stack>
                         <small data-i18n="[title]ext_regex_max_depth_desc" title="When applied to prompts or display, only affect messages no more than N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. Max must be greater than Min for regex to apply.">
                             <Text>{translate('Max Depth')}</Text>
                             <Text as="span" type="inherit"><AppIcon name="circle-question" /></Text>
                         </small>
-                        <NumberInput size="sm" htmlName="max_depth" label="Max Depth" isLabelHidden min={0} max={9999} placeholder="Unlimited" value={draft.maxDepth ?? null} onChange={value => change({ maxDepth: value })} />
+                        <NumberInput size="sm" htmlName="max_depth" label="Max Depth" isLabelHidden min={0} max={9999} placeholder={translate('Unlimited')} value={draft.maxDepth ?? null} onChange={value => change({ maxDepth: value })} />
                     </Stack>
                 </Stack>
             </fieldset>
@@ -220,13 +220,13 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                 <label htmlFor="regex_test_input">
                     <small >{translate('Input')}</small>
                 </label>
-                <TextArea id="regex_test_input" size="sm" label={translate('Input')} isLabelHidden rows={4} placeholder="Type here..." value={testInput} onChange={setTestInput} />
+                <TextArea id="regex_test_input" size="sm" label={translate('Input')} isLabelHidden rows={4} placeholder={translate('Type here...')} value={testInput} onChange={setTestInput} />
             </Stack>
             <Stack>
                 <label htmlFor="regex_test_output">
                     <small >{translate('Output')}</small>
                 </label>
-                <TextArea id="regex_test_output" size="sm" label={translate('Output')} isLabelHidden rows={4} placeholder="Empty" value={testMode ? onRun(draft, testInput) : ''} isReadOnly />
+                <TextArea id="regex_test_output" size="sm" label={translate('Output')} isLabelHidden rows={4} placeholder={translate('Empty')} value={testMode ? onRun(draft, testInput) : ''} isReadOnly />
             </Stack>
             <Divider />
         </Stack>
@@ -266,7 +266,7 @@ export function RegexEditor({ initial, onRun = (_script, input) => input, infoFo
                     <small >{translate('Trim Out')}</small>
                 </label>
                 <Stack>
-                    <TextArea id="regex_trim_strings" size="sm" label="Trim Out" isLabelHidden placeholder="Globally trims any unwanted parts from a regex match before replacement. Separate each element by an enter." rows={3} value={trimText} onChange={value => { setTrimText(value); change({ trimStrings: value.split('\n').filter(Boolean) }); }} />
+                    <TextArea id="regex_trim_strings" size="sm" label="Trim Out" isLabelHidden placeholder={translate('Globally trims any unwanted parts from a regex match before replacement. Separate each element by an enter.')} rows={3} value={trimText} onChange={value => { setTrimText(value); change({ trimStrings: value.split('\n').filter(Boolean) }); }} />
                 </Stack>
             </Stack>
         </Stack>

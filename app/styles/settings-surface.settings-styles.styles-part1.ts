@@ -175,10 +175,7 @@ export const settingsStylesPart1 = stylex.create({
             ':disabled': 0.55,
         },
         whiteSpace: 'nowrap',
-        width: {
-            default: null,
-            [narrow]: '100%',
-        },
+        flexShrink: 0,
     },
     buttonPrimary: {
         borderColor: 'color-mix(in srgb, var(--settings-accent) 58%, var(--settings-border) 42%)',

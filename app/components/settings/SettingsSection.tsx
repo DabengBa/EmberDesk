@@ -15,7 +15,7 @@ export function SettingsSection({ id, title, status, description, children }: Se
     return (
         <section id={id} {...stylex.props(settingsStyles.section)}>
             <Stack as="header" xstyle={settingsStyles.sectionHeader}>
-                <Stack xstyle={settingsStyles.headingRow}>
+                <Stack direction="horizontal" xstyle={settingsStyles.headingRow}>
                     <Heading level={2} tabIndex={id ? -1 : undefined} {...stylex.props(settingsStyles.sectionTitle)}>{title}</Heading>
                     {status}
                 </Stack>

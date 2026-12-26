@@ -21,15 +21,14 @@ export const regexEditorStyles = stylex.create({
         ':is(.regex_editor) summary': { cursor: 'pointer' },
     },
     fields: {
-        ':is(.regex_editor) :is(input[type="text"], input[type="number"], textarea, select)': {
+        ':is(.regex_editor) :is(textarea, select)': {
             boxSizing: 'border-box', width: '100%', minWidth: 0, margin: 0,
             padding: '8px 10px', borderRadius: '5px',
             borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--form-control-border-color)',
             backgroundColor: 'var(--form-control-bg)', color: 'var(--SmartThemeBodyColor)',
             fontFamily: 'inherit', fontSize: 'inherit', lineHeight: 1.5,
         },
-        ':is(.regex_editor) :is(input[type="text"], input[type="number"], textarea)': { appearance: 'none' },
-        ':is(.regex_editor) textarea': { display: 'block', resize: 'vertical', minHeight: '72px' },
+        ':is(.regex_editor) textarea': { appearance: 'none', display: 'block', resize: 'vertical', minHeight: '72px' },
         ':is(.regex_editor) :is(#find_regex, #regex_replace_string, #regex_trim_strings, #regex_test_input, #regex_test_output)': { fontFamily: 'var(--monoFontFamily, monospace)' },
         ':is(.regex_editor) :is(input, textarea, select):focus-visible': { outline: '2px solid var(--form-control-border-color-focus)', outlineOffset: '1px' },
         ':is(.regex_editor) input[type="checkbox"]': { width: '16px', height: '16px', margin: 0, flexShrink: 0, accentColor: 'var(--SmartThemeQuoteColor)' },

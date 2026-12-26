@@ -1,6 +1,5 @@
 import { Button, Stack, TextInput } from '@astryxdesign/core';
 import { useRef, useState } from 'react';
-import * as stylex from '@stylexjs/stylex';
 import { chipInputStyles as s } from '@/styles/fields.styles';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
@@ -59,17 +58,18 @@ export function TagChipInput({
 
     return (
         <Stack
-            {...stylex.props(s.box)}
+            direction="horizontal"
+            xstyle={s.box}
             role="presentation"
             onClick={() => inputRef.current?.focus()}
         >
             {values.map((value, index) => (
-                <Stack as="span" direction="horizontal" key={value} {...stylex.props(s.chip)}>
+                <Stack as="span" direction="horizontal" key={value} xstyle={s.chip}>
                     {value}
                     <Button
                         variant="ghost"
                         size="sm"
-                        {...stylex.props(s.chipRemove)}
+                        xstyle={s.chipRemove}
                         aria-label={removeAriaLabel(value)}
                         onMouseDown={event => event.preventDefault()}
                         onClick={event => {

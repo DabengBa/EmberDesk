@@ -82,7 +82,7 @@ export function CharacterLibraryCharacterRow({
                     <CheckboxInput
                         size="sm"
                         className="bulk_select_checkbox"
-                        label="Select character for bulk edit"
+                        label={translate('Select character for bulk edit')}
                         isLabelHidden
                         value={selected}
                         onChange={(checked, event) => {
@@ -108,41 +108,43 @@ export function CharacterLibraryCharacterRow({
                 aria-pressed={selected}
                 aria-current={model.isActive ? 'true' : undefined}
             >
-                <Stack className="avatar" xstyle={[characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive]} {...{ title: `[Character] ${model.name}\nFile: ${model.avatar}` }}>
-                    <img {...stylex.props(characterListStyles.rowAvatarImage)} src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
-                </Stack>
-                <Stack className="flex-container wide100pLess70px character_select_container" xstyle={[characterListStyles.rowContent, characterListStyles.rowContentGrid]}>
-                    <Stack direction="horizontal" className="wide100p character_name_block" xstyle={[characterListStyles.nameBlock, characterListStyles.rowNameContainer]}>
-                        <small {...stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge)}>{translate('Character')}</small>
-                        <Text as="span" className="ch_name" xstyle={[characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName]} {...{ title: `[Character] ${model.name}` }}>{model.name}</Text>
-                        {model.isFav && (
-                            <Text as="span" xstyle={characterListStyles.favoriteIcon} {...{ title: translate('Favorite') }}>
-                                <AppIcon name="star" size="sm" />
-                            </Text>
-                        )}
-                        <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
-                        {model.auxFieldValue
-                            ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>
-                            : <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.version, characterListStyles.nameLastChild).className ?? ''}`} />}
-                        {model.showAvatarUrl
-                            ? <small className={`ch_additional_info ch_avatar_url ${stylex.props(characterListStyles.additionalInfo, characterListStyles.avatarUrl, characterListStyles.nameLastChild).className ?? ''}`}>{model.avatar}</small>
-                            : null}
+                <Stack direction="horizontal" xstyle={libraryRefinementStyles.interactableContent}>
+                    <Stack className="avatar" xstyle={[characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive]} {...{ title: `[Character] ${model.name}\nFile: ${model.avatar}` }}>
+                        <img {...stylex.props(characterListStyles.rowAvatarImage)} src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
                     </Stack>
-                    <input className="ch_fav" value={String(model.isFav)} hidden readOnly />
-                    <Text as="div" className="ch_description" xstyle={characterListStyles.rowDescription} {...{ title: model.description || undefined }}>
-                        {model.description || ''}
-                    </Text>
-                    <Stack direction="horizontal" className="tags tags_inline" xstyle={[tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags]} {...{ title: visible.map(tag => tag.name).join('、') || undefined }}>
-                        {visible.map(tag => (
-                            <Stack as="span" direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]} id={tag.id} key={tag.id}>
-                                <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
-                            </Stack>
-                        ))}
-                        {skipped > 0 ? (
-                            <Stack as="span" direction="horizontal" className="tag tag_placeholder" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]}>
-                                <Text as="span" className="tag_name">+{skipped}</Text>
-                            </Stack>
-                        ) : null}
+                    <Stack className="flex-container wide100pLess70px character_select_container" xstyle={[characterListStyles.rowContent, characterListStyles.rowContentGrid]}>
+                        <Stack direction="horizontal" className="wide100p character_name_block" xstyle={[characterListStyles.nameBlock, characterListStyles.rowNameContainer]}>
+                            <small {...stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge)}>{translate('Character')}</small>
+                            <Text as="span" className="ch_name" xstyle={[characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName]} {...{ title: `[Character] ${model.name}` }}>{model.name}</Text>
+                            {model.isFav && (
+                                <Text as="span" xstyle={characterListStyles.favoriteIcon} {...{ title: translate('Favorite') }}>
+                                    <AppIcon name="star" size="sm" />
+                                </Text>
+                            )}
+                            <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
+                            {model.auxFieldValue
+                                ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>
+                                : <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.version, characterListStyles.nameLastChild).className ?? ''}`} />}
+                            {model.showAvatarUrl
+                                ? <small className={`ch_additional_info ch_avatar_url ${stylex.props(characterListStyles.additionalInfo, characterListStyles.avatarUrl, characterListStyles.nameLastChild).className ?? ''}`}>{model.avatar}</small>
+                                : null}
+                        </Stack>
+                        <input className="ch_fav" value={String(model.isFav)} hidden readOnly />
+                        <Text as="div" className="ch_description" xstyle={characterListStyles.rowDescription} {...{ title: model.description || undefined }}>
+                            {model.description || ''}
+                        </Text>
+                        <Stack direction="horizontal" className="tags tags_inline" xstyle={[tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags]} {...{ title: visible.map(tag => tag.name).join('、') || undefined }}>
+                            {visible.map(tag => (
+                                <Stack as="span" direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]} id={tag.id} key={tag.id}>
+                                    <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
+                                </Stack>
+                            ))}
+                            {skipped > 0 ? (
+                                <Stack as="span" direction="horizontal" className="tag tag_placeholder" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]}>
+                                    <Text as="span" className="tag_name">+{skipped}</Text>
+                                </Stack>
+                            ) : null}
+                        </Stack>
                     </Stack>
                 </Stack>
             </Button>

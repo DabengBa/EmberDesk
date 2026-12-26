@@ -43,7 +43,7 @@ function getWorldInfoWorkbenchPositionLabel(entry: any) {
 
 function buildWorldInfoWorkbenchEntrySummary(entry: any) {
     const keys = Array.isArray(entry?.key) ? entry.key.filter(Boolean) : [];
-    const title = String(entry?.comment || '').trim() || keys.join(', ') || `Entry ${entry?.uid ?? ''}`;
+    const title = String(entry?.comment || '').trim() || keys.join(', ') || translate('Entry ${0}').replace('${0}', String(entry?.uid ?? ''));
     const constant = Boolean(entry?.constant);
     return {
         uid: String(entry?.uid ?? ''),

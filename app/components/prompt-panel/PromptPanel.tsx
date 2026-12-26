@@ -289,7 +289,7 @@ function PromptContentModal({
             aria-label={ariaLabel}
         >
             <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
-                <Stack xstyle={listStyles.modalHead}>
+                <Stack direction="horizontal" xstyle={listStyles.modalHead}>
                     <Text as="span" xstyle={listStyles.modalTitle}>{promptName} — {translate('Content')}</Text>
                     <IconButton
                         variant="ghost"
@@ -300,16 +300,18 @@ function PromptContentModal({
                         onClick={onClose}
                     />
                 </Stack>
-                <TextArea
-                    size="sm"
-                    label={ariaLabel}
-                    isLabelHidden
-                    value={draft}
-                    aria-label={ariaLabel}
-                    onChange={onDraftChange}
-                    controlXstyle={listStyles.modalTextarea}
-                />
-                <Stack className="prompt-content-modal-foot" xstyle={listStyles.modalFoot}>
+                <Stack xstyle={listStyles.modalBody}>
+                    <TextArea
+                        size="sm"
+                        label={ariaLabel}
+                        isLabelHidden
+                        value={draft}
+                        aria-label={ariaLabel}
+                        onChange={onDraftChange}
+                        controlXstyle={listStyles.modalTextarea}
+                    />
+                </Stack>
+                <Stack direction="horizontal" className="prompt-content-modal-foot" xstyle={listStyles.modalFoot}>
                     <Button
                         size="sm"
                         variant="ghost"
@@ -436,7 +438,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                 <datalist id="prompt-panel-pipeline-models">
                     {(state.pipelineModelNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
-                <Stack className="prompt-panel-pipeline-head" xstyle={listStyles.pipelineHead}>
+                <Stack direction="horizontal" className="prompt-panel-pipeline-head" xstyle={listStyles.pipelineHead}>
                     <Text as="span" xstyle={[listStyles.fieldLabel, listStyles.pipelineHeadLabel]}>{translate('Reply pipeline')}</Text>
 
                     {state.pipeline?.enabled && pipelineSteps.length > 0 && <Button

@@ -46,7 +46,7 @@ function AuthoringWorkspacePanelBody({
 }) {
     useTranslated('');
     const bridgeState = state && typeof state === 'object' ? state as AuthoringWorkspacePanelState : EMPTY_AUTHORING_STATE;
-    const title = bridgeState.title ?? 'Character Authoring';
+    const title = translate(bridgeState.title ?? 'Character Authoring');
 
     const worldNames = Array.isArray(bridgeState.worldNames)
         ? bridgeState.worldNames.filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
@@ -423,7 +423,7 @@ function AuthoringWorkspacePanelBody({
     ]);
 
     return (
-        <WorkspacePanelShell kind={kind} title={title} hideTitle={!isCreateMode} status={authoringCommandMutation.isError ? 'error' : 'success'} hideDiagnostics={true}>
+        <WorkspacePanelShell kind={kind} title={title} hideTitle={Boolean(detailActionsHost)} status={authoringCommandMutation.isError ? 'error' : 'success'} hideDiagnostics={true}>
             <section
                 ref={panelRef}
                 {...stylex.props(authoringStyles.panel)}
@@ -433,7 +433,7 @@ function AuthoringWorkspacePanelBody({
                 data-react-authoring-mode={bridgeState.mode ?? 'create'}
                 data-react-authoring-dirty={authoringSession.dirty ? 'true' : 'false'}
             >
-                {!isCreateMode && detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
+                {detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
                 {!isCreateMode && typeof draft.avatar === 'string' && <RubySwitch key={draft.avatar} avatar={draft.avatar} />}
                 <fieldset
                     {...stylex.props(authoringStyles.fields, authoringStyles.fieldsetReset)}
