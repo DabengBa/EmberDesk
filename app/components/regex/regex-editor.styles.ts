@@ -54,6 +54,9 @@ export const regexEditorStyles = stylex.create({
             fontSize: { default: null, [phone]: 'max(16px, var(--mainFontSize))' },
         },
     },
+    validationError: { color: 'var(--clay-warning)', textAlign: 'start', marginTop: 5 },
+    options: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 20, textAlign: 'start' },
+    optionGroup: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, minWidth: 0, margin: 0, padding: 0, borderWidth: 0, borderStyle: 'none' },
     headings: {
         ':is(.regex_editor) :is(.regex-editor-options h4)': { margin: '0 0 6px', fontSize: '0.95em' },
         ':is(.regex_editor) .regex-editor-options': { borderTop: '1px solid var(--chat-message-border-subtle)', paddingTop: '16px' },

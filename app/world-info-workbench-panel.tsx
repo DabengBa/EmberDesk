@@ -302,7 +302,7 @@ export function WorldInfoWorkbenchPanel({
 
                 <Stack as="header" xstyle={s.bookHeader} data-world-info-react-header="editor-book">
                     <Stack direction="horizontal" xstyle={s.bookRow}>
-                        <AppIcon name={'fa-book-open'} className={stylex.props(s.bookIcon).className} />
+                        <AppIcon name={'fa-book-open'} xstyle={s.bookIcon} />
                         <worldInfoForm.Field name="selectedWorldIndex">
                             {field => (
                                 <FieldSelect
@@ -355,7 +355,7 @@ export function WorldInfoWorkbenchPanel({
                             data-world-info-react-action="new-world"
                             tooltip={translate('New world book')}
                             label={translate('New world book')}
-                            icon={<AppIcon name={'fa-plus'} className={stylex.props(s.buttonIconSlot).className} />}
+                            icon={<AppIcon name={'fa-plus'} xstyle={s.buttonIconSlot} />}
                             onClick={() => worldInfoCommandMutation.mutate(() => commands.createWorld())}
                         />
                         <IconButton
@@ -368,7 +368,7 @@ export function WorldInfoWorkbenchPanel({
                             tooltip={translate('Import world book')}
                             label={translate('Import world book')}
                             isDisabled={Boolean(bridgeState.importBusy)}
-                            icon={<AppIcon name={'fa-file-import'} className={stylex.props(s.buttonIconSlot).className} />}
+                            icon={<AppIcon name={'fa-file-import'} xstyle={s.buttonIconSlot} />}
                             onClick={() => worldInfoCommandMutation.mutate(() => commands.importWorld())}
                         />
                         {selectedWorldName ? (
@@ -382,7 +382,7 @@ export function WorldInfoWorkbenchPanel({
                                 tooltip={translate('Export world book')}
                                 label={translate('Export world book')}
                                 isDisabled={!bridgeState.exportMenuPresent}
-                                icon={<AppIcon name={'fa-file-export'} className={stylex.props(s.buttonIconSlot).className} />}
+                                icon={<AppIcon name={'fa-file-export'} xstyle={s.buttonIconSlot} />}
                                 onClick={() => worldInfoCommandMutation.mutate(() => commands.exportWorld())}
                             />
                         ) : null}
@@ -425,7 +425,7 @@ export function WorldInfoWorkbenchPanel({
                                         tooltip={translate('New entry')}
                                         label={translate('New entry')}
                                         isDisabled={!bridgeState.canCreateEntry}
-                                        icon={<AppIcon name={'fa-plus'} className={stylex.props(s.buttonIconSlot).className} />}
+                                        icon={<AppIcon name={'fa-plus'} xstyle={s.buttonIconSlot} />}
                                         onClick={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
                                     />
                                     <IconButton
@@ -438,7 +438,7 @@ export function WorldInfoWorkbenchPanel({
                                         tooltip={translate('Multi-select')}
                                         label={translate('Multi-select')}
                                         aria-pressed={multiSelectMode}
-                                        icon={<AppIcon name={'fa-list-check'} className={stylex.props(s.buttonIconSlot).className} />}
+                                        icon={<AppIcon name={'fa-list-check'} xstyle={s.buttonIconSlot} />}
                                         onClick={() => {
                                             if (multiSelectMode) {
                                                 setSelectedUids(new Set());
@@ -451,7 +451,7 @@ export function WorldInfoWorkbenchPanel({
                             {selectedWorldName ? (
                                 <Stack direction="horizontal" xstyle={s.listHeadTools}>
                                     <Stack direction="horizontal" xstyle={s.searchWrap}>
-                                        <AppIcon name={'fa-magnifying-glass'} className={stylex.props(s.searchIcon).className} />
+                                        <AppIcon name={'fa-magnifying-glass'} xstyle={s.searchIcon} />
                                         <worldInfoForm.Field name="searchQuery">
                                             {field => (
                                                 <FieldTextInput
@@ -538,48 +538,27 @@ export function WorldInfoWorkbenchPanel({
                                     {translate('Clear')}
                                 </Button>
                                 <Stack as="span" direction="horizontal" xstyle={s.spacer} aria-hidden="true" />
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    label={translate('Enable')}
-                                    className="menu_button"
-                                    xstyle={[s.button, s.buttonGhost]}
-                                    data-world-info-react-action="multi-enable"
-                                    isDisabled={selectedUids.size === 0}
-                                    onClick={() => runBulkCommand(uids => commands.bulkSetEntriesEnabled(uids, true))}
-                                >
-                                    <AppIcon name={'fa-toggle-on'} className={stylex.props(s.buttonIconSlot).className} />
-                                    {translate('Enable')}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    label={translate('Disable')}
-                                    className="menu_button"
-                                    xstyle={[s.button, s.buttonGhost]}
-                                    data-world-info-react-action="multi-disable"
-                                    isDisabled={selectedUids.size === 0}
-                                    onClick={() => runBulkCommand(uids => commands.bulkSetEntriesEnabled(uids, false))}
-                                >
-                                    <AppIcon name={'fa-toggle-off'} className={stylex.props(s.buttonIconSlot).className} />
-                                    {translate('Disable')}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    label={translate('Delete')}
-                                    className="menu_button"
-                                    xstyle={[s.button, s.buttonDanger]}
-                                    data-world-info-react-action="multi-delete"
-                                    isDisabled={selectedUids.size === 0}
-                                    onClick={() => runBulkCommand(uids => commands.bulkDeleteEntries(uids))}
-                                >
-                                    <AppIcon name={'fa-trash-can'} className={stylex.props(s.buttonIconSlot).className} />
-                                    {translate('Delete')}
-                                </Button>
+                                {[
+                                    { action: 'multi-enable', label: translate('Enable'), icon: 'fa-toggle-on', style: s.buttonGhost, run: (uids: string[]) => commands.bulkSetEntriesEnabled(uids, true) },
+                                    { action: 'multi-disable', label: translate('Disable'), icon: 'fa-toggle-off', style: s.buttonGhost, run: (uids: string[]) => commands.bulkSetEntriesEnabled(uids, false) },
+                                    { action: 'multi-delete', label: translate('Delete'), icon: 'fa-trash-can', style: s.buttonDanger, run: (uids: string[]) => commands.bulkDeleteEntries(uids) },
+                                ].map(item => (
+                                    <Button
+                                        key={item.action}
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        label={item.label}
+                                        className="menu_button"
+                                        xstyle={[s.button, item.style]}
+                                        data-world-info-react-action={item.action}
+                                        isDisabled={selectedUids.size === 0}
+                                        onClick={() => runBulkCommand(item.run)}
+                                    >
+                                        <AppIcon name={item.icon} xstyle={s.buttonIconSlot} />
+                                        {item.label}
+                                    </Button>
+                                ))}
                             </Stack>
                         ) : null}
                         <Stack
@@ -630,7 +609,7 @@ export function WorldInfoWorkbenchPanel({
                                     {selectedWorldName ? (
                                         activeSearchQuery ? (
                                             <>
-                                                <AppIcon name={'fa-magnifying-glass'} className={stylex.props(s.emptyBigIcon).className} />
+                                                <AppIcon name={'fa-magnifying-glass'} xstyle={s.emptyBigIcon} />
                                                 <Text as="span">{translate('No entries match \u201c${0}\u201d').replace('${0}', activeSearchQuery)}</Text>
                                                 <Button
                                                     type="button"
@@ -647,7 +626,7 @@ export function WorldInfoWorkbenchPanel({
                                             </>
                                         ) : (
                                             <>
-                                                <AppIcon name={'fa-feather-pointed'} className={stylex.props(s.emptyBigIcon).className} />
+                                                <AppIcon name={'fa-feather-pointed'} xstyle={s.emptyBigIcon} />
                                                 <Text as="span">{translate('This world book has no entries yet')}</Text>
                                                 {isNarrow ? <Button
                                                     type="button"
@@ -660,14 +639,14 @@ export function WorldInfoWorkbenchPanel({
                                                     isDisabled={!bridgeState.canCreateEntry}
                                                     onClick={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
                                                 >
-                                                    <AppIcon name={'fa-plus'} className={stylex.props(s.buttonIconSlot).className} />
+                                                    <AppIcon name={'fa-plus'} xstyle={s.buttonIconSlot} />
                                                     {translate('Create the first entry')}
                                                 </Button> : null}
                                             </>
                                         )
                                     ) : (
                                         <>
-                                            <AppIcon name={'fa-book-open'} className={stylex.props(s.emptyBigIcon).className} />
+                                            <AppIcon name={'fa-book-open'} xstyle={s.emptyBigIcon} />
                                             <Text as="span">{translate('Select or create a world book first')}</Text>
                                         </>
                                     )}

@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Heading, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,10 +48,8 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     useEffect(() => {
         const dialog = dialogRef.current;
         const trigger = returnFocus.current ?? document.activeElement;
-        dialog?.showModal();
         dialog?.querySelector<HTMLElement>('textarea, input:not([type="hidden"]), select, button:not([disabled])')?.focus();
         return () => {
-            dialog?.close();
             const target = trigger instanceof HTMLElement && trigger.isConnected
                 ? trigger : document.querySelector<HTMLButtonElement>('[data-chat-backups-toggle]');
             target?.focus();
@@ -59,20 +57,22 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     }, [returnFocus]);
 
     return createPortal(
-        <dialog
+        <Dialog
+            isOpen
+            onOpenChange={open => { if (!open) onClose(); }}
+            padding={0}
+            width="auto"
             ref={dialogRef}
             {...stylex.props(styles.dialogOverlay)}
             role={destructive ? 'alertdialog' : 'dialog'}
             aria-labelledby={titleId}
-            onCancel={event => { event.preventDefault(); onClose(); }}
             onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-            onClickCapture={event => { if (event.target === event.currentTarget) onClose(); }}
         >
             <Stack xstyle={[styles.dialog, destructive && styles.dialogCompact]}>
                 <Heading level={3} id={titleId} xstyle={styles.dialogTitle}>{title}</Heading>
                 {children}
             </Stack>
-        </dialog>,
+        </Dialog>,
         document.body,
     );
 }
@@ -269,9 +269,11 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
             )}
             {viewing !== null && (
                 <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef} onClose={() => setViewing(null)}>
-                    <textarea
-                        className={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
-                        readOnly
+                    <TextArea
+                        label={t('Backup content')}
+                        isLabelHidden
+                        controlClassName={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
+                        isReadOnly
                         value={viewing.content}
                         aria-label={t('Backup content')}
                     />

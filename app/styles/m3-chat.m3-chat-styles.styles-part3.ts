@@ -13,6 +13,27 @@ const generationStatusSpin = stylex.keyframes({
 });
 
 export const m3ChatStylesPart3 = stylex.create({
+    hidden: {
+        display: 'none',
+    },
+    shownBlock: {
+        display: 'block',
+    },
+    shownFlex: {
+        display: 'flex',
+    },
+    shownInlineFlex: {
+        display: 'inline-flex',
+    },
+    shownGrid: {
+        display: 'grid',
+    },
+    nameGrow: {
+        flex: '1 1 auto',
+    },
+    alignBaseline: {
+        alignItems: 'baseline',
+    },
     generationStatus: {
         display: 'inline-flex',
         alignItems: 'center',

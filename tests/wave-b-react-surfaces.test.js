@@ -28,14 +28,14 @@ describe('Wave B React surfaces', () => {
             'find_regex',
             'regex_replace_string',
             'regex_trim_strings',
-            'name="replace_position"',
+            'htmlName="replace_position"',
             'htmlName="disabled"',
             'htmlName="only_format_display"',
             'htmlName="only_format_prompt"',
             'htmlName="run_on_edit"',
-            'name="substitute_regex"',
-            'name="min_depth"',
-            'name="max_depth"',
+            'htmlName="substitute_regex"',
+            'htmlName="min_depth"',
+            'htmlName="max_depth"',
         ]) {
             expect(editor).toContain(token);
         }

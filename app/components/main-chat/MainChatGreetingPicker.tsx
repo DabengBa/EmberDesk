@@ -1,4 +1,4 @@
-import { Button, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, Heading, IconButton, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
@@ -64,9 +64,7 @@ export function MainChatGreetingPicker({
         if (!open) return;
         const dialog = dialogRef.current;
         if (!dialog) return;
-        dialog.showModal();
         dialog.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
-        return () => dialog.close();
     }, [open]);
 
     useEffect(() => {
@@ -137,36 +135,29 @@ export function MainChatGreetingPicker({
             ? translate('Use ${0}').replace('${0}', greetingLabel(previewGreeting.index))
             : translate('Use this greeting');
 
+    const navArrow = (direction: -1 | 1, label: string, iconName: string) => (
+        <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="menu_button"
+            xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
+            label={translate(label)}
+            aria-disabled={busy || !greetings.canSelect}
+            icon={<AppIcon name={iconName} />}
+            onPointerDown={markUserInteraction}
+            onClick={() => switchGreeting(direction)}
+        />
+    );
+
     return (
         <Stack as="section" data-testid="main-chat-greeting-picker">
             <Stack direction="horizontal" xstyle={styles.controls}>
-                <IconButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="menu_button"
-                    xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
-                    label={translate('Previous greeting')}
-                    aria-disabled={busy || !greetings.canSelect}
-                    icon={<AppIcon name="chevron-left" />}
-                    onPointerDown={markUserInteraction}
-                    onClick={() => switchGreeting(-1)}
-                />
+                {navArrow(-1, 'Previous greeting', 'chevron-left')}
                 <Text as="span" xstyle={styles.count} aria-live="polite">
                     {selectedGreeting ? greetings.options.indexOf(selectedGreeting) + 1 : '—'} / {greetings.options.length}
                 </Text>
-                <IconButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="menu_button"
-                    xstyle={[styles.arrow, (busy || !greetings.canSelect) && styles.arrowDisabled]}
-                    label={translate('Next greeting')}
-                    aria-disabled={busy || !greetings.canSelect}
-                    icon={<AppIcon name="chevron-right" />}
-                    onPointerDown={markUserInteraction}
-                    onClick={() => switchGreeting(1)}
-                />
+                {navArrow(1, 'Next greeting', 'chevron-right')}
                 <IconButton
                     ref={triggerRef}
                     data-greeting-picker-trigger=""
@@ -192,17 +183,15 @@ export function MainChatGreetingPicker({
                 />
             </Stack>
             {open ? (
-                <dialog
+                <Dialog
+                    isOpen
+                    onOpenChange={nextOpen => { if (!nextOpen) close(); }}
+                    purpose={busy ? 'required' : 'info'}
+                    padding={0}
+                    width="auto"
                     ref={dialogRef}
                     aria-labelledby={`${searchId}-title`}
                     {...stylex.props(styles.overlay)}
-                    onCancel={event => {
-                        event.preventDefault();
-                        close();
-                    }}
-                    onClickCapture={event => {
-                        if (event.target === event.currentTarget) close();
-                    }}
                 >
                     <Stack xstyle={styles.panel}>
                         <Stack direction="horizontal" xstyle={styles.header}>
@@ -220,14 +209,16 @@ export function MainChatGreetingPicker({
                             />
                         </Stack>
                         <label htmlFor={searchId} className="sr-only">{translate('Search greetings')}</label>
-                        <input
+                        <TextInput
                             id={searchId}
+                            label={translate('Search greetings')}
+                            isLabelHidden
                             type="search"
-                            {...stylex.props(styles.search)}
+                            controlClassName={stylex.props(styles.search).className}
                             placeholder={translate('Search greetings')}
                             value={search}
-                            disabled={busy}
-                            onChange={event => setSearch(event.target.value)}
+                            isDisabled={busy}
+                            onChange={next => setSearch(next)}
                         />
                         <Stack xstyle={styles.content}>
                             <Stack xstyle={styles.options} aria-label={translate('Greeting list')}>
@@ -283,7 +274,7 @@ export function MainChatGreetingPicker({
                             </Button>
                         </Stack>
                     </Stack>
-                </dialog>
+                </Dialog>
             ) : null}
         </Stack>
     );

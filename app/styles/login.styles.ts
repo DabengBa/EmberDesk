@@ -129,9 +129,11 @@ export const loginStyles = stylex.create({
             color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 62%, var(--SmartThemeBlurTintColor) 38%)',
         },
         outline: {
+            default: null,
             ':focus': '1px solid var(--interactable-outline-color-faint)',
         },
         outlineOffset: {
+            default: null,
             ':focus': '1px',
         },
     },

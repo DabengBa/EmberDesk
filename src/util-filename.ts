@@ -5,7 +5,7 @@ const reservedRe = /^\.+$/;
 const windowsReservedRe = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
 const windowsTrailingRe = /[. ]+$/;
 
-export type SanitizeReplacement = string | ((substring: string) => string);
+type SanitizeReplacement = string | ((substring: string) => string);
 
 export type SanitizeOptions = {
     replacement?: SanitizeReplacement;

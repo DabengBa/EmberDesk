@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Button, IconButton, Stack, Text, Tooltip } from '@astryxdesign/core';
+import { Button, IconButton, Selector, Stack, Text, TextInput, Tooltip } from '@astryxdesign/core';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import type { AuthoringCommands } from '../../lib/workspace/commands';
@@ -67,11 +68,12 @@ export function AuthoringWorkspacePanelBasics({
     return (
         <Stack xstyle={[authoringStyles.section, authoringStyles.sectionFirst]} data-react-authoring-section="basics">
             <Stack direction="horizontal" xstyle={authoringStyles.heroRow}>
-                <label {...stylex.props(authoringStyles.heroAvatar)} title={translate("Change avatar")} data-react-authoring-field="avatar">
-                    <input
+                <label htmlFor="authoring-avatar-file" {...stylex.props(authoringStyles.heroAvatar)} title={translate("Change avatar")} data-react-authoring-field="avatar">
+                    <Button
                         type="button"
-                        className={`avatar-upload-trigger ${stylex.props(authoringStyles.avatarUploadTrigger).className ?? ''}`}
-                        aria-label={translate("Change character avatar")}
+                        variant="ghost"
+                        {...stylex.props(authoringStyles.avatarUploadTrigger)}
+                        label={translate("Change character avatar")}
                         onClick={event => {
                             event.preventDefault();
                             document.getElementById('authoring-avatar-file')?.click();
@@ -92,12 +94,10 @@ export function AuthoringWorkspacePanelBasics({
                     <Stack as="span" direction="horizontal" xstyle={authoringStyles.heroAvatarOverlay} aria-hidden="true">
                         <AppIcon name="camera" />
                     </Stack>
-                    <input
+                    <HiddenFileInput
                         id="authoring-avatar-file"
-                        hidden
-                        type="file"
                         accept="image/*"
-                        aria-label={translate("Upload character avatar")}
+                        ariaLabel={translate("Upload character avatar")}
                         onChange={async (event) => {
                             const file = event.currentTarget.files?.[0];
                             event.currentTarget.value = '';
@@ -158,7 +158,7 @@ export function AuthoringWorkspacePanelBasics({
                             </>
                         ) : null}
                         </Stack>
-                        <input id="authoring-character-name" {...stylex.props(authoringStyles.heroNameInput, authoringStyles.control)} value={nameValue} placeholder={translate('Character name')} aria-invalid={fieldErrors.name ? 'true' : 'false'} onChange={event => updateDraft({ name: event.target.value })} />
+                        <TextInput id="authoring-character-name" size="sm" label={translate('Name')} isLabelHidden controlClassName={stylex.props(authoringStyles.heroNameInput, authoringStyles.control).className} value={nameValue} placeholder={translate('Character name')} aria-invalid={fieldErrors.name ? 'true' : 'false'} onChange={value => updateDraft({ name: value })} />
                         {fieldErrors.name ? <small role="alert" {...stylex.props(authoringStyles.fieldWarning)}>{fieldErrors.name}</small> : null}
                     </Stack>
                     <Stack direction="horizontal" xstyle={authoringStyles.heroMetaRow}>
@@ -194,14 +194,22 @@ export function AuthoringWorkspacePanelBasics({
                 <Stack xstyle={authoringStyles.worldBookBlock}>
                     <Tooltip content={translate('Travels with card')}><Stack as="span" direction="horizontal" tabIndex={0}><AuthoringFieldLabel text="Primary world book" dirty={isFieldDirty('characterWorld')} /></Stack></Tooltip>
                     <Stack direction="horizontal" xstyle={authoringStyles.fieldInputRow}>
-                        <select
-                            className="text_pole"
-                            {...stylex.props(authoringStyles.control, authoringStyles.fieldInput, authoringStyles.worldSelect)}
+                        <Selector
+                            size="sm"
+                            label={translate("Bound World Info file")}
+                            isLabelHidden
+                            controlClassName={`text_pole ${stylex.props(authoringStyles.control, authoringStyles.fieldInput, authoringStyles.worldSelect).className ?? ''}`}
                             value={stringDraft('characterWorld')}
-                            aria-label={translate("Bound World Info file")}
                             aria-invalid={Boolean(stringDraft('characterWorld').trim()) && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? 'true' : undefined}
-                            onChange={(event) => {
-                                const value = event.target.value;
+                            options={[
+                                { value: '', label: translate("(no binding)") },
+                                ...worldNames.map(name => ({ value: name, label: name })),
+                                ...(stringDraft('characterWorld').trim() && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim())
+                                    ? [{ value: stringDraft('characterWorld'), label: `${translate("Not found")}: ${stringDraft('characterWorld')}` }]
+                                    : []),
+                                { value: '__create_new_world__', label: translate("+ Create new world book...") },
+                            ]}
+                            onChange={(value) => {
                                 if (value === '__create_new_world__') {
                                     void (async () => {
                                         const created = await commands?.createBoundWorldInfo?.(characterToolActionPayload) as string | false | null;
@@ -213,18 +221,7 @@ export function AuthoringWorkspacePanelBasics({
                                     updateDraft({ characterWorld: value });
                                 }
                             }}
-                        >
-                            <option value="">{translate("(no binding)")}</option>
-                            {worldNames.map(name => (
-                                <option key={name} value={name}>{name}</option>
-                            ))}
-                            {stringDraft('characterWorld').trim() && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? (
-                                <option value={stringDraft('characterWorld')}>
-                                    {translate("Not found")}: {stringDraft('characterWorld')}
-                                </option>
-                            ) : null}
-                            <option value="__create_new_world__">{translate("+ Create new world book...")}</option>
-                        </select>
+                        />
                         <IconButton
                             type="button"
                             size="sm"
@@ -249,25 +246,24 @@ export function AuthoringWorkspacePanelBasics({
                 </Stack>
                 <Stack xstyle={authoringStyles.worldBookBlock}>
                     <Tooltip content={translate('Local only')}><Stack as="span" direction="horizontal" tabIndex={0}><AuthoringFieldLabel text="Auxiliary books" /></Stack></Tooltip>
-                    <select
-                        className="text_pole"
-                        {...stylex.props(authoringStyles.control, authoringStyles.auxBookSelect)}
+                    <Selector
+                        size="sm"
+                        label={translate("Add auxiliary book")}
+                        isLabelHidden
+                        controlClassName={`text_pole ${stylex.props(authoringStyles.control, authoringStyles.auxBookSelect).className ?? ''}`}
                         value=""
-                        aria-label={translate("Add auxiliary book")}
-                        onChange={event => {
-                            const name = event.target.value;
+                        options={[
+                            { value: '', label: `+ ${translate('Add auxiliary book')}` },
+                            ...worldNames
+                                .filter(name => !auxBooks.includes(name) && name !== boundWorldInfoBookName)
+                                .map(name => ({ value: name, label: name })),
+                        ]}
+                        onChange={name => {
                             if (name) {
                                 applyAuxBooks([...auxBooks, name]);
                             }
                         }}
-                    >
-                        <option value="">+ {translate('Add auxiliary book')}</option>
-                        {worldNames
-                            .filter(name => !auxBooks.includes(name) && name !== boundWorldInfoBookName)
-                            .map(name => (
-                                <option key={name} value={name}>{name}</option>
-                            ))}
-                    </select>
+                    />
                     {auxBooks.length > 0 ? (
                         <Stack direction="horizontal" xstyle={[chipInputStyles.box, authoringStyles.auxBox]}>
                             {auxBooks.map(name => (

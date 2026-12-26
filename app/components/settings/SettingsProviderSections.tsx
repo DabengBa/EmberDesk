@@ -1,4 +1,4 @@
-import { Button, Stack, Text } from '@astryxdesign/core';
+import { Button, Stack, Text, TextInput } from '@astryxdesign/core';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
 import * as stylex from '@stylexjs/stylex';
 import { SettingField } from '@/components/settings/SettingField';
@@ -126,15 +126,18 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                 </Stack>
 
                 <Stack xstyle={settingsStyles.inlineActions}>
-                    <input
+                    <TextInput
                         type="password"
+                        size="sm"
                         id="provider-secret-input"
-                        name="provider-secret-input"
-                        {...stylex.props(settingsStyles.input, settingsStyles.inlineActionsInput)}
+                        htmlName="provider-secret-input"
+                        label="API Key"
+                        isLabelHidden
+                        controlXstyle={[settingsStyles.input, settingsStyles.inlineActionsInput]}
                         placeholder={activeSecret ? t('Enter API key') : unifiedKeyPlaceholder}
                         value={providerSecretInput}
-                        disabled={providerSecretActionBusy || providerActionBusy !== null}
-                        onChange={event => onSecretInputChange(event.target.value)}
+                        isDisabled={providerSecretActionBusy || providerActionBusy !== null}
+                        onChange={onSecretInputChange}
                     />
                     <Button
                         size="sm"

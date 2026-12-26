@@ -17,7 +17,7 @@ export interface ChatTurnCardEntry {
     expanded?: boolean;
 }
 
-export type ChatTurnCardPosition = 'single' | 'start' | 'middle' | 'end';
+type ChatTurnCardPosition = 'single' | 'start' | 'middle' | 'end';
 
 export interface ChatTurnCardAssignment {
     turnId: string;

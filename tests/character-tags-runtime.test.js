@@ -41,7 +41,7 @@ const messageTagRuntime = globalThis[Symbol.for('emberdesk.messageTagRuntime')];
 
 test('React message rows own live character tag attributes while legacy projection leaves them alone', async () => {
     const original = { document: globalThis.document, window: globalThis.window };
-    const { Button, Stack, Text } = await import('@astryxdesign/core');
+    const { Button, CheckboxInput, Stack, Text, TextArea } = await import('@astryxdesign/core');
     const readChildren = vi.fn(() => { throw new Error('React-owned messages must not be mutated'); });
     const chat = { dataset: { reactMainChatOwner: 'react' }, get children() { return readChildren(); } };
     globalThis.document = { getElementById: id => id === 'chat' ? chat : null };
@@ -72,7 +72,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
     const AppIcon = () => null;
-    new Function('module', 'Suspense', 'lazy', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'Button', 'Stack', 'Text', 'AppIcon', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, Button, Stack, Text, AppIcon, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
+    new Function('module', 'Suspense', 'lazy', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'Button', 'CheckboxInput', 'Stack', 'Text', 'TextArea', 'AppIcon', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, Button, CheckboxInput, Stack, Text, TextArea, AppIcon, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
     const { renderToStaticMarkup } = req('react-dom/server');
     const message = { id: '0', uid: 'u', role: 'character', name: 'Alice', avatarUrl: '/thumbnail?file=a%20b.png', rootClassNames: [], state: 'finalized' };
     const render = () => renderToStaticMarkup(React.createElement(module.exports.MainChatMessageRow, { message }));
@@ -170,10 +170,10 @@ test('the actual React folder row renders and opens through its bridge without a
     const req = createRequire(new URL('../package.json', import.meta.url));
     const React = req('react');
     const { jsx, jsxs } = req('react/jsx-runtime');
-    const { Stack } = await import('@astryxdesign/core');
+    const { Button, Stack, Text } = await import('@astryxdesign/core');
     const stylex = { props: () => ({ className: '' }) };
     const AppIcon = () => null;
-    const folderRow = new Function('_jsx', '_jsxs', 'Stack', 'AppIcon', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, Stack, AppIcon, stylex, {}, {});
+    const folderRow = new Function('_jsx', '_jsxs', 'Button', 'Stack', 'Text', 'AppIcon', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, Button, Stack, Text, AppIcon, stylex, {}, {});
     const onOpen = vi.fn();
     const originalDollar = globalThis.$;
     globalThis.$ = () => { throw new Error('React folder row must not use jQuery'); };

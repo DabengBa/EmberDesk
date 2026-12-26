@@ -1,5 +1,5 @@
-import { Button, Stack, Text } from '@astryxdesign/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Dialog, Stack, Text } from '@astryxdesign/core';
+import { useCallback, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
 import { WireLogBrowser } from './WireLogBrowser';
@@ -31,38 +31,15 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
     const close = useCallback(() => bridge.close(), [bridge]);
     const dialogRef = useRef<HTMLDialogElement>(null);
 
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        dialog?.showModal();
-        return () => dialog?.close();
-    }, []);
-
     return (
-        <dialog
+        <Dialog
+            isOpen
+            onOpenChange={open => { if (!open) close(); }}
+            padding={0}
+            width="auto"
             ref={dialogRef}
             aria-label={translate('Wire log')}
-            onCancel={event => { event.preventDefault(); close(); }}
-            onKeyDownCapture={event => {
-                if (event.key !== 'Tab') return;
-                const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-                    'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
-                )).filter(node => node.getClientRects().length > 0);
-                const first = controls[0];
-                const last = controls.at(-1);
-                if (event.shiftKey && document.activeElement === first) {
-                    event.preventDefault();
-                    last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    event.preventDefault();
-                    first?.focus();
-                }
-            }}
             {...stylex.props(styles.overlay)}
-            onClickCapture={event => {
-                if (event.target === event.currentTarget) {
-                    close();
-                }
-            }}
         >
             <Stack xstyle={styles.panel}>
                 <Stack xstyle={styles.header}>
@@ -96,6 +73,6 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
                     <WireLogBrowser chatId={scoped ? chatId : null} onConfigChange={bridge.onConfigChange} />
                 </Stack>
             </Stack>
-        </dialog>
+        </Dialog>
     );
 }

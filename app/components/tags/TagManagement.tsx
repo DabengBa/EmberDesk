@@ -1,4 +1,5 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, Selector, Stack, Text } from '@astryxdesign/core';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
@@ -148,16 +149,14 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
         <>
             <Stack direction="horizontal" className="title_restorable alignItemsBaseline" xstyle={styles.header}>
                 <Heading level={3}>{translate('Tag Management')}</Heading>
-                <Stack direction="horizontal" className="flex-container alignItemsBaseline" xstyle={styles.actions}>
+                <Stack direction="horizontal" align="center" xstyle={styles.actions}>
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<AppIcon name="scissors" />} onClick={handlePrune} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<AppIcon name="file-export" />} onClick={() => commands.backupTags()} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_restore" label="Restore" title="Restore tags from a file" icon={<AppIcon name="file-import" />} onClick={restoreClick} />
                     <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_create" label="Create" title="Create a new tag" icon={<AppIcon name="plus" />} onClick={handleCreate} />
-                    <input
+                    <HiddenFileInput
                         ref={restoreInputRef}
-                        type="file"
                         id="tag_view_restore_input"
-                        hidden
                         accept=".json"
                         onChange={event => {
                             const file = event.target.files?.[0];
@@ -170,23 +169,24 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
                 </Stack>
             </Stack>
             <Stack className="justifyLeft m-b-1">
-                <Stack direction="horizontal" className="flex-container alignItemsBaseline" xstyle={styles.sortRow}>
+                <Stack direction="horizontal" align="center" xstyle={styles.sortRow}>
                     <Text as="span">{translate('Sort mode:')}</Text>
-                    <select
+                    <Selector
                         id="tag_sort_mode_select"
-                        className={`flex1 text_pole ${stylex.props(styles.sortSelect).className}`}
-                        data-i18n="[aria-label]Sort mode"
-                        aria-label={translate('Sort mode')}
+                        size="sm"
+                        label={translate('Sort mode')}
+                        isLabelHidden
+                        controlClassName={`flex1 text_pole ${stylex.props(styles.sortSelect).className}`}
                         value={snapshot.sortMode}
-                        onChange={event => {
-                    stopLegacy(event);
-                    handleSortModeChange(event.target.value as TagSortMode);
-                }}
-                    >
-                        <option value="manual">{translate('Manual (Drag & Drop)')}</option>
-                        <option value="alphabetical">{translate('Alphabetical (A-Z)')}</option>
-                        <option value="by_entries">{translate('Most Used (By Count)')}</option>
-                    </select>
+                        options={[
+                            { value: 'manual', label: translate('Manual (Drag & Drop)') },
+                            { value: 'alphabetical', label: translate('Alphabetical (A-Z)') },
+                            { value: 'by_entries', label: translate('Most Used (By Count)') },
+                        ]}
+                        onChange={value => {
+                            handleSortModeChange(value as TagSortMode);
+                        }}
+                    />
                 </Stack>
                 <small>
                     <Text as="span">{translate('Drag handle to reorder. Click name to rename. Click color to change display.')}</Text><br />

@@ -102,7 +102,7 @@ export function EntryEditor({
     if (!entry || !draft) {
         return (
             <Stack xstyle={[s.editor, s.editorEmpty]} data-world-info-react-editor="empty">
-                <AppIcon name={'fa-pen-to-square'} className={stylex.props(s.emptyIcon).className} />
+                <AppIcon name={'fa-pen-to-square'} xstyle={s.emptyIcon} />
                 <Text as="p">{emptyMessage}</Text>
                 {worldName && canCreateEntry ? (
                     <Button
@@ -115,7 +115,7 @@ export function EntryEditor({
                         data-world-info-react-action="new-entry-editor"
                         onClick={() => runCommand(() => commands.createEntry())}
                     >
-                        <AppIcon name={'fa-plus'} className={stylex.props(s.buttonIconSlot).className} />
+                        <AppIcon name={'fa-plus'} xstyle={s.buttonIconSlot} />
                         {translate('Create the first entry')}
                     </Button>
                 ) : null}
@@ -188,7 +188,7 @@ export function EntryEditor({
                     data-world-info-react-action="back-to-list"
                     onClick={() => { if (isSaveBlocked()) { flush(); return; } onBack(); }}
                 >
-                    <AppIcon name={'fa-arrow-left'} className={stylex.props(s.buttonIconSlot).className} />
+                    <AppIcon name={'fa-arrow-left'} xstyle={s.buttonIconSlot} />
                     {translate('Back to entry list')}
                 </Button>
             ) : null}
@@ -237,14 +237,14 @@ export function EntryEditor({
 
                         {regexKeywordCount > 0 ? (
                             <Stack as="p" direction="horizontal" xstyle={s.callout} data-world-info-react-regex-hint>
-                                <AppIcon name={'fa-circle-info'} className={stylex.props(s.calloutIcon).className} />
+                                <AppIcon name={'fa-circle-info'} xstyle={s.calloutIcon} />
                                 <Text as="span">{translate('Keywords include ${0} regular expressions (/pattern/flags take effect directly)').replace('${0}', String(regexKeywordCount))}</Text>
                             </Stack>
                         ) : null}
                     </>
                 ) : (
                     <Stack as="p" direction="horizontal" xstyle={s.callout}>
-                        <AppIcon name={'fa-circle-info'} className={stylex.props(s.calloutIcon).className} />
+                        <AppIcon name={'fa-circle-info'} xstyle={s.calloutIcon} />
                         <Text as="span">{translate('Always-injected entries skip keyword matching.')}</Text>
                     </Stack>
                 )}
@@ -347,7 +347,7 @@ export function EntryEditor({
                 data-world-info-react-action="move-copy-entry"
                 onClick={() => { if (isSaveBlocked()) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
             >
-                <AppIcon name={'fa-folder-tree'} className={stylex.props(s.buttonIconSlot).className} />
+                <AppIcon name={'fa-folder-tree'} xstyle={s.buttonIconSlot} />
                 {translate('Move / copy')}
             </Button>
             <Button
@@ -367,7 +367,7 @@ export function EntryEditor({
                     });
                 }}
             >
-                <AppIcon name={'fa-trash-can'} className={stylex.props(s.buttonIconSlot).className} />
+                <AppIcon name={'fa-trash-can'} xstyle={s.buttonIconSlot} />
                 {translate('Delete')}
             </Button>
             <Stack as="span" direction="horizontal" xstyle={s.statusMeta} aria-live="polite">

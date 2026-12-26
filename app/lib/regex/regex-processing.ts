@@ -18,8 +18,6 @@ export const regex_placement = {
     REASONING: 6,
 } as const;
 
-export type RegexPlacement = (typeof regex_placement)[keyof typeof regex_placement];
-
 /**
  * How to substitute parameters in the find regex
  */
@@ -93,19 +91,16 @@ export function getRegexedString(
             (!script.markdownOnly && !script.promptOnly && !isMarkdown && !isPrompt)
         ) {
             if (isEdit && !script.runOnEdit) {
-                console.debug(`getRegexedString: Skipping script ${script.scriptName} because it does not run on edit`);
                 return;
             }
 
             // Check if the depth is within the min/max depth
             if (typeof depth === 'number') {
                 if (script.minDepth !== null && script.minDepth !== undefined && !isNaN(script.minDepth) && script.minDepth >= -1 && depth < script.minDepth) {
-                    console.debug(`getRegexedString: Skipping script ${script.scriptName} because depth ${depth} is less than minDepth ${script.minDepth}`);
                     return;
                 }
 
                 if (script.maxDepth !== null && script.maxDepth !== undefined && !isNaN(script.maxDepth) && script.maxDepth >= 0 && depth > script.maxDepth) {
-                    console.debug(`getRegexedString: Skipping script ${script.scriptName} because depth ${depth} is greater than maxDepth ${script.maxDepth}`);
                     return;
                 }
             }

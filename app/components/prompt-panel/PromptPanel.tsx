@@ -1,4 +1,4 @@
-import { Button, IconButton, Stack, Text, TextArea } from '@astryxdesign/core';
+import { Button, CheckboxInput, Dialog, IconButton, Stack, Text, TextArea } from '@astryxdesign/core';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -81,6 +81,21 @@ const EMPTY_PIPELINE_STEPS: readonly PromptPanelPipelineStep[] = [];
 const promptOrderId = (entry: PromptPanelOrderEntry) => entry.identifier;
 const pipelineStepId = (step: PromptPanelPipelineStep) => step.id;
 
+function PromptHeaderActionButton({ tooltip, icon, label, onClick }: { tooltip: string; icon: string; label: string; onClick: () => void }) {
+    return (
+        <Button
+            size="sm"
+            variant="ghost"
+            className="prompt-panel-add-btn"
+            xstyle={listStyles.headerButton}
+            tooltip={translate(tooltip)}
+            icon={<AppIcon name={icon} />}
+            label={translate(label)}
+            onClick={onClick}
+        />
+    );
+}
+
 /**
  * Compact "+新增" button rendered next to the prompt manager section header.
  * New entries land at the end of the order list; PromptManagerList
@@ -88,18 +103,7 @@ const pipelineStepId = (step: PromptPanelPipelineStep) => step.id;
  */
 export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }) {
     useTranslated('');
-    return (
-        <Button
-            size="sm"
-            variant="ghost"
-            className="prompt-panel-add-btn"
-            xstyle={listStyles.headerButton}
-            tooltip={translate('New prompt')}
-            icon={<AppIcon name="plus" />}
-            label={translate('新增')}
-            onClick={() => bridge.addPrompt()}
-        />
-    );
+    return <PromptHeaderActionButton tooltip="New prompt" icon="plus" label="新增" onClick={() => bridge.addPrompt()} />;
 }
 
 /**
@@ -108,18 +112,7 @@ export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }
  */
 export function PromptInspectorButton({ bridge }: { bridge: PromptPanelBridge }) {
     useTranslated('');
-    return (
-        <Button
-            size="sm"
-            variant="ghost"
-            className="prompt-panel-add-btn"
-            xstyle={listStyles.headerButton}
-            tooltip={translate('Preview the request that would be sent to the AI (nothing is sent)')}
-            icon={<AppIcon name="eye" />}
-            label={translate('View Prompt')}
-            onClick={() => bridge.openPromptInspector?.()}
-        />
-    );
+    return <PromptHeaderActionButton tooltip="Preview the request that would be sent to the AI (nothing is sent)" icon="eye" label="View Prompt" onClick={() => bridge.openPromptInspector?.()} />;
 }
 
 
@@ -319,9 +312,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     useLayoutEffect(() => {
         const dialog = contentDialog.current;
         if (!editingContent || !dialog) return;
-        dialog.showModal();
         dialog.querySelector('textarea')?.focus();
-        return () => dialog.close();
     }, [editingContent]);
 
     const toggleTrigger = (prompt: PromptPanelPrompt, trigger: string, on: boolean) => {
@@ -389,12 +380,13 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         icon={<AppIcon name="plus" />}
                         label={translate('Step')}
                     />}
-                    <input
-                        type="checkbox"
+                    <CheckboxInput
+                        size="sm"
                         className="workspace-module-toggle"
-                        aria-label={translate('Reply pipeline')}
-                        checked={state.pipeline?.enabled ?? false}
-                        onChange={event => bridge.setPipelineEnabled(event.target.checked)}
+                        label={translate('Reply pipeline')}
+                        isLabelHidden
+                        value={state.pipeline?.enabled ?? false}
+                        onChange={checked => bridge.setPipelineEnabled(checked)}
                     />
                 </Stack>
                 <PipelineStepRows bridge={bridge} steps={pipelineSteps} enabled={Boolean(state.pipeline?.enabled)} expandedStepId={expandedStepId} setExpandedStepId={setExpandedStepId} reorder={stepReorder} state={state} />
@@ -403,10 +395,13 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                 </datalist>
             </Stack>
             {editingContent ? createPortal(
-                <dialog ref={contentDialog}
+                <Dialog
+                    isOpen
+                    onOpenChange={open => { if (!open) setContentPopup(null); }}
+                    padding={0}
+                    width="auto"
+                    ref={contentDialog}
                     {...stylex.props(listStyles.overlay)}
-                    onClose={() => setContentPopup(null)}
-                    onClickCapture={event => { if (event.target === event.currentTarget) setContentPopup(null); }}
                     aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
                 >
                     <Stack className="prompt-content-modal" xstyle={listStyles.modal}>
@@ -450,7 +445,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                             />
                         </Stack>
                     </Stack>
-                </dialog>,
+                </Dialog>,
                 document.body,
             ) : null}
         </Stack>

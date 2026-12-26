@@ -4,7 +4,7 @@ import type { SettingsWriteOwner } from '../settings-write-owner.ts';
 // These are resume/version markers, not settings that the user needs to merge.
 const resumeMetadata = new Set(['active_character', 'currentVersion', 'main_api']);
 
-export interface SettingsConflictRow {
+interface SettingsConflictRow {
     id: string;
     path: string[];
     mine: any;
@@ -19,7 +19,7 @@ export interface SaveSettingsOptions {
     strict?: boolean;
 }
 
-export interface CanonicalSettingsRecord {
+interface CanonicalSettingsRecord {
     document: Record<string, any>;
     revision: number;
 }

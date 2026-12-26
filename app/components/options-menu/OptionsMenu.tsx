@@ -77,14 +77,14 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
     return (
         <>
         <Stack className="options-content" xstyle={styles.content}>
-            <Button className="displayNone" variant="ghost" xstyle={[styles.item, styles.hiddenItem]} label={translate('Close chat')} />
+            <Button variant="ghost" xstyle={[styles.item, styles.hiddenItem]} label={translate('Close chat')} />
             <Button id="option_regenerate" variant="ghost" xstyle={styles.item} label={translate('Regenerate reply')} icon={<AppIcon name="rotate-right" />} tabIndex={0} isDisabled={!canRegenerate} onClick={runCommand('option_regenerate')} />
             <Button id="option_continue" variant="ghost" xstyle={styles.item} label={translate('Continue reply')} icon={<AppIcon name="forward" />} tabIndex={0} isDisabled={!canContinue} onClick={runCommand('option_continue')} />
             <Divider variant="subtle" xstyle={styles.divider} />
             <Button id="option_start_new_chat" variant="ghost" xstyle={styles.item} label={translate('Start new chat')} icon={<AppIcon name="comment-medical" />} tabIndex={0} onClick={runCommand('option_start_new_chat')} />
             <Button id="option_select_chat" variant="ghost" xstyle={styles.item} label={translate('Manage chat files')} icon={<AppIcon name="folder-open" />} tabIndex={0} onClick={runCommand('option_select_chat')} />
             <Button id="option_close_chat" variant="ghost" xstyle={styles.item} label={translate('Close chat')} icon={<AppIcon name="comment-slash" />} onClick={runCommand('option_close_chat')} />
-            <Button id="option_back_to_main" variant="ghost" xstyle={styles.item} label={translate('Back to parent chat')} icon={<AppIcon name="arrow-left" />} style={showBackToMain ? undefined : { display: 'none' }} onClick={runCommand('option_back_to_main')} />
+            <Button id="option_back_to_main" variant="ghost" xstyle={[styles.item, !showBackToMain && styles.hiddenItem]} label={translate('Back to parent chat')} icon={<AppIcon name="arrow-left" />} onClick={runCommand('option_back_to_main')} />
             <Divider variant="subtle" xstyle={styles.divider} />
             <Button id="option_chat_memory" variant="ghost" xstyle={styles.item} label={translate('Chat memory')} icon={<AppIcon name="brain" />} tabIndex={0} onClick={runCommand('option_chat_memory')} />
             {rubyAvailable && <Button id="option_ruby" variant="ghost" xstyle={styles.item} label={translate('Story analysis (Ruby)')} tabIndex={0} onClick={event => { document.dispatchEvent(new Event('emberdesk:ruby-open')); runCommand('option_ruby')(event); }} />}

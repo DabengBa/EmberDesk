@@ -1,4 +1,4 @@
-import { Button, Heading, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, RadioList, RadioListItem, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
@@ -86,17 +86,23 @@ export function SettingsStatusPanels(props: SettingsStatusPanelsProps) {
                     {conflictRows.map(row => (
                         <fieldset key={row.id} {...stylex.props(settingsStyles.conflictRow)} data-testid={`settings-conflict-${row.path.join('.')}`} disabled={resolvingConflict}>
                             <legend>{conflictLabel(row.path)}</legend>
-                            {(['mine', 'saved'] as const).map(use => (
-                                <Stack key={use}>
-                                    <label>
-                                        <input type="radio" name={`conflict-${row.id}`}
-                                            checked={conflictChoices.some(choice => choice.id === row.id && choice.use === use)}
-                                            onChange={() => onConflictChoiceChange(row, use)}
-                                        />
-                                        {t(use === 'mine' ? 'Use mine' : 'Use saved')}: <code {...stylex.props(settingsStyles.conflictValue)}>{conflictValue(row.path, row[use])}</code>
-                                    </label>
-                                </Stack>
-                            ))}
+                            <RadioList
+                                label={conflictLabel(row.path)}
+                                isLabelHidden
+                                htmlName={`conflict-${row.id}`}
+                                size="sm"
+                                isDisabled={resolvingConflict}
+                                value={conflictChoices.find(choice => choice.id === row.id)?.use ?? ''}
+                                onChange={value => onConflictChoiceChange(row, value as 'mine' | 'saved')}
+                            >
+                                {(['mine', 'saved'] as const).map(use => (
+                                    <RadioListItem
+                                        key={use}
+                                        value={use}
+                                        label={`${t(use === 'mine' ? 'Use mine' : 'Use saved')}: ${conflictValue(row.path, row[use])}`}
+                                    />
+                                ))}
+                            </RadioList>
                         </fieldset>
                     ))}
                     {resolutionStatus === 'error' && <Text as="p" role="alert">{t('Settings could not be saved.')}</Text>}

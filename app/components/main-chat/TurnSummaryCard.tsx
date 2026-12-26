@@ -59,11 +59,11 @@ export function TurnSummaryCard({
                     ? translate('Click to collapse the original text of this turn')
                     : `${summary.text}\n\n${translate('(click to expand ${0} original messages)').replace('${0}', String(summary.coveredMessageIds.length))}`}
             >
-                <Text as="span" className="turn-summary-tag" xstyle={styles.tag}>{turnLabel}</Text>
-                {summary.manual ? <Text as="span" className="turn-summary-badge" xstyle={styles.badge}>{translate('Handwritten')}</Text> : null}
-                {summary.stale ? <Text as="span" className="turn-summary-badge turn-summary-badge-stale" xstyle={[styles.badge, styles.badgeStale]}>{translate('Changed')}</Text> : null}
-                <Text as="span" className="turn-summary-text" xstyle={[styles.text, expanded && styles.textExpanded]}>{summary.text || translate('Summarizing…')}</Text>
-                <Stack as="span" direction="horizontal" className="turn-summary-action" xstyle={styles.action}>
+                <Text as="span" xstyle={styles.tag}>{turnLabel}</Text>
+                {summary.manual ? <Text as="span" xstyle={styles.badge}>{translate('Handwritten')}</Text> : null}
+                {summary.stale ? <Text as="span" xstyle={[styles.badge, styles.badgeStale]}>{translate('Changed')}</Text> : null}
+                <Text as="span" xstyle={[styles.text, expanded && styles.textExpanded]}>{summary.text || translate('Summarizing…')}</Text>
+                <Stack as="span" direction="horizontal" xstyle={styles.action}>
                     {expanded ? translate('Collapse') : translate('${0} msgs').replace('${0}', String(summary.coveredMessageIds.length))}
                     <AppIcon name={expanded ? 'chevron-up' : 'chevron-down'} />
                 </Stack>

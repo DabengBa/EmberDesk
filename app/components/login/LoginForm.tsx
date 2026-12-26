@@ -1,4 +1,4 @@
-import { Button, Heading, Stack } from '@astryxdesign/core';
+import { Button, Heading, Stack, TextInput } from '@astryxdesign/core';
 import type { FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
@@ -44,7 +44,7 @@ export function LoginForm({
             : translate('Sign in');
 
     return (
-        <Stack as="section" {...stylex.props(loginStyles.card, !loginVisible && loginStyles.hidden)} style={!loginVisible ? { display: 'none' } : undefined} id="loginCard" aria-labelledby="login-title">
+        <Stack as="section" {...stylex.props(loginStyles.card, !loginVisible && loginStyles.hidden)} id="loginCard" aria-labelledby="login-title">
             <Stack as="header" xstyle={loginStyles.header}>
                 <img src="/img/logo.png" alt="" {...stylex.props(loginStyles.logo)} />
                 <Heading level={1} id="login-title" {...stylex.props(loginStyles.headerTitle)}>EmberDesk</Heading>
@@ -56,24 +56,26 @@ export function LoginForm({
                         {(field: any) => (
                             <Stack {...stylex.props(loginStyles.field)} id="handleField">
                                 <label htmlFor="handle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
-                                <input
-                                    {...stylex.props(loginStyles.input)}
+                                <TextInput
+                                    label={translate('Username')}
+                                    isLabelHidden
+                                    controlXstyle={loginStyles.input}
                                     id="handle"
-                                    name="handle"
+                                    htmlName="handle"
                                     type="text"
                                     autoComplete="username"
                                     placeholder={loginMessages.handleRequired}
-                                    required
+                                    isRequired
                                     aria-required="true"
                                     aria-invalid={invalidField === 'handle' || undefined}
                                     aria-describedby={invalidField === 'handle' ? 'errorMessage' : undefined}
                                     value={field.state.value}
                                     onBlur={field.handleBlur}
-                                    onChange={event => {
-                                        field.handleChange(event.target.value);
+                                    onChange={value => {
+                                        field.handleChange(value);
                                         onHandleChange();
                                     }}
-                                    disabled={controlsDisabled}
+                                    isDisabled={controlsDisabled}
                                 />
                             </Stack>
                         )}

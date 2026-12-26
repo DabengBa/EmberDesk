@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { CheckboxInput, Stack, Text } from '@astryxdesign/core';
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRequestHeaders } from '../../lib/request-context';
@@ -42,7 +42,7 @@ export function RubySwitch({ avatar }: { avatar?: string }) {
     if (!data || (avatar && !data.count)) return null;
     const label = avatar ? '剧情分析（Ruby）' : '允许剧情分析（Ruby）';
     return <Stack>
-        <label><input type="checkbox" aria-label={label} checked={data.enabled} disabled={change.isPending || Boolean(avatar && !data.global && !data.enabled)} onChange={event => change.mutate(event.target.checked)} /> {label}</label>
+        <label><CheckboxInput label={label} isLabelHidden aria-label={label} value={data.enabled} isDisabled={change.isPending || Boolean(avatar && !data.global && !data.enabled)} onChange={checked => change.mutate(checked)} /> {label}</label>
         {avatar && <Text as="span"> · {data.count} 个方案</Text>}
         <Stack>{avatar && !data.global ? '请先在设置 → 服务中允许剧情分析' : avatar ? '启用后会额外调用后台模型' : '各角色需在角色详情中单独启用'}</Stack>
         {change.isError && <Text as="span" role="alert">{change.error.message}</Text>}

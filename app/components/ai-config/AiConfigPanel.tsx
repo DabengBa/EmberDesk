@@ -1,4 +1,4 @@
-import { IconButton, Stack, Text } from '@astryxdesign/core';
+import { CheckboxInput, IconButton, NumberInput, RadioList, RadioListItem, Stack, Text } from '@astryxdesign/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent, ComponentProps, ReactNode } from 'react';
 import type { PresetService } from '../../lib/preset-service';
@@ -20,9 +20,11 @@ function NumericInput({ current, scale = 1, commit, unit, ...props }: Omit<Compo
     const input = useRef<HTMLInputElement>(null);
     const [error, setError] = useState(false);
     const lastCommitted = useRef(current);
+    const [draftValue, setDraftValue] = useState<number>(current / scale);
     useEffect(() => {
-        if (current !== lastCommitted.current && input.current) {
-            input.current.value = String(current / scale);
+        if (current !== lastCommitted.current) {
+            setDraftValue(current / scale);
+            if (input.current) input.current.value = String(current / scale);
             setError(false);
         }
         lastCommitted.current = current;
@@ -56,8 +58,9 @@ function NumericInput({ current, scale = 1, commit, unit, ...props }: Omit<Compo
     });
     const unitInputClass = unit ? stylex.props(aiConfigControlStyles.unitInput).className : undefined;
     const errorId = `${props.id}-error`;
-    const control = <input {...props} className={unit ? `${props.className ?? ''} ${unitInputClass ?? ''}` : props.className} ref={input} data-workspace-numeric="react" type="number" inputMode="decimal" required defaultValue={current / scale} aria-invalid={error || undefined} aria-describedby={error ? errorId : undefined} onChange={event => {
-        if (apply(event.currentTarget)) setError(false);
+    const control = <NumberInput id={props.id} label={props.id ?? 'Number'} isLabelHidden controlClassName={unit ? `${props.className ?? ''} ${unitInputClass ?? ''}` : props.className} ref={input} data-workspace-numeric="react" data-unit={unit} min={props.min !== undefined ? Number(props.min) : undefined} max={props.max !== undefined ? Number(props.max) : undefined} step={props.step !== undefined ? Number(props.step) : undefined} isRequired value={draftValue} aria-invalid={error || undefined} aria-describedby={error ? errorId : undefined} onChange={next => {
+        setDraftValue(next);
+        if (input.current && apply(input.current)) setError(false);
     }} onBlur={event => {
         event.stopPropagation();
         setError(!apply(event.currentTarget));
@@ -90,8 +93,6 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const numeric = (field: string, scale = 1) => ({ current: Number(snapshot.settings[field] ?? 0), scale, commit: (next: number) => set(field, next) });
     const value = (field: string) => toSafeString(snapshot.settings[field] ?? '');
     const text = (field: string) => ({ value: value(field), onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set(field, event.target.value) });
-    const checkbox = (field: string) => ({ checked: Boolean(snapshot.settings[field]), onChange: (event: ChangeEvent<HTMLInputElement>) => set(field, event.target.checked) });
-    const radio = (field: string, option: string) => ({ value: option, checked: value(field) === option, onChange: () => set(field, option) });
 
     const reasoningOptions = ['auto', 'low', 'medium', 'high'] as const;
 
@@ -119,13 +120,13 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                     <Stack className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className ?? ''}`}>{translate('Presets')}</Stack>
                 </Stack>
                 <Stack className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.promptHostScrollable).className ?? ''}`}>
-                    <Stack className="flex-container flexNoGap" id="ai_response_configuration">
+                    <Stack gap={0} id="ai_response_configuration">
                         <Stack as="section" className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
                             <Stack id="openai_api-presets">
                                 <Stack>
                                     <Stack className={headerClass} id="ai-config-presets-title"><Text as="span" {...headerTextProps}>{translate('Preset')}</Text></Stack>
                                     <Stack className={`preset-actions-row${presetActionsRowStyle ? ` ${presetActionsRowStyle}` : ''}`}>
-                                        <select id="settings_preset_openai" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
+                                        <select id="settings_preset_openai" aria-labelledby="ai-config-presets-title" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
                                             {!snapshot.names.includes(snapshot.selected) && <option value="">{snapshot.selected ? `${snapshot.selected} (${translate('not installed')})` : translate('No preset applied')}</option>}
                                             {snapshot.names.map(name => <option value={name} key={name}>{name}</option>)}
                                         </select>
@@ -175,20 +176,20 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 <Stack className="range-block">
                                     <label htmlFor="stream_toggle" title="Enable OpenAI completion streaming" data-i18n="[title]Enable OpenAI completion streaming" className={`ai-switch-row widthFreeExpand ${stylex.props(aiConfigControlStyles.switchRow).className ?? ''}`}>
                                         <Text as="span">{translate('Streaming')}</Text>
-                                        <input id="stream_toggle" type="checkbox" className="workspace-module-toggle" {...checkbox('stream_openai')} />
+                                        <CheckboxInput id="stream_toggle" label={translate('Streaming')} isLabelHidden className="workspace-module-toggle" value={Boolean(snapshot.settings.stream_openai)} onChange={checked => set('stream_openai', checked)} />
                                     </label>
                                 </Stack>
                                 <Stack className="range-block" data-source="openai">
                                     <Stack className="range-block-title" >{translate('Reasoning Effort')}</Stack>
                                     <Stack className="wide100p">
-                                        <Stack className={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_reasoning_effort">
+                                        <RadioList label={translate('Reasoning Effort')} isLabelHidden htmlName="reasoning_effort_ui" orientation="horizontal" value={value('reasoning_effort')} onChange={next => set('reasoning_effort', next)} controlClassName={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_reasoning_effort">
                                             <SlidingHighlight selected="label:has(input:checked)" />
                                             {reasoningOptions.map(option => {
                                                 const selected = value('reasoning_effort') === option;
-                                                return <label key={option} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle}`}><input type="radio" name="reasoning_effort_ui" className={segmentedRadioStyle} {...radio('reasoning_effort', option)} /><Text as="span">{translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')}</Text></label>;
+                                                return <RadioListItem key={option} value={option} label={translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle} ${segmentedRadioStyle}`} />;
                                             })}
-                                        </Stack>
-                                        <select id="openai_reasoning_effort" className="displayNone" {...text('reasoning_effort')}>
+                                        </RadioList>
+                                        <select id="openai_reasoning_effort" hidden {...text('reasoning_effort')}>
                                             <option value="auto">Auto</option>
                                             <option value="low">Low</option>
                                             <option value="medium">Medium</option>

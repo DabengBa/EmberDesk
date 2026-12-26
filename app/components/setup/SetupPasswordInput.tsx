@@ -1,4 +1,4 @@
-import { IconButton, Stack } from '@astryxdesign/core';
+import { IconButton, Stack, TextInput } from '@astryxdesign/core';
 import type { ChangeEventHandler } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { getSetupPasswordVisibilityState } from '@/lib/setup-helpers';
@@ -38,18 +38,20 @@ export function SetupPasswordInput({
         <Stack {...stylex.props(loginStyles.field)}>
             <label htmlFor={id} {...stylex.props(loginStyles.fieldLabel)}>{label}</label>
             <Stack {...stylex.props(loginStyles.inputWrap)}>
-                <input
-                    {...stylex.props(loginStyles.input, loginStyles.inputInWrap)}
+                <TextInput
+                    label={label}
+                    isLabelHidden
+                    controlXstyle={[loginStyles.input, loginStyles.inputInWrap]}
                     id={id}
-                    name={id}
-                    type={state.type}
+                    htmlName={id}
+                    type={state.type as 'password' | 'text'}
                     autoComplete="new-password"
                     placeholder={placeholder}
                     aria-invalid={invalid || undefined}
                     aria-describedby={invalid && describedBy ? describedBy : undefined}
                     value={value}
-                    onChange={onChange}
-                    disabled={disabled}
+                    onChange={(_value, event) => onChange(event)}
+                    isDisabled={disabled}
                 />
                 <IconButton
                     variant="ghost"

@@ -1,4 +1,4 @@
-import { Stack, Text } from '@astryxdesign/core';
+import { Button, CheckboxInput, Stack, Text } from '@astryxdesign/core';
 import {
     buildCharacterRowClassName,
     buildCharacterRowDomId,
@@ -12,27 +12,6 @@ import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { libraryRefinementStyles } from './character-library.styles';
 import { AppIcon } from '@/components/icons/AppIcon';
 
-const rowButtonStyles = stylex.create({
-    interactable: {
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'inherit',
-        justifyContent: 'inherit',
-        gap: 'inherit',
-        flex: '1 1 auto',
-        minWidth: 0,
-        padding: 0,
-        borderWidth: 0,
-        backgroundColor: 'transparent',
-        fontFamily: 'inherit',
-        fontSize: 'inherit',
-        fontWeight: 'inherit',
-        lineHeight: 'inherit',
-        color: 'inherit',
-        textAlign: 'inherit',
-        cursor: 'inherit',
-    },
-});
 interface CharacterLibraryCharacterRowProps {
     model: CharacterLibraryCharacterRowModel;
     selected?: boolean;
@@ -97,20 +76,21 @@ export function CharacterLibraryCharacterRow({
                 }
             }}
         >
-            {selected ? <i aria-hidden="true" className={`character-selected-check ${stylex.props(characterListStyles.rowSelectedCheck).className ?? ''}`} /> : null}
+            {selected ? <i aria-hidden="true" {...stylex.props(characterListStyles.rowSelectedCheck)} /> : null}
             {bulkMode ? (
-                <input
-                    type="checkbox"
-                    className="bulk_select_checkbox"
-                    aria-label="Select character for bulk edit"
-                    checked={selected}
-                    aria-checked={selected}
-                    onChange={(event) => {
-                        event.stopPropagation();
-                        onBulkToggle?.(model.id, event.target.checked);
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                />
+                <Stack onClick={(event) => event.stopPropagation()}>
+                    <CheckboxInput
+                        size="sm"
+                        className="bulk_select_checkbox"
+                        label="Select character for bulk edit"
+                        isLabelHidden
+                        value={selected}
+                        onChange={(checked, event) => {
+                            event.stopPropagation();
+                            onBulkToggle?.(model.id, checked);
+                        }}
+                    />
+                </Stack>
             ) : null}
             {/* The bulk-mode checkbox must stay a sibling of this button: a
                 focusable control inside a <button> is invalid HTML and gets
@@ -119,23 +99,26 @@ export function CharacterLibraryCharacterRow({
                 wrapper div keeps the legacy .character_select event surface
                 so clicks and key activations anywhere on the row behave the
                 same as before. */}
-            <button
+            <Button
                 type="button"
-                className={`interactable ${stylex.props(rowButtonStyles.interactable).className ?? ''}`}
+                variant="ghost"
+                label={model.name}
+                className="interactable"
+                xstyle={libraryRefinementStyles.interactable}
                 aria-pressed={selected}
                 aria-current={model.isActive ? 'true' : undefined}
             >
-                <div className={`avatar ${stylex.props(characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive).className ?? ''}`} title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
+                <Stack className="avatar" xstyle={[characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive]} {...{ title: `[Character] ${model.name}\nFile: ${model.avatar}` }}>
                     <img {...stylex.props(characterListStyles.rowAvatarImage)} src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
-                </div>
+                </Stack>
                 <Stack className="flex-container wide100pLess70px character_select_container" xstyle={[characterListStyles.rowContent, characterListStyles.rowContentGrid]}>
                     <Stack direction="horizontal" className="wide100p character_name_block" xstyle={[characterListStyles.nameBlock, characterListStyles.rowNameContainer]}>
-                        <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`}>{translate('Character')}</small>
-                        <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
+                        <small {...stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge)}>{translate('Character')}</small>
+                        <Text as="span" className="ch_name" xstyle={[characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName]} {...{ title: `[Character] ${model.name}` }}>{model.name}</Text>
                         {model.isFav && (
-                            <span className={`ch_fav_icon ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} title={translate('Favorite')}>
+                            <Text as="span" xstyle={characterListStyles.favoriteIcon} {...{ title: translate('Favorite') }}>
                                 <AppIcon name="star" size="sm" />
-                            </span>
+                            </Text>
                         )}
                         <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
                         {model.auxFieldValue
@@ -146,10 +129,10 @@ export function CharacterLibraryCharacterRow({
                             : null}
                     </Stack>
                     <input className="ch_fav" value={String(model.isFav)} hidden readOnly />
-                    <div className={`ch_description ${stylex.props(characterListStyles.rowDescription).className ?? ''}`} title={model.description || undefined}>
+                    <Text as="div" className="ch_description" xstyle={characterListStyles.rowDescription} {...{ title: model.description || undefined }}>
                         {model.description || ''}
-                    </div>
-                    <div className={`tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags).className ?? ''}`} title={visible.map(tag => tag.name).join('、') || undefined}>
+                    </Text>
+                    <Stack direction="horizontal" className="tags tags_inline" xstyle={[tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags]} {...{ title: visible.map(tag => tag.name).join('、') || undefined }}>
                         {visible.map(tag => (
                             <Stack as="span" direction="horizontal" className="tag" xstyle={[tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag]} id={tag.id} key={tag.id}>
                                 <Text as="span" className="tag_name" xstyle={tagStyles.tagName}>{tag.name}</Text>
@@ -160,9 +143,9 @@ export function CharacterLibraryCharacterRow({
                                 <Text as="span" className="tag_name">+{skipped}</Text>
                             </Stack>
                         ) : null}
-                    </div>
+                    </Stack>
                 </Stack>
-            </button>
+            </Button>
         </Stack>
     );
 }

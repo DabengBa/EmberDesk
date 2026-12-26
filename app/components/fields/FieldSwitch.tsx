@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Stack } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { MouseEvent } from 'react';
@@ -34,18 +34,21 @@ export function FieldSwitch({
 }) {
     const onStyle = variant === 'success' ? controlStyles.switchOnSuccess : controlStyles.switchOn;
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
+            size="sm"
             role="switch"
+            label={ariaLabel ?? title ?? 'Toggle'}
             aria-checked={checked}
             aria-label={ariaLabel}
-            title={title}
-            disabled={disabled}
+            tooltip={title}
+            isDisabled={disabled}
             {...attrs}
             {...stylex.props(controlStyles.switch, checked ? onStyle : null, sx ?? null)}
             onClick={event => onToggle(!checked, event)}
         >
             <Stack as="span" direction="horizontal" {...stylex.props(controlStyles.switchKnob, checked ? controlStyles.switchKnobOn : null)} aria-hidden="true" />
-        </button>
+        </Button>
     );
 }

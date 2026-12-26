@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, Dialog, IconButton, Stack, Text } from '@astryxdesign/core';
 import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useMutation } from '@tanstack/react-query';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
@@ -20,10 +20,6 @@ import { RubySwitch } from '../ruby/RubyCharacterInfo';
 import { AppIcon } from '@/components/icons/AppIcon';
 
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
-const localStyles = stylex.create({
-    fieldsetReset: { borderWidth: 0, margin: 0, minWidth: 0, padding: 0 },
-});
-
 export function AuthoringWorkspacePanel(props: {
     kind: 'characterAuthoring';
     state?: unknown;
@@ -301,7 +297,7 @@ function AuthoringWorkspacePanelBody({
 
     const menuActions = liveManagementActions ?? managementActions;
     const tools = (
-                <fieldset {...stylex.props(localStyles.fieldsetReset, isCreateMode ? authoringStyles.toolbar : null)} aria-label={translate('Character actions')}>
+                <fieldset {...stylex.props(authoringStyles.fieldsetReset, isCreateMode ? authoringStyles.toolbar : null)} aria-label={translate('Character actions')}>
                     {isCreateMode && <Button
                         type="button"
                         size="sm"
@@ -440,7 +436,7 @@ function AuthoringWorkspacePanelBody({
                 {!isCreateMode && detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
                 {!isCreateMode && typeof draft.avatar === 'string' && <RubySwitch key={draft.avatar} avatar={draft.avatar} />}
                 <fieldset
-                    {...stylex.props(authoringStyles.fields, localStyles.fieldsetReset)}
+                    {...stylex.props(authoringStyles.fields, authoringStyles.fieldsetReset)}
                 >
                     <AuthoringWorkspacePanelBasics
                     draft={draft}
@@ -639,7 +635,7 @@ function AuthoringWorkspacePanelBody({
                         onMouseUp={event => event.stopPropagation()}
                         onClick={event => event.stopPropagation()}
                     >
-                        <dialog open aria-modal="true" aria-label={translate(expandedField.label)} {...stylex.props(authoringStyles.modalCard)}>
+                        <Dialog isOpen isInline onOpenChange={open => { if (!open) setExpandedField(null); }} aria-label={translate(expandedField.label)} padding={0} {...stylex.props(authoringStyles.modalCard)}>
                             <Stack direction="horizontal" xstyle={authoringStyles.modalHead}>
                                 <Text as="span" xstyle={authoringStyles.modalTitle}>{translate(expandedField.label)}</Text>
                                 <Text as="span" xstyle={authoringStyles.fieldMeta}>
@@ -657,7 +653,7 @@ function AuthoringWorkspacePanelBody({
                                 />
                             </Stack>
                             <AuthoringTextarea
-                                autoFocus
+                                hasAutoFocus
                                 value={getExpandedFieldValue(expandedField.key)}
                                 xstyle={authoringStyles.modalTextarea}
                                 onChange={(event) => setExpandedFieldValue(expandedField.key, event.target.value)}
@@ -665,7 +661,7 @@ function AuthoringWorkspacePanelBody({
                             <Text as="p" xstyle={authoringStyles.modalHint}>
                                 {translate('Esc to close. Ctrl+S saves now.')} {bridgeState.mode === 'edit' ? translate('Changes autosave.') : ''}
                             </Text>
-                        </dialog>
+                        </Dialog>
                     </Stack>,
                     document.body,
                 ) : null}

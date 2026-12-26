@@ -1,4 +1,4 @@
-import { Badge, Button, Collapsible, Heading, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Badge, Button, Collapsible, Dialog, Heading, IconButton, Selector, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -385,10 +385,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     const previewQuery = usePromptPreviewQuery(bridge, round, action, instanceId);
 
     useEffect(() => {
-        const dialog = dialogRef.current;
-        dialog?.showModal();
         return () => {
-            dialog?.close();
             if (copyTimerRef.current !== null) {
                 window.clearTimeout(copyTimerRef.current);
             }
@@ -415,9 +412,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     const { status, errorText, result, empty, pipeline, refreshPreview, visibleRows, roundOptions, rows, term } = usePromptInspectorView(previewQuery, action, lastPreview, raw, query, setCopied, setLastPreview);
 
     return (
-        <dialog ref={dialogRef} className={`prompt-inspector-overlay ${stylex.props(styles.overlay).className ?? ''}`.trim()} aria-label={translate('Prompt preview')}
-            onCancel={event => { event.preventDefault(); bridge.close(); }}
-            onClickCapture={event => { if (event.target === event.currentTarget) bridge.close(); }}>
+        <Dialog isOpen onOpenChange={open => { if (!open) bridge.close(); }} padding={0} width="auto" ref={dialogRef} className={`prompt-inspector-overlay ${stylex.props(styles.overlay).className ?? ''}`.trim()} aria-label={translate('Prompt preview')}>
             <Stack xstyle={styles.panel}>
                 <Stack xstyle={styles.header}>
                     <Heading level={2} xstyle={styles.headerTitle}>{translate('View Prompt')}</Heading>
@@ -457,28 +452,38 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                 {actions.length > 1 || pipeline || result?.model ? (
                     <Stack className="prompt-inspector-meta" xstyle={styles.meta}>
                         {actions.length > 1 ? (
-                            <select className={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()} value={action} aria-label={translate('Generation action')}
-                                onChange={event => {
+                            <Selector
+                                size="sm"
+                                label={translate('Generation action')}
+                                isLabelHidden
+                                controlClassName={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()}
+                                value={action}
+                                options={actions.map(value => ({
+                                    value,
+                                    label: value === 'send' ? translate('Send a message')
+                                        : value === 'regenerate' ? translate('Regenerate reply') : translate('Continue reply'),
+                                }))}
+                                onChange={value => {
                                     setLastPreview(null);
                                     setRound(0);
-                                    setAction(event.target.value as PreviewAction);
-                                }}>
-                                {actions.map(value => <option key={value} value={value}>{value === 'send' ? translate('Send a message')
-                                    : value === 'regenerate' ? translate('Regenerate reply') : translate('Continue reply')}</option>)}
-                            </select>
+                                    setAction(value as PreviewAction);
+                                }}
+                            />
                         ) : null}
                         {pipeline && roundOptions.length > 1 ? (
                             <label {...stylex.props(styles.metaLabel)}>
                                 <Text as="span" xstyle={styles.metaLabelText}>{translate('Preview round')}</Text>
-                                <select className={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()} value={round}
-                                    aria-label={translate('Pipeline rounds')}
-                                    onChange={event => {
-                                        setRound(Number(event.target.value));
-                                    }}>
-                                    {roundOptions.map(option => (
-                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                    ))}
-                                </select>
+                                <Selector
+                                    size="sm"
+                                    label={translate('Pipeline rounds')}
+                                    isLabelHidden
+                                    controlClassName={`text_pole prompt-inspector-round ${stylex.props(styles.roundSelect).className ?? ''}`.trim()}
+                                    value={String(round)}
+                                    options={roundOptions.map(option => ({ value: String(option.value), label: option.label }))}
+                                    onChange={value => {
+                                        setRound(Number(value));
+                                    }}
+                                />
                             </label>
                         ) : null}
                         {result?.model ? <Text as="span" xstyle={styles.model} aria-label={translate('Target model')}>{result.model}</Text> : null}
@@ -521,7 +526,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                     </Stack>
                 ) : null}
             </Stack>
-        </dialog>
+        </Dialog>
     );
 }
 
@@ -544,15 +549,22 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
         {result.pipeline?.control ? (
             <Stack xstyle={styles.pipelineNote}>
                 {result.pipeline.control.instruction}
-                {result.pipeline.control.presets?.map(({ role, content }, index) => <Stack key={index}>{role}: {content}</Stack>)}
+                {result.pipeline.control.presets?.map(({ role, content }) => <Stack key={`${role}:${content}`}>{role}: {content}</Stack>)}
             </Stack>
         ) : null}
 
         <Stack xstyle={styles.toolbar}>
             <Heading level={3} xstyle={styles.toolbarTitle}>{translate('Request order')} <small {...stylex.props(styles.toolbarCount)}>{filtered ? `${rows.length} / ${total}` : total}</small></Heading>
-            <input className={`text_pole prompt-inspector-search ${stylex.props(styles.searchInput).className ?? ''}`.trim()} type="search" value={query}
-                aria-label={translate('Search messages')} placeholder={translate('Search content, tool, or #index')}
-                onChange={event => setQuery(event.target.value)} />
+            <TextInput
+                type="search"
+                size="sm"
+                label={translate('Search messages')}
+                isLabelHidden
+                controlClassName={`text_pole prompt-inspector-search ${stylex.props(styles.searchInput).className ?? ''}`.trim()}
+                value={query}
+                placeholder={translate('Search content, tool, or #index')}
+                onChange={setQuery}
+            />
         </Stack>
         {rows.length ? (
             <Stack as="ul" xstyle={styles.messages} aria-label={translate('Message list')}>
@@ -611,7 +623,11 @@ function RequestDetails({ request }: { request: PromptInspectorResult['request']
             {tools.length > 0 ? (
                 <Stack xstyle={styles.tools}>
                     <Stack xstyle={styles.paramsTitle}>{translate('Tool definitions (${0})').replace('${0}', String(tools.length))}</Stack>
-                    {tools.map((tool, index) => <ToolRow key={index} tool={tool ?? {}} />)}
+                    {tools.map((tool) => {
+                        const toolObj = (tool ?? {}) as { function?: { name?: string }; name?: string };
+                        const toolKey = toolObj.function?.name ?? toolObj.name ?? JSON.stringify(toolObj);
+                        return <ToolRow key={toolKey} tool={tool ?? {}} />;
+                    })}
                 </Stack>
             ) : null}
         </Collapsible>

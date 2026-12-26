@@ -35,6 +35,7 @@ export const settingsStylesPart2 = stylex.create({
         padding: '5px 10px',
         transition: 'background-color 250ms ease-out, border-color 250ms ease-out, opacity 250ms ease-out',
         transitionDuration: {
+            default: null,
             [reducedMotion]: '0.01ms',
         },
         '::placeholder': {
@@ -44,7 +45,10 @@ export const settingsStylesPart2 = stylex.create({
             default: 'none',
             ':focus-visible': '1px solid var(--settings-focus)',
         },
-        outlineOffset: { ':focus-visible': '2px' },
+        outlineOffset: {
+            default: null,
+            ':focus-visible': '2px',
+        },
     },
     textarea: {
         minHeight: '112px',

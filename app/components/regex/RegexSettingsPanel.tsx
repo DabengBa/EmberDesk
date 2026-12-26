@@ -1,4 +1,5 @@
 import { Button, Stack, Text } from '@astryxdesign/core';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -38,7 +39,7 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
 
     return <Stack className="regex_settings" xstyle={sx.panel}>
         <Stack xstyle={[sx.toolbar, tab === 'tools' && sx.toolsToolbar]}>
-            <Stack className="wpc-tabs" xstyle={[aiConfigControlStyles.segmentedControl, sx.tabs, tab === 'tools' && sx.toolsTabs]} role="tablist" aria-label={translate('Regex panel sections')}>
+            <Stack xstyle={[aiConfigControlStyles.segmentedControl, sx.tabs, tab === 'tools' && sx.toolsTabs]} role="tablist" aria-label={translate('Regex panel sections')}>
                 <SlidingHighlight selected='button[aria-selected="true"]' />
                 {(['regex', 'tools'] as const).map(value => <Button
                     key={value}
@@ -57,7 +58,7 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
                     <Button id="regex_bulk_edit" size="sm" variant="ghost" label={translate('Bulk Edit')} aria-pressed={list.bulk} xstyle={[sx.button, list.bulk && sx.pressed]} isDisabled={list.pending} onClick={() => list.setBulk(!list.bulk)} />
                     <Button id="import_regex" size="sm" variant="ghost" label={translate('Import')} xstyle={sx.button} onClick={() => fileInput.current?.click()} />
                     <Button id="open_regex_debugger" size="sm" variant="ghost" label={translate('Debugger', 'ext_regex_debugger')} xstyle={sx.button} onClick={() => dispatch(() => toolbar?.openDebugger())} />
-                    <input type="file" id="import_regex_file" hidden accept="*.json" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) dispatch(() => toolbar?.importFiles(files)); }} />
+                    <HiddenFileInput id="import_regex_file" accept="*.json" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) dispatch(() => toolbar?.importFiles(files)); }} />
                 </Stack>
             </Stack>
             {toolBindings && <Stack hidden={tab !== 'tools'} xstyle={sx.toolsActions}><ToolBindingsToolbar bridge={toolBindings} /></Stack>}

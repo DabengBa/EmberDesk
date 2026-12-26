@@ -12,7 +12,7 @@ const RUNTIME_EVENT_KEYS = Object.freeze([
 // Retained for callers of the old guard factory; policy lives in the typed owner.
 export const createRuntimeSettingsConflictGuard = createSettingsWriteOwner;
 
-export type GenerationPhase = 'idle' | 'stopped' | 'finished' | 'streaming';
+type GenerationPhase = 'idle' | 'stopped' | 'finished' | 'streaming';
 
 export interface RuntimeSnapshot {
     readonly chat: {
@@ -39,12 +39,12 @@ export interface RuntimeContextLike {
     featureSettings?: Record<string, any>;
 }
 
-export interface RuntimeEventSource {
+interface RuntimeEventSource {
     on: (event: string, listener: (...args: any[]) => void) => unknown;
     removeListener: (event: string, listener: (...args: any[]) => void) => unknown;
 }
 
-export interface RuntimeCommands {
+interface RuntimeCommands {
     settingsWriteOwner?: SettingsWriteOwner;
     submitMessage: (input: any) => any;
     stopGeneration: () => any;

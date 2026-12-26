@@ -76,7 +76,7 @@ import * as stylex from '@stylexjs/stylex';
 import { characterOverlayStyles } from './styles/character-contract.styles';
 import { workspaceShellStyles } from './styles/workspace-panels.styles.js';
 import { SlidingHighlight } from './components/controls/SlidingHighlight';
-import { Button, Stack, Theme, ToggleButton } from '@astryxdesign/core';
+import { Button, Stack, Text, Theme, ToggleButton } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
 import { AppIcon } from '@/components/icons/AppIcon';
@@ -323,6 +323,7 @@ export function ReactWorkspaceShellChrome({
     return (
         <Stack
             as="header"
+            direction="horizontal"
             xstyle={workspaceShellStyles.chrome}
             data-react-workspace-shell-chrome="true"
             data-react-workspace-shell-chrome-status={status}
@@ -330,9 +331,9 @@ export function ReactWorkspaceShellChrome({
             data-doc-id="feature.next_workspace_shell page.chat_workspace"
         >
             <section {...stylex.props(workspaceShellStyles.context)} aria-label={translate('Current workspace context')}>
-                <div {...stylex.props(workspaceShellStyles.title)}>{contextTitle}</div>
+                <Text as="div" type="inherit" xstyle={workspaceShellStyles.title}>{contextTitle}</Text>
             </section>
-            <Stack as="nav" xstyle={workspaceShellStyles.nav} aria-label={translate('Workspace navigation')}>
+            <Stack as="nav" direction="horizontal" xstyle={workspaceShellStyles.nav} aria-label={translate('Workspace navigation')}>
                 <SlidingHighlight selected='button[aria-pressed="true"]' preferred={dockSnapshot.activePanelKind ? `button[data-workspace-shell-panel-entry="${dockSnapshot.activePanelKind}"][aria-pressed="true"]` : undefined} />
                 {workspaceShellNavigationEntries.map(sourceEntry => {
                     const entry = { ...sourceEntry, label: translate(sourceEntry.label) };
@@ -375,38 +376,34 @@ export function ReactWorkspaceShellChrome({
                     };
                     const navXstyle = [workspaceShellStyles.navButton, isNavActive ? workspaceShellStyles.navButtonActive : null];
                     const navIcon = <AppIcon name={entry.icon} />;
-                    const navLabel = <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>;
+                    const navLabel = <Text as="span" type="inherit" xstyle={workspaceShellStyles.navButtonLabel}>{entry.label}</Text>;
+                    const sharedNavButtonProps = {
+                        label: panelActionLabel,
+                        icon: navIcon,
+                        xstyle: navXstyle,
+                        tooltip: panelActionLabel,
+                        'data-workspace-shell-panel-entry': entry.panelKind,
+                        'data-workspace-shell-panel-active': isNavActive ? 'true' : 'false',
+                        'data-workspace-shell-child-slot': entry.slotKey,
+                        'data-workspace-shell-child-slot-owner': childSlot?.contentOwner,
+                        onClick: handleNavClick,
+                    };
+
                     return (
                         <Fragment key={entry.command}>
                             {entry.panelKind ? (
                                 <ToggleButton
-                                    label={panelActionLabel}
+                                    {...sharedNavButtonProps}
                                     isPressed={isNavActive}
-                                    icon={navIcon}
-                                    xstyle={navXstyle}
                                     aria-label={panelActionLabel}
-                                    tooltip={panelActionLabel}
-                                    data-workspace-shell-panel-entry={entry.panelKind}
-                                    data-workspace-shell-panel-active={isNavActive ? 'true' : 'false'}
-                                    data-workspace-shell-child-slot={entry.slotKey}
-                                    data-workspace-shell-child-slot-owner={childSlot?.contentOwner}
-                                    onClick={handleNavClick}
                                 >
                                     {navLabel}
                                 </ToggleButton>
                             ) : (
                                 <Button
+                                    {...sharedNavButtonProps}
                                     variant="ghost"
-                                    label={panelActionLabel}
-                                    icon={navIcon}
-                                    xstyle={navXstyle}
                                     aria-label={panelActionLabel}
-                                    tooltip={panelActionLabel}
-                                    data-workspace-shell-panel-entry={entry.panelKind}
-                                    data-workspace-shell-panel-active={isNavActive ? 'true' : 'false'}
-                                    data-workspace-shell-child-slot={entry.slotKey}
-                                    data-workspace-shell-child-slot-owner={childSlot?.contentOwner}
-                                    onClick={handleNavClick}
                                 >
                                     {navLabel}
                                 </Button>
@@ -414,11 +411,14 @@ export function ReactWorkspaceShellChrome({
                         </Fragment>
                     );
                 })}
-                <button
+                <Button
                     type="button"
-                    {...stylex.props(workspaceShellStyles.navButton)}
+                    variant="ghost"
+                    xstyle={workspaceShellStyles.navButton}
+                    label={translate('Keyboard shortcuts')}
                     aria-label={translate('Keyboard shortcuts')}
-                    title={appHotkeys['workspace.shortcutsHelp'].hotkey
+                    icon={<AppIcon name="keyboard" />}
+                    tooltip={appHotkeys['workspace.shortcutsHelp'].hotkey
                         ? `${translate('Keyboard shortcuts')} (${formatForDisplay(appHotkeys['workspace.shortcutsHelp'].hotkey)})`
                         : translate('Keyboard shortcuts')}
                     data-workspace-shell-hotkeys-button="true"
@@ -428,9 +428,8 @@ export function ReactWorkspaceShellChrome({
                         openHotkeysCheatSheet();
                     }}
                 >
-                    <AppIcon name="keyboard" />
-                    <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{translate('Shortcuts')}</span>
-                </button>
+                    <Text as="span" type="inherit" xstyle={workspaceShellStyles.navButtonLabel}>{translate('Shortcuts')}</Text>
+                </Button>
             </Stack>
         </Stack>
     );

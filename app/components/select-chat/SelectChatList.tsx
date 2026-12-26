@@ -99,16 +99,16 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                 {...(isCurrent ? { highlight: 'true' } : {})}
             >
                 <Stack className="select_chat_name_wrapper" xstyle={styles.nameWrapper}>
-                    <Stack direction="horizontal" className="select_chat_title" xstyle={styles.title}>
+                    <Stack direction="horizontal" xstyle={styles.title}>
                         <Button type="button" variant="ghost" size="sm" className="select_chat_open" xstyle={styles.openButton} label={`${translate('Open chat')}: ${item.fileName}`} onClick={bridge.openChat ? event => {
                             event.stopPropagation();
                             void bridge.openChat?.(item.fileName);
                         } : undefined}>
-                            <span className={`select_chat_block_filename select_chat_block_filename_item ${filenameClass}`.trim()} title={item.fileName}>
+                            <Text as="span" type="inherit" className={`select_chat_block_filename select_chat_block_filename_item ${filenameClass}`.trim()} {...{ title: item.fileName }}>
                                 {baseName}
-                                {branchSuffix ? <Text as="span" className="select_chat_branch_badge" xstyle={styles.branchBadge}><AppIcon name="code-branch" /> {translate('Branch')} {branchSuffix}</Text> : null}
-                                {isCurrent ? <Text as="span" className="select_chat_current_badge" xstyle={styles.currentBadge}>{translate('Current')}</Text> : null}
-                            </span>
+                                {branchSuffix ? <Text as="span" xstyle={styles.branchBadge}><AppIcon name="code-branch" /> {translate('Branch')} {branchSuffix}</Text> : null}
+                                {isCurrent ? <Text as="span" xstyle={styles.currentBadge}>{translate('Current')}</Text> : null}
+                            </Text>
                         </Button>
                         <Stack direction="horizontal" className="select_chat_actions flex-container gap10px" xstyle={styles.actions}>
                             <Button type="button" variant="ghost" size="sm" isIconOnly icon={<AppIcon name="pencil" size="xsm" />} tooltip={translate('Rename chat file')} label={translate('Rename chat file')} className="renameChatButton chat-file-action" xstyle={styles.actionButton} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />

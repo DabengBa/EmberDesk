@@ -1,4 +1,4 @@
-import { Button, Heading, Stack } from '@astryxdesign/core';
+import { Button, CheckboxInput, Heading, NumberInput, Selector, Stack, TextInput } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
@@ -92,18 +92,20 @@ export function AuthoringWorkspacePanelAdvanced({
             <Stack xstyle={[authoringStyles.advancedClip, advancedOpen ? authoringStyles.advancedClipOpen : null]}>
                 <Stack id="character-authoring-advanced-body" inert={!advancedOpen} aria-hidden={!advancedOpen} xstyle={authoringStyles.advancedBody}>
                     {!isCreateMode && typeof draft.avatar === 'string' && draft.avatar ? (
-                        <label {...stylex.props(authoringStyles.checkboxLabel)}>
-                            <input {...stylex.props(authoringStyles.checkbox)} type="checkbox" checked={externalMediaAllowed} disabled={externalMediaSaving} onChange={event => {
-                                const allowed = event.target.checked;
+                        <CheckboxInput
+                            size="sm"
+                            label={translate('Allow external CSS resources for this character')}
+                            value={externalMediaAllowed}
+                            isDisabled={externalMediaSaving}
+                            onChange={allowed => {
                                 const characterId = draft.avatar as string;
                                 setExternalMediaAllowed(allowed);
                                 setExternalMediaSaving(true);
                                 void Promise.resolve(commands?.setExternalMediaAllowed?.({ characterId, allowed })).then(result => {
                                     if (result === false) setExternalMediaAllowed(!allowed);
                                 }).catch(() => setExternalMediaAllowed(!allowed)).finally(() => setExternalMediaSaving(false));
-                            }} />
-                            {translate('Allow external CSS resources for this character')}
-                        </label>
+                            }}
+                        />
                     ) : null}
                     <Stack xstyle={authoringStyles.advancedSubgroup}>
                         <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Prompt overrides")}</Heading>
@@ -131,20 +133,28 @@ export function AuthoringWorkspacePanelAdvanced({
                         </label>
                         <Stack direction="horizontal" xstyle={authoringStyles.fieldRow}>
                             <Stack xstyle={authoringStyles.fieldRowItem}>
-                                <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="depthPrompt.depth">
+                                <Stack xstyle={authoringStyles.field} data-react-authoring-field="depthPrompt.depth">
                                     <AuthoringFieldLabel text="Depth" dirty={isFieldDirty('depthPrompt')} />
-                                    <input className="text_pole" {...stylex.props(authoringStyles.control)} type="number" min={0} value={depthPrompt.depth ?? ''} onChange={(event) => updateDraft({ depthPrompt: { ...depthPrompt, depth: event.target.value === '' ? null : Number(event.target.value) } })} />
-                                </label>
+                                    <NumberInput size="sm" label={translate('Depth')} isLabelHidden controlClassName={`text_pole ${stylex.props(authoringStyles.control).className ?? ''}`} min={0} value={depthPrompt.depth ?? null} onChange={(value) => updateDraft({ depthPrompt: { ...depthPrompt, depth: value } })} />
+                                </Stack>
                             </Stack>
                             <Stack xstyle={authoringStyles.fieldRowItem}>
-                                <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="depthPrompt.role">
+                                <Stack xstyle={authoringStyles.field} data-react-authoring-field="depthPrompt.role">
                                     <AuthoringFieldLabel text="Depth role" dirty={isFieldDirty('depthPrompt')} />
-                                    <select className="text_pole" {...stylex.props(authoringStyles.control)} value={String(depthPrompt.role ?? 'system')} onChange={(event) => updateDraft({ depthPrompt: { ...depthPrompt, role: event.target.value } })}>
-                                        <option value="system">{translate("System")}</option>
-                                        <option value="user">{translate("User")}</option>
-                                        <option value="assistant">{translate("Assistant")}</option>
-                                    </select>
-                                </label>
+                                    <Selector
+                                        size="sm"
+                                        label={translate('Depth role')}
+                                        isLabelHidden
+                                        controlClassName={`text_pole ${stylex.props(authoringStyles.control).className ?? ''}`}
+                                        value={String(depthPrompt.role ?? 'system')}
+                                        options={[
+                                            { value: 'system', label: translate('System') },
+                                            { value: 'user', label: translate('User') },
+                                            { value: 'assistant', label: translate('Assistant') },
+                                        ]}
+                                        onChange={(value) => updateDraft({ depthPrompt: { ...depthPrompt, role: value } })}
+                                    />
+                                </Stack>
                             </Stack>
                         </Stack>
                     </Stack>
@@ -152,16 +162,16 @@ export function AuthoringWorkspacePanelAdvanced({
                         <Heading level={4} {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Creator metadata")}</Heading>
                         <Stack direction="horizontal" xstyle={authoringStyles.fieldRow}>
                             <Stack xstyle={authoringStyles.fieldRowItem}>
-                                <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="creator">
+                                <Stack xstyle={authoringStyles.field} data-react-authoring-field="creator">
                                     <AuthoringFieldLabel text="Creator" dirty={isFieldDirty('creator')} />
-                                    <input className="text_pole" {...stylex.props(authoringStyles.control)} value={stringDraft('creator')} onChange={(event) => updateDraft({ creator: event.target.value })} />
-                                </label>
+                                    <TextInput size="sm" label={translate('Creator')} isLabelHidden controlClassName={`text_pole ${stylex.props(authoringStyles.control).className ?? ''}`} value={stringDraft('creator')} onChange={(value) => updateDraft({ creator: value })} />
+                                </Stack>
                             </Stack>
                             <Stack xstyle={authoringStyles.fieldRowItem}>
-                                <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="characterVersion">
+                                <Stack xstyle={authoringStyles.field} data-react-authoring-field="characterVersion">
                                     <AuthoringFieldLabel text="Character version" dirty={isFieldDirty('characterVersion')} />
-                                    <input className="text_pole" {...stylex.props(authoringStyles.control)} value={stringDraft('characterVersion')} onChange={(event) => updateDraft({ characterVersion: event.target.value })} />
-                                </label>
+                                    <TextInput size="sm" label={translate('Character version')} isLabelHidden controlClassName={`text_pole ${stylex.props(authoringStyles.control).className ?? ''}`} value={stringDraft('characterVersion')} onChange={(value) => updateDraft({ characterVersion: value })} />
+                                </Stack>
                             </Stack>
                         </Stack>
                         <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-creator-notes" data-react-authoring-field="creatorNotes">

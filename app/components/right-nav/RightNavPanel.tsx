@@ -1,4 +1,4 @@
-import { Button, Heading, IconButton, Link, Stack, Text } from '@astryxdesign/core';
+import { Button, Heading, IconButton, Link, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -92,6 +92,13 @@ import { WorkspaceCharacterAuthoringPanel } from '../workspace/WorkspaceCharacte
 import { WorkspaceCharacterLibraryPanel } from '../workspace/WorkspaceCharacterLibraryPanel';
 import { WorkspaceCharacterExternalImportDialog } from '../workspace/WorkspaceCharacterExternalImportDialog';
 import { AppIcon } from '@/components/icons/AppIcon';
+import { HiddenFileInput } from '@/components/fields/HiddenFileInput';
+
+const UNCONTROLLED_TEXT: string = undefined as never;
+
+function readFieldValue(target: EventTarget & HTMLElement): string {
+    return (target as HTMLInputElement | HTMLTextAreaElement).value ?? '';
+}
 /**
  * Right navigation panel markup (React-owned inside #right-nav-panel).
  * Contains the character create/edit form (#form_create), the import form,
@@ -118,7 +125,6 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
     const list = stylex.props(characterShellStyles.list);
     const temporaryStatus = stylex.props(characterShellStyles.temporaryChatStatus);
 
-    const editorForm = stylex.props(characterEditorStyles.form);
     const editorIdentity = stylex.props(characterEditorStyles.identity);
     const editorName = stylex.props(characterEditorStyles.name);
     const editorNameInput = stylex.props(characterEditorStyles.nameInput);
@@ -126,7 +132,6 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
     const editorMain = stylex.props(characterEditorStyles.main);
     const editorHero = stylex.props(characterEditorStyles.hero);
     const editorAvatar = stylex.props(characterEditorStyles.avatar);
-    const editorAvatarImage = stylex.props(characterEditorStyles.avatarImage);
     const editorAvatarControls = stylex.props(characterEditorStyles.avatarControls);
     const editorPrimaryActions = stylex.props(characterEditorStyles.primaryActions);
     const editorPrimaryAction = stylex.props(characterEditorStyles.primaryAction);
@@ -193,21 +198,18 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
 
                         <Stack direction="horizontal" className="workspace-panel-title" xstyle={[panelHeaderStyles.title, characterShellStyles.libraryTitle]}>
                             <Text as="span" className="workspace-panel-title-label">{translate('Character library')}</Text>
-                            <button type="button" className="character-detail-back" onClick={() => onNavigate('characters')}>
-                                <AppIcon name="arrow-left" />
-                                <Text as="span">{translate('Character library')}</Text>
-                            </button>
+                            <Button type="button" variant="ghost" size="sm" className="character-detail-back" label={translate('Character library')} icon={<AppIcon name="arrow-left" />} onClick={() => onNavigate('characters')} />
                         </Stack>
-                        <Stack id="rm_button_selected_ch" direction="horizontal" className={stylex.props(characterShellStyles.selectedCharacter).className}>
+                        <Stack id="rm_button_selected_ch" direction="horizontal" {...stylex.props(characterShellStyles.selectedCharacter)}>
                             <Heading level={2} id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}>
                                 <Text as="span">{translate('Selected character')}</Text>
                             </Heading>
-                            <Text as="span" id="temporary_chat_status" className={`temporary-chat-status ${temporaryStatus.className ?? ''}`} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</Text>
-                            <button type="button" id="selected_character_action" aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
+                            <Text as="span" id="temporary_chat_status" {...temporaryStatus} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</Text>
+                            <Button type="button" variant="ghost" id="selected_character_action" label={translate('Selected character')} aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
                         </Stack>
                         <Stack direction="horizontal" className="workspace-panel-actions" xstyle={panelHeaderStyles.actions}>
                             <Stack id="result_info" direction="horizontal" className={`flex-container ${stylex.props(authoringOwnerStyles.resultInfo, authoringOwnerStyles.resultInfoButtons).className ?? ''}`} style={{ display: 'none' }}>
-                                <div id="result_info_text" className={stylex.props(authoringOwnerStyles.resultInfoText).className} title="Token counts may be inaccurate and provided just for reference." data-i18n="[title]Token counts may be inaccurate and provided just for reference.">
+                                <Stack id="result_info_text" xstyle={authoringOwnerStyles.resultInfoText} {...{ title: 'Token counts may be inaccurate and provided just for reference.' }} data-i18n="[title]Token counts may be inaccurate and provided just for reference.">
                                     <Stack direction="horizontal">
                                         <strong id="result_info_total_tokens" title="Total tokens" data-i18n="[title]Total tokens"><Text as="span">{translate('Calculating...')}</Text></strong>{'\u00a0'}<Text as="span">{translate('Tokens')}</Text>
                                     </Stack>
@@ -216,7 +218,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                             (<Stack as="span" direction="horizontal" id="result_info_permanent_tokens" />{'\u00a0'}<Text as="span">{translate('Permanent')}</Text>)
                                         </small>
                                     </Stack>
-                                </div>
+                                </Stack>
                                 <Link id="chartokenwarning" className="right_menu_button" href="usage/core-concepts/characterdesign/#character-tokens" target="_blank" rel="noreferrer" aria-label="About Token 'Limits'" data-i18n="[title]About Token 'Limits';[aria-label]About Token 'Limits'"><AppIcon name="triangle-exclamation" /></Link>
                                 <IconButton variant="ghost" onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton" className="right_menu_button" label={translate('Toggle character info panel')} tooltip={translate('Toggle character info panel')} icon={<AppIcon name="eye" />} />
                             </Stack>
@@ -230,33 +232,33 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                 <Stack className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.sidePanel, authoringOwnerStyles.authoringPanelDrawerScroll).className ?? ''}`}>
                     <Stack {...{ name: 'Solo Char Create/Edit Panel' }} id="rm_ch_create_block" className={`right_menu flex-container flexFlowColumn character-detail-panel ${createBlock.className ?? ''}`} xstyle={authoringOwnerStyles.createBlockWithDeclarativeAuthoring} style={{ display: 'none' }}>
                         <WorkspaceCharacterAuthoringPanel detailActionsHost={detailActionsHost} />
-                        <form id="form_create" method="post" encType="multipart/form-data" className={`${editorForm.className ?? ''} ${stylex.props(authoringOwnerStyles.hiddenLegacyForm).className ?? ''}`} onSubmit={(event) => event.preventDefault()}>
-                            <Stack ref={avatarPanel} id="avatar-and-name-block" className={`character-detail-identity ${editorIdentity.className ?? ''}`}>
-                                <Stack id="name_div" className={`character-detail-name ${editorName.className ?? ''}`}>
-                                    <input id="character_name_pole" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="ch_name" className={`text_pole ${editorNameInput.className ?? ''}`} data-i18n="[placeholder]Name this character" placeholder="Name this character" defaultValue="" autoComplete="off" />
-                                    <Stack direction="horizontal" className={`extension_token_counter character-detail-name-meta ${editorNameMeta.className ?? ''}`}>
+                        <form id="form_create" method="post" encType="multipart/form-data" {...stylex.props(characterEditorStyles.form, authoringOwnerStyles.hiddenLegacyForm)} onSubmit={(event) => event.preventDefault()}>
+                            <Stack ref={avatarPanel} id="avatar-and-name-block" {...editorIdentity}>
+                                <Stack id="name_div" {...editorName}>
+                                    <TextInput id="character_name_pole" label={translate('Name this character')} isLabelHidden value={UNCONTROLLED_TEXT} onInput={event => onFieldInput?.(event.currentTarget.id, readFieldValue(event.currentTarget))} htmlName="ch_name" controlClassName={`text_pole ${editorNameInput.className ?? ''}`} data-i18n="[placeholder]Name this character" placeholder="Name this character" autoComplete="off" />
+                                    <Stack direction="horizontal" {...editorNameMeta}>
                                         <Text as="span">{translate('Tokens:')}</Text> <Text as="span" data-token-counter="character_name_pole" data-token-permanent="true">counting...</Text>
                                     </Stack>
                                 </Stack>
                                 <Stack className={`flex-container flexFlowColumn expander flexNoGap character-detail-main ${editorMain.className ?? ''}`}>
                                     <Stack id="avatar_div" direction="horizontal" className={`avatar_div buttons_block alignitemsflexstart justifySpaceBetween flexnowrap character-detail-hero ${editorHero.className ?? ''}`}>
                                         <Stack id="avatar_div_div" direction="horizontal" className={`add_avatar avatar character-detail-avatar ${editorAvatar.className ?? ''}`} xstyle={[authoringOwnerStyles.addAvatar, authoringOwnerStyles.avatarBase]}>
-                                            <img id="avatar_load_preview" className={`${stylex.props(authoringOwnerStyles.avatarImage).className ?? ''} ${editorAvatarImage.className ?? ''}`} src="img/ai4.png" alt="avatar" />
+                                            <img id="avatar_load_preview" {...stylex.props(authoringOwnerStyles.avatarImage, characterEditorStyles.avatarImage)} src="img/ai4.png" alt="avatar" />
                                         </Stack>
                                         <Stack direction="horizontal" className={`flex-container ${editorAvatarControls.className ?? ''}`} id="avatar_controls">
                                             <Stack direction="horizontal" className={`form_create_bottom_buttons_block buttons_block character-detail-primary-actions ${editorPrimaryActions.className ?? ''}`}>
                                                 <IconButton id="rm_button_back" variant="ghost" className={`menu_button ${editorPrimaryAction.className ?? ''}`} label={translate('Back')} icon={<AppIcon name="left-long" />} onClick={() => onNavigate('back')} />
-                                                <Stack direction="horizontal" className={`character-detail-action-icons ${editorActionIcons.className ?? ''}`}>
+                                                <Stack direction="horizontal" {...editorActionIcons}>
                                                     <IconButton id="favorite_button" variant="ghost" onClick={onToggleFavorite} className={`menu_button ${editorActionIcon.className ?? ''}`} label={translate('Add to Favorites')} tooltip={translate('Add to Favorites')} icon={<AppIcon name="star" />} />
                                                     <IconButton id="world_button" variant="ghost" className={`menu_button ${editorActionIcon.className ?? ''}`} label={translate('Character Lore')} tooltip={translate("Character Lore\n\nClick to load\nShift/Alt-click or long-press to open 'Link to World Info' popup", 'world_button_title')} icon={<AppIcon name="globe" />} />
-                                                    <button id="delete_button" type="button" className="menu_button red_button" title="Delete Character" aria-label="Delete Character" data-i18n="[title][aria-label]Delete Character"><AppIcon name="skull" /></button>
+                                                    <IconButton id="delete_button" variant="ghost" className="menu_button red_button" tooltip="Delete Character" label="Delete Character" data-i18n="[title][aria-label]Delete Character" icon={<AppIcon name="skull" />} />
                                                 </Stack>
                                                 <input type="hidden" id="fav_checkbox" name="fav" />
                                                 <label htmlFor="create_button" id="create_button_label" className="menu_button" title="Create Character" data-i18n="[title]Create Character"><AppIcon name="user-check" />
                                                     <Text as="span" className={`sr-only ${editorIconLabel.className ?? ''}`}>{translate('Create Character')}</Text>
-                                                    <input type="submit" id="create_button" name="create_button" />
+                                                    <Button type="submit" id="create_button" variant="ghost" size="sm" label={translate('Create Character')} {...({ name: 'create_button' } as Record<string, unknown>)} />
                                                 </label>
-                                                <label className={`character-detail-more ${editorMore.className ?? ''}`} htmlFor="char-management-dropdown">
+                                                <label {...editorMore} htmlFor="char-management-dropdown">
                                                     <Text as="span" className={`sr-only ${editorIconLabel.className ?? ''}`}>Character actions</Text>
                                                     <select id="char-management-dropdown" className={`text_pole ${editorMoreSelect.className ?? ''}`} defaultValue="default">
                                                         <option value="default" disabled >{translate('More...')}</option>
@@ -283,9 +285,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                             </Stack>
                                         </Stack>
                                     </Stack>
-                                    <Stack id="tags_div" className={editorTags.className}>
+                                    <Stack id="tags_div" {...editorTags}>
                                         <Stack direction="horizontal" className={`tag_controls ${tagControls.className ?? ''}`}>
-                                            <input id="tagInput" className={`text_pole textarea_compact tag_input wide100p margin0 ${stylex.props(authoringOwnerStyles.tagInput).className ?? ''}`} data-i18n="[placeholder]Search / Create Tags" placeholder="Search / Create tags" />
+                                            <TextInput id="tagInput" label={translate('Search / Create tags')} isLabelHidden value={UNCONTROLLED_TEXT} controlClassName={`text_pole textarea_compact tag_input wide100p margin0 ${stylex.props(authoringOwnerStyles.tagInput).className ?? ''}`} data-i18n="[placeholder]Search / Create Tags" placeholder="Search / Create tags" />
                                             <IconButton variant="ghost" className="tags_view menu_button" label={translate('View all tags')} tooltip={translate('View all tags')} icon={<AppIcon name="tags" />} />
                                         </Stack>
                                         <Stack id="tagList" direction="horizontal" className="tags" />
@@ -294,48 +296,48 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                             </Stack>
                             <Stack id="spoiler_free_desc" className={`inline-drawer flex-container flexFlowColumn flexNoGap character-detail-section character-detail-notes ${editorSection.className ?? ''} ${editorNotes.className ?? ''}`}>
                                 <Stack id="creators_notes_div" direction="horizontal" className={`inline-drawer-header padding0 gap5px standoutHeader title_restorable wide100p character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
-                                    <button type="button" className="inline-drawer-toggle flex1 padding0" data-workspace-inline="react" aria-expanded={notes.open} onClick={notes.onClick}>
+                                    <Button type="button" variant="ghost" size="sm" className="inline-drawer-toggle flex1 padding0" data-workspace-inline="react" label={translate("Creator's Notes")} aria-expanded={notes.open} onClick={notes.onClick}>
                                         {translate("Creator's Notes")}
                                         <Stack as="span" direction="horizontal" aria-hidden="true" className={`inline-drawer-icon ${notes.open ? 'up' : 'down'}`}><AppIcon name={notes.open ? 'circle-chevron-up' : 'circle-chevron-down'} /></Stack>
-                                    </button>
+                                    </Button>
                                     <IconButton id="creators_note_styles_button" variant="ghost" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label={translate('Allow / Forbid the use of global styles for this character.')} tooltip={translate('Allow / Forbid the use of global styles for this character.')} icon={<AppIcon name="palette" />} />
                                     <IconButton id="spoiler_free_desc_button" variant="ghost" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label={translate('Show / Hide Description and First Message')} tooltip={translate('Show / Hide Description and First Message')} icon={<AppIcon name="eye" />} />
                                 </Stack>
                                 <Stack ref={notes.content} hidden={!notes.open} xstyle={!notes.open ? authoringOwnerStyles.hiddenLegacyForm : undefined} className={`inline-drawer-content${notes.open ? ' openInlineDrawer' : ''}`}>
                                     <Stack id="creator_notes_spoiler" />
-                                    <Stack id="creator_notes_empty" className={editorEmptyNotes.className}>{translate("No Creator's Notes provided.")}</Stack>
+                                    <Stack id="creator_notes_empty" {...editorEmptyNotes}>{translate("No Creator's Notes provided.")}</Stack>
                                 </Stack>
                             </Stack>
                             <small id="creators_note_desc_hidden">{translate('Character details are hidden.')}</small>
                             <Stack id="descriptionWrapper" className={`flex-container flexFlowColumn flex1 character-detail-section ${editorSection.className ?? ''}`}>
                                 <Stack id="description_div" direction="horizontal" className={`title_restorable character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
-                                    <Stack direction="horizontal" className="flex-container alignitemscenter">
-                                        <Text as="span" className="mdhotkey_location">{translate('Description')}</Text>
+                                    <Stack direction="horizontal" align="center">
+                                        <Text as="span">{translate('Description')}</Text>
                                         <IconButton variant="ghost" className="editor_maximize right_menu_button" data-for="description_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
-                                        <Link href="usage/core-concepts/characterdesign/#character-description" className="notes-link" target="_blank" rel="noreferrer" aria-label="Character description documentation">
-                                            <Stack as="span" direction="horizontal" className="note-link-span" aria-hidden="true"><AppIcon name="circle-question" /></Stack>
+                                        <Link href="usage/core-concepts/characterdesign/#character-description" target="_blank" rel="noreferrer" aria-label="Character description documentation">
+                                            <Stack as="span" direction="horizontal" aria-hidden="true"><AppIcon name="circle-question" /></Stack>
                                         </Link>
                                     </Stack>
 
                                 </Stack>
-                                <textarea id="description_textarea" className={`${editorTextarea.className ?? ''} ${editorDescription.className ?? ''}`} onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} data-macros data-i18n="[placeholder]Description" placeholder="Description" name="description"></textarea>
-                                <Stack direction="horizontal" className={`extension_token_counter ${editorTokenCounter.className ?? ''}`}>
+                                <TextArea id="description_textarea" label={translate('Description')} isLabelHidden value={UNCONTROLLED_TEXT} controlClassName={`${editorTextarea.className ?? ''} ${editorDescription.className ?? ''}`} onInput={event => onFieldInput?.(event.currentTarget.id, readFieldValue(event.currentTarget))} data-macros="" data-i18n="[placeholder]Description" placeholder="Description" htmlName="description" />
+                                <Stack direction="horizontal" {...editorTokenCounter}>
                                     <Text as="span">{translate('Tokens:')}</Text> <Text as="span" data-token-counter="description_textarea" data-token-permanent="true">counting...</Text>
                                 </Stack>
                             </Stack>
                             <Stack id="firstMessageWrapper" className={`flex-container flexFlowColumn flex1 character-detail-section ${editorSection.className ?? ''}`}>
                                 <Stack id="first_message_div" direction="horizontal" className={`title_restorable character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
-                                    <Stack direction="horizontal" className="flex-container alignitemscenter flex1">
-                                        <Text as="span" className="mdhotkey_location">{translate('First message')}</Text>
+                                    <Stack direction="horizontal" align="center" xstyle={characterEditorStyles.section}>
+                                        <Text as="span">{translate('First message')}</Text>
                                         <IconButton variant="ghost" className="editor_maximize right_menu_button" data-for="firstmessage_textarea" label={translate('Expand the editor')} tooltip={translate('Expand the editor')} icon={<AppIcon name="expand" />} />
-                                        <Link href="usage/core-concepts/characterdesign/#first-message" className="notes-link" target="_blank" rel="noreferrer" aria-label="First message documentation">
-                                            <Stack as="span" direction="horizontal" className="note-link-span" aria-hidden="true"><AppIcon name="circle-question" /></Stack>
+                                        <Link href="usage/core-concepts/characterdesign/#first-message" target="_blank" rel="noreferrer" aria-label="First message documentation">
+                                            <Stack as="span" direction="horizontal" aria-hidden="true"><AppIcon name="circle-question" /></Stack>
                                         </Link>
                                     </Stack>
                                     <Button className={`menu_button menu_button_icon open_alternate_greetings margin0 ${editorIconButton.className ?? ''}`} label={translate('Alternate greetings')} tooltip={translate('Click to set additional greeting messages')} icon={<AppIcon name="message" />}>{translate('Alt. Greetings')}</Button>
                                 </Stack>
-                                <textarea id="firstmessage_textarea" className={`${editorTextarea.className ?? ''} ${editorFirstMessage.className ?? ''}`} onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} data-macros data-i18n="[placeholder]First message" placeholder="First message" name="first_mes"></textarea>
-                                <Stack direction="horizontal" className={`extension_token_counter ${editorTokenCounter.className ?? ''}`}>
+                                <TextArea id="firstmessage_textarea" label={translate('First message')} isLabelHidden value={UNCONTROLLED_TEXT} controlClassName={`${editorTextarea.className ?? ''} ${editorFirstMessage.className ?? ''}`} onInput={event => onFieldInput?.(event.currentTarget.id, readFieldValue(event.currentTarget))} data-macros="" data-i18n="[placeholder]First message" placeholder="First message" htmlName="first_mes" />
+                                <Stack direction="horizontal" {...editorTokenCounter}>
                                     <Text as="span">{translate('Tokens:')}</Text> <Text as="span" data-token-counter="firstmessage_textarea">counting...</Text>
                                 </Stack>
                             </Stack>
@@ -353,15 +355,15 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                     </Stack>
                     <Stack id="rm_character_import" className="right_menu" style={{ display: 'none' }}>
                         <form id="form_import" method="post" encType="multipart/form-data" onSubmit={(event) => event.preventDefault()}>
-                            <input multiple type="file" id="character_import_file" accept=".json, image/png, .yaml, .yml, .charx, .byaf" name="avatar" onChange={event => {
+                            <HiddenFileInput multiple id="character_import_file" accept=".json, image/png, .yaml, .yml, .charx, .byaf" name="avatar" onChange={event => {
                                 const input = event.currentTarget;
                                 const files = Array.from(input.files ?? []);
                                 input.value = '';
                                 if (files.length) void importSelectedCharacterFiles?.(files);
                             }} />
-                            <input id="character_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" />
+                            <TextInput id="character_import_file_type" label="File type" isLabelHidden value={UNCONTROLLED_TEXT} htmlName="file_type" controlClassName="text_pole" autoComplete="off" />
                         </form>
-                        <input type="file" id="character_replace_file" accept=".json, image/png, .yaml, .yml, .charx, .byaf" name="replace_avatar" hidden onChange={event => {
+                        <HiddenFileInput id="character_replace_file" accept=".json, image/png, .yaml, .yml, .charx, .byaf" name="replace_avatar" onChange={event => {
                             const input = event.currentTarget;
                             const file = input.files?.[0];
                             input.value = '';
@@ -369,7 +371,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                         }} />
                     </Stack>
                     <Stack {...{ name: 'Character List Panel' }} id="rm_characters_block" className={`right_menu ${shell.className ?? ''} ${stylex.props(characterShellStyles.toolbarBackground).className ?? ''}`}>
-                        <Stack id="charListFixedTop" className={fixedTop.className}>
+                        <Stack id="charListFixedTop" {...fixedTop}>
                             <WorkspaceCharacterLibraryPanel part="toolbar" />
                             <Stack className={`rm_tag_controls ${tagControls.className ?? ''}`}>
                                 <Stack direction="horizontal" className="tags rm_tag_filter" data-react-tag-filters-owner="react" />
@@ -377,7 +379,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                             </Stack>
                         </Stack>
 
-                        <Stack id="rm_print_characters_pagination" hidden className={stylex.props(authoringOwnerStyles.hiddenByAttr).className} />
+                        <Stack id="rm_print_characters_pagination" hidden {...stylex.props(authoringOwnerStyles.hiddenByAttr)} />
                         <Stack id="rm_print_characters_block" className={`flexFlowColumn ${list.className ?? ''}`} xstyle={characterListStyles.listScrollbar}><WorkspaceCharacterLibraryPanel part="list" /></Stack>
                     </Stack>
                     <WorkspaceCharacterExternalImportDialog />

@@ -4,13 +4,13 @@
  * Helpers live at module level and take the bridge context explicitly.
  */
 
-export interface RegexListRuleSummary {
+interface RegexListRuleSummary {
     id: string;
     scriptName: string;
     disabled: boolean;
 }
 
-export interface RegexListGroupSnapshot {
+interface RegexListGroupSnapshot {
     type: 0 | 1 | 2;
     key: string;
     available: boolean;
@@ -123,8 +123,12 @@ function findDestination(ctx: RegexListBridgeContext, action: { toType?: number 
 function groupByTarget(refs: BoundRuleRef[]): Map<string, { target: any; ids: Set<string> }> {
     const grouped = new Map<string, { target: any; ids: Set<string> }>();
     refs.forEach(ref => {
-        if (!grouped.has(ref.groupKey)) grouped.set(ref.groupKey, { target: ref.target, ids: new Set() });
-        grouped.get(ref.groupKey)!.ids.add(ref.id);
+        let bucket = grouped.get(ref.groupKey);
+        if (!bucket) {
+            bucket = { target: ref.target, ids: new Set() };
+            grouped.set(ref.groupKey, bucket);
+        }
+        bucket.ids.add(ref.id);
     });
     return grouped;
 }

@@ -389,4 +389,13 @@ export const authoringStylesPart3 = stylex.create({
         borderBottomColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 36%, transparent)',
         paddingBottom: '3px',
     },
+    fieldsetReset: {
+        borderWidth: 0,
+        margin: 0,
+        minWidth: 0,
+        padding: 0,
+    },
+    textReplaceHidden: {
+        display: 'none',
+    },
 });

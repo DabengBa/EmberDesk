@@ -1,4 +1,4 @@
-import { Stack } from '@astryxdesign/core';
+import { Button, Stack, Text } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 import { AppIcon } from '@/components/icons/AppIcon';
@@ -30,8 +30,10 @@ export function CharacterLibraryFolderRow({
     const className = `bogus_folder_select entity_block flex-container wide100p alignitemsflexstart${isUseless ? ' useless' : ''} ${stylex.props(characterListStyles.row, characterListStyles.rowShell, isUseless && characterListStyles.uselessRow, isUseless && characterListStyles.rowHidden).className ?? ''}`;
 
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
+            label={name}
             className={className}
             id={`BogusFolder${id}`}
             data-tagid={String(id)}
@@ -49,19 +51,21 @@ export function CharacterLibraryFolderRow({
                 }
             }}
         >
-            <div
-                className={`avatar flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.rowAvatar, characterListStyles.avatarDiv, characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar).className ?? ''}`}
-                title={`[Folder] ${name}`}
+            <Stack
+                direction="horizontal"
+                className="avatar flex alignitemscenter textAlignCenter"
+                xstyle={[characterListStyles.rowAvatar, characterListStyles.avatarDiv, characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar]}
+                {...{ title: `[Folder] ${name}` }}
                 style={{
                     backgroundColor: color,
                     color: color2,
                 }}
             >
                 <AppIcon name={iconClass} size="lg" className="bogus_folder_icon" />
-            </div>
+            </Stack>
             <Stack className="flex-container wide100pLess70px character_select_container" xstyle={characterListStyles.rowContent}>
                 <Stack direction="horizontal" className="wide100p character_name_block" xstyle={characterListStyles.nameBlock}>
-                    <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName).className ?? ''}`} title={`[Folder] ${name}`}>{name}</span>
+                    <Text as="span" className="ch_name" xstyle={[characterListStyles.name, characterListStyles.rowName]} {...{ title: `[Folder] ${name}` }}>{name}</Text>
                     <small className={`ch_additional_info bogus_folder_counter ${stylex.props(characterListStyles.additionalInfo, characterListStyles.nameLastChild).className ?? ''}`}>{counter}</small>
                 </Stack>
                 <Stack as="small" direction="horizontal" className="character_name_block_sub_line bogus_folder_hidden_counter" xstyle={characterListStyles.subLine}>
@@ -69,6 +73,6 @@ export function CharacterLibraryFolderRow({
                 </Stack>
                 <Stack direction="horizontal" className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${stylex.props(characterListStyles.rowInlineTags, tagStyles.tagsInline, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`} />
             </Stack>
-        </button>
+        </Button>
     );
 }

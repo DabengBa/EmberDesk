@@ -7,6 +7,11 @@ export const characterPopupStyles = stylex.create({
     headerRow: {
         alignItems: 'center',
     },
+    fieldHeading: {
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: '4px',
+    },
     title: {
         marginTop: 0,
         marginBottom: 0,

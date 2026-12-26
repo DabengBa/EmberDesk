@@ -1,6 +1,6 @@
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Badge, Button, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Badge, Button, CheckboxInput, IconButton, NumberInput, Selector, Stack, Text, TextArea, TextInput } from '@astryxdesign/core';
 import { listStyles } from './prompt-list.styles';
 import { translate } from '../../lib/i18n/index.ts';
 import type { PromptPanelBridge, PromptPanelPipelineStep, PromptPanelPrompt, PromptPanelState } from './PromptPanel';
@@ -9,6 +9,86 @@ import { AppIcon } from '@/components/icons/AppIcon';
 const INJECTION_POSITION_RELATIVE = 0;
 const INJECTION_POSITION_ABSOLUTE = 1;
 const ROLE_VALUES = ['system', 'user', 'assistant'] as const;
+
+function DeleteRowButton({ label, onDelete }: { label: string; onDelete: () => void }) {
+    return (
+        <Stack xstyle={listStyles.field}>
+            <Button
+                size="sm"
+                variant="ghost"
+                className="red_button"
+                xstyle={listStyles.menuButton}
+                icon={<AppIcon name="trash-can" />}
+                label={label}
+                onClick={onDelete}
+            />
+        </Stack>
+    );
+}
+
+function UncontrolledTextInput({ initialValue, onChange, onBlur, onKeyDown, ...rest }: {
+    initialValue: string;
+    label: string;
+    controlClassName?: string;
+    placeholder?: string;
+    list?: string;
+    onChange?: (value: string) => void;
+    onBlur?: (value: string) => void;
+    onKeyDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
+}) {
+    const [value, setValue] = useState(initialValue);
+    return (
+        <TextInput
+            size="sm"
+            isLabelHidden
+            value={value}
+            onChange={next => { setValue(next); onChange?.(next); }}
+            onBlur={onBlur ? () => onBlur(value) : undefined}
+            onKeyDown={onKeyDown}
+            {...rest}
+        />
+    );
+}
+
+function UncontrolledTextArea({ initialValue, onChange, ...rest }: {
+    initialValue: string;
+    label: string;
+    controlClassName?: string;
+    rows?: number;
+    placeholder?: string;
+    onChange: (value: string) => void;
+}) {
+    const [value, setValue] = useState(initialValue);
+    return (
+        <TextArea
+            size="sm"
+            isLabelHidden
+            value={value}
+            onChange={next => { setValue(next); onChange(next); }}
+            {...rest}
+        />
+    );
+}
+
+function UncontrolledNumberInput({ initialValue, min, onChange, ...rest }: {
+    initialValue: number;
+    label: string;
+    controlClassName?: string;
+    min?: number;
+    onChange: (value: number) => void;
+}) {
+    const [value, setValue] = useState<number | null>(initialValue);
+    return (
+        <NumberInput
+            size="sm"
+            isLabelHidden
+            min={min}
+            value={value}
+            onChange={next => { setValue(next); onChange(next ?? 0); }}
+            {...rest}
+        />
+    );
+}
 
 export interface RowReorder {
     containerRef: RefObject<HTMLUListElement | null>;
@@ -67,12 +147,13 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                 icon={<AppIcon name="grip-vertical" />}
                                 {...reorder.getDragHandleProps(entry.identifier, index)}
                             />
-                            <input
-                                type="checkbox"
+                            <CheckboxInput
+                                size="sm"
                                 className="prompt-panel-enabled workspace-option-check"
-                                checked={entry.enabled}
-                                aria-label={translate('Enable ${0}').replace('${0}', displayName)}
-                                onChange={event => bridge.setPromptEnabled(entry.identifier, event.target.checked)}
+                                value={entry.enabled}
+                                label={translate('Enable ${0}').replace('${0}', displayName)}
+                                isLabelHidden
+                                onChange={checked => bridge.setPromptEnabled(entry.identifier, checked)}
                             />
                             {locked ? (
                                 <Stack
@@ -80,7 +161,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     xstyle={[listStyles.itemName, listStyles.lockedName, !entry.enabled && listStyles.itemDisabledName]}
                                     aria-label={`${translate('Locked')} · ${translate('Placeholder')}`}
                                 >
-                                    <span title={`${translate('Locked')} · ${translate('Placeholder')}`}><AppIcon name="lock" /></span>
+                                    <Text as="span" type="inherit" {...{ title: `${translate('Locked')} · ${translate('Placeholder')}` }}><AppIcon name="lock" /></Text>
                                     <Text as="span" className="prompt-panel-item-name-text" xstyle={listStyles.itemNameText}>{displayName}</Text>
                                 </Stack>
                             ) : (
@@ -110,25 +191,25 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     <>
                                         <Stack className="prompt-panel-field" xstyle={listStyles.field}>
                                             <label {...stylex.props(listStyles.fieldLabel)}>{translate('Name')}</label>
-                                            <input
-                                                type="text"
-                                                className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
-                                                defaultValue={prompt.name}
+                                            <UncontrolledTextInput
+                                                label={translate('Name')}
+                                                controlClassName={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
+                                                initialValue={prompt.name}
                                                 key={`${entry.identifier}:name`}
-                                                onChange={event => bridge.updatePrompt(entry.identifier, { name: event.target.value })}
+                                                onChange={value => bridge.updatePrompt(entry.identifier, { name: value })}
                                             />
                                         </Stack>
                                         <Stack xstyle={listStyles.field}>
                                             <label {...stylex.props(listStyles.fieldLabel)}>{translate('Role')}</label>
-                                            <select
-                                                {...stylex.props(listStyles.fieldControl)}
+                                            <Selector
+                                                size="sm"
+                                                label={translate('Role')}
+                                                isLabelHidden
+                                                controlClassName={stylex.props(listStyles.fieldControl).className}
                                                 value={prompt.role ?? 'system'}
-                                                onChange={event => bridge.updatePrompt(entry.identifier, { role: event.target.value })}
-                                            >
-                                                {ROLE_VALUES.map(value => (
-                                                    <option key={value} value={value}>{roleLabels[value]}</option>
-                                                ))}
-                                            </select>
+                                                options={ROLE_VALUES.map(value => ({ value, label: roleLabels[value] }))}
+                                                onChange={value => bridge.updatePrompt(entry.identifier, { role: value })}
+                                            />
                                         </Stack>
                                         <Stack xstyle={listStyles.field}>
                                             <Stack xstyle={listStyles.fieldHead}>
@@ -146,73 +227,61 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                                     }}
                                                 />
                                             </Stack>
-                                            <textarea
+                                            <UncontrolledTextArea
                                                 key={`${entry.identifier}:content`}
-                                                className={`prompt-panel-content ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`}
-                                                defaultValue={prompt.content ?? ''}
+                                                controlClassName={`prompt-panel-content ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`}
+                                                initialValue={prompt.content ?? ''}
                                                 rows={6}
-                                                aria-label={translate('${0} content').replace('${0}', prompt.name ?? entry.identifier)}
-                                                onChange={event => bridge.updatePrompt(entry.identifier, { content: event.target.value })}
+                                                label={translate('${0} content').replace('${0}', prompt.name ?? entry.identifier)}
+                                                onChange={value => bridge.updatePrompt(entry.identifier, { content: value })}
                                             />
                                         </Stack>
                                         <Stack xstyle={listStyles.field}>
                                             <label {...stylex.props(listStyles.fieldLabel)}>{translate('Injection position')}</label>
-                                            <select
-                                                {...stylex.props(listStyles.fieldControl)}
-                                                value={prompt.injection_position ?? INJECTION_POSITION_RELATIVE}
-                                                onChange={event => bridge.updatePrompt(entry.identifier, { injection_position: Number(event.target.value) })}
-                                            >
-                                                <option value={INJECTION_POSITION_RELATIVE}>{translate('Relative position')}</option>
-                                                <option value={INJECTION_POSITION_ABSOLUTE}>@{translate('Depth injection')}</option>
-                                            </select>
+                                            <Selector
+                                                size="sm"
+                                                label={translate('Injection position')}
+                                                isLabelHidden
+                                                controlClassName={stylex.props(listStyles.fieldControl).className}
+                                                value={String(prompt.injection_position ?? INJECTION_POSITION_RELATIVE)}
+                                                options={[
+                                                    { value: String(INJECTION_POSITION_RELATIVE), label: translate('Relative position') },
+                                                    { value: String(INJECTION_POSITION_ABSOLUTE), label: `@${translate('Depth injection')}` },
+                                                ]}
+                                                onChange={value => bridge.updatePrompt(entry.identifier, { injection_position: Number(value) })}
+                                            />
                                         </Stack>
                                         {isAbsolute ? (
                                             <Stack xstyle={listStyles.fieldPair}>
                                                 <Stack xstyle={[listStyles.field, listStyles.fieldPairField]}>
                                                     <label {...stylex.props(listStyles.fieldLabel)}>{translate('Injection depth')}</label>
-                                                    <input type="number" {...stylex.props(listStyles.fieldControl)} min={0} key={`${entry.identifier}:depth`} defaultValue={prompt.injection_depth ?? 4} onChange={event => bridge.updatePrompt(entry.identifier, { injection_depth: Number(event.target.value) })} />
+                                                    <UncontrolledNumberInput label={translate('Injection depth')} controlClassName={stylex.props(listStyles.fieldControl).className} min={0} key={`${entry.identifier}:depth`} initialValue={prompt.injection_depth ?? 4} onChange={value => bridge.updatePrompt(entry.identifier, { injection_depth: value })} />
                                                 </Stack>
                                                 <Stack xstyle={[listStyles.field, listStyles.fieldPairField]}>
                                                     <label {...stylex.props(listStyles.fieldLabel)}>{translate('Injection order')}</label>
-                                                    <input type="number" {...stylex.props(listStyles.fieldControl)} key={`${entry.identifier}:order`} defaultValue={prompt.injection_order ?? 100} onChange={event => bridge.updatePrompt(entry.identifier, { injection_order: Number(event.target.value) })} />
+                                                    <UncontrolledNumberInput label={translate('Injection order')} controlClassName={stylex.props(listStyles.fieldControl).className} key={`${entry.identifier}:order`} initialValue={prompt.injection_order ?? 100} onChange={value => bridge.updatePrompt(entry.identifier, { injection_order: value })} />
                                                 </Stack>
                                             </Stack>
                                         ) : null}
                                         <Stack xstyle={[listStyles.field, listStyles.fieldChecks]}>
-                                            <label className="checkbox_label">
-                                                <input type="checkbox" checked={Boolean(prompt.system_prompt)} onChange={event => bridge.updatePrompt(entry.identifier, { system_prompt: event.target.checked })} />
-                                                <Text as="span">{translate('System prompt')}</Text>
-                                            </label>
-                                            <label className="checkbox_label">
-                                                <input type="checkbox" checked={Boolean(prompt.forbid_overrides)} onChange={event => bridge.updatePrompt(entry.identifier, { forbid_overrides: event.target.checked })} />
-                                                <Text as="span">{translate('Forbid character overrides')}</Text>
-                                            </label>
+                                            <CheckboxInput size="sm" label={translate('System prompt')} value={Boolean(prompt.system_prompt)} onChange={checked => bridge.updatePrompt(entry.identifier, { system_prompt: checked })} />
+                                            <CheckboxInput size="sm" label={translate('Forbid character overrides')} value={Boolean(prompt.forbid_overrides)} onChange={checked => bridge.updatePrompt(entry.identifier, { forbid_overrides: checked })} />
                                         </Stack>
                                         <Stack xstyle={listStyles.field}>
                                             <label {...stylex.props(listStyles.fieldLabel)} title={translate('Choose which generation types inject this prompt')}>{translate('Trigger types')}</label>
                                             <Stack className="prompt-panel-trigger-row" xstyle={listStyles.triggerRow}>
                                                 {triggerOptions.map(option => (
-                                                    <label key={option.value} className="checkbox_label">
-                                                        <input type="checkbox" checked={Array.isArray(prompt.injection_trigger) && prompt.injection_trigger.includes(option.value)} onChange={event => onToggleTrigger(prompt, option.value, event.target.checked)} />
-                                                        <Text as="span">{option.label}</Text>
-                                                    </label>
+                                                    <CheckboxInput key={option.value} size="sm" label={option.label} value={Array.isArray(prompt.injection_trigger) && prompt.injection_trigger.includes(option.value)} onChange={checked => onToggleTrigger(prompt, option.value, checked)} />
                                                 ))}
                                             </Stack>
                                         </Stack>
-                                        <Stack xstyle={listStyles.field}>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="red_button"
-                                                xstyle={listStyles.menuButton}
-                                                icon={<AppIcon name="trash-can" />}
-                                                label={translate('Delete prompt')}
-                                                onClick={() => {
-                                                    bridge.deletePrompt(entry.identifier);
-                                                    setExpandedId(null);
-                                                }}
-                                            />
-                                        </Stack>
+                                        <DeleteRowButton
+                                            label={translate('Delete prompt')}
+                                            onDelete={() => {
+                                                bridge.deletePrompt(entry.identifier);
+                                                setExpandedId(null);
+                                            }}
+                                        />
                                     </>
                                 ) : (
                                     <Stack className="prompt-panel-marker-note" xstyle={listStyles.note}>{translate('The prompt referenced by this order entry no longer exists.')}</Stack>
@@ -283,7 +352,7 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                             <Stack className="prompt-panel-item-editor" xstyle={listStyles.editor}>
                                 <Stack xstyle={listStyles.field}>
                                     <label {...stylex.props(listStyles.fieldLabel)}>{translate('Tool name')}</label>
-                                    <input type="text" className={`prompt-panel-pipeline-tool ${stylex.props(listStyles.fieldControl, listStyles.pipelineTool).className ?? ''}`} aria-label={translate('Tool name')} list="prompt-panel-pipeline-tools" placeholder={translate('Name of the tool binding this round must call')} key={JSON.stringify([state.presetName, index, step.id, step.tool])} defaultValue={step.tool} onBlur={event => bridge.commitPipelineStepTool(index, event.currentTarget.value, { presetName: state.presetName, id: step.id, tool: step.tool })} onKeyDown={event => {
+                                    <UncontrolledTextInput controlClassName={`prompt-panel-pipeline-tool ${stylex.props(listStyles.fieldControl, listStyles.pipelineTool).className ?? ''}`} label={translate('Tool name')} list="prompt-panel-pipeline-tools" placeholder={translate('Name of the tool binding this round must call')} key={JSON.stringify([state.presetName, index, step.id, step.tool])} initialValue={step.tool} onBlur={val => bridge.commitPipelineStepTool(index, val, { presetName: state.presetName, id: step.id, tool: step.tool })} onKeyDown={event => {
                                         if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                                             event.preventDefault();
                                             event.currentTarget.blur();
@@ -292,26 +361,19 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
                                 </Stack>
                                 <Stack xstyle={listStyles.field}>
                                     <label {...stylex.props(listStyles.fieldLabel)}>{translate('Step model')}</label>
-                                    <input type="text" {...stylex.props(listStyles.fieldControl)} aria-label={translate('Step model')} list="prompt-panel-pipeline-models" placeholder={translate('Use preset model')} value={step.model} onChange={event => bridge.updatePipelineStep(index, { model: event.target.value })} />
+                                    <TextInput size="sm" isLabelHidden controlClassName={stylex.props(listStyles.fieldControl).className} label={translate('Step model')} {...({ list: 'prompt-panel-pipeline-models' } as Record<string, unknown>)} placeholder={translate('Use preset model')} value={step.model} onChange={value => bridge.updatePipelineStep(index, { model: value })} />
                                 </Stack>
                                 <Stack xstyle={listStyles.field}>
                                     <label {...stylex.props(listStyles.fieldLabel)}>{translate('Step instruction')}</label>
-                                    <textarea className={`prompt-panel-content prompt-panel-pipeline-instruction ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`} aria-label={translate('Step instruction')} rows={4} placeholder={translate('Instruction appended to the request for this round')} key={`${step.id}:prompt`} defaultValue={step.prompt} onChange={event => bridge.updatePipelineStep(index, { prompt: event.target.value })} />
+                                    <UncontrolledTextArea controlClassName={`prompt-panel-content prompt-panel-pipeline-instruction ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`} label={translate('Step instruction')} rows={4} placeholder={translate('Instruction appended to the request for this round')} key={`${step.id}:prompt`} initialValue={step.prompt} onChange={value => bridge.updatePipelineStep(index, { prompt: value })} />
                                 </Stack>
-                                <Stack xstyle={listStyles.field}>
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        className="red_button"
-                                        xstyle={listStyles.menuButton}
-                                        icon={<AppIcon name="trash-can" />}
-                                        label={translate('Delete step')}
-                                        onClick={() => {
-                                            bridge.deletePipelineStep(index);
-                                            setExpandedStepId(null);
-                                        }}
-                                    />
-                                </Stack>
+                                <DeleteRowButton
+                                    label={translate('Delete step')}
+                                    onDelete={() => {
+                                        bridge.deletePipelineStep(index);
+                                        setExpandedStepId(null);
+                                    }}
+                                />
                             </Stack>
                         ) : null}
                     </Stack>
@@ -319,14 +381,7 @@ export function PipelineStepRows({ bridge, steps, enabled, expandedStepId, setEx
             })}
             {steps.length === 0 ? (
                 <Stack as="li">
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        xstyle={[listStyles.menuButton, listStyles.pipelineEmpty]}
-                        icon={<AppIcon name="plus" />}
-                        label={translate('Add step')}
-                        onClick={() => bridge.addPipelineStep()}
-                    />
+                    <Button size="sm" variant="ghost" xstyle={[listStyles.menuButton, listStyles.pipelineEmpty]} icon={<AppIcon name="plus" />} label={translate('Add step')} onClick={() => bridge.addPipelineStep()} />
                 </Stack>
             ) : null}
         </Stack>

@@ -93,7 +93,119 @@ export const m3PopupStyles = stylex.create({
     cancelButton: {
         cursor: 'pointer',
     },
-
+    scope: {
+        color: 'var(--SmartThemeBodyColor)',
+    },
+    option: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        paddingBlock: '4px',
+        paddingInline: 0,
+        cursor: 'pointer',
+        fontSize: '0.9rem',
+    },
+    section: {
+        marginBlockStart: '14px',
+        paddingBlockStart: '12px',
+        borderBlockStartWidth: '1px',
+        borderBlockStartStyle: 'solid',
+        borderBlockStartColor: 'var(--SmartThemeBorderColor)',
+    },
+    sectionHeader: {
+        display: 'flex',
+        gap: '7px',
+        marginBlockEnd: '8px',
+        fontSize: '0.78rem',
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: '0.06em',
+        opacity: 0.55,
+    },
+    list: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+    },
+    item: {
+        borderRadius: '5px',
+        paddingBlock: '7px',
+        paddingInline: '10px',
+        backgroundColor: 'rgba(0, 0, 0, 0.2)',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+    },
+    itemWarn: {
+        backgroundColor: 'rgba(215, 136, 114, 0.07)',
+        borderColor: 'rgba(215, 136, 114, 0.3)',
+    },
+    label: {
+        display: 'flex',
+        gap: '8px',
+        cursor: 'pointer',
+        fontSize: '0.9rem',
+    },
+    labelStrong: {
+        fontWeight: 500,
+        flex: 1,
+    },
+    meta: {
+        fontSize: '0.8rem',
+        opacity: 0.5,
+    },
+    warning: {
+        display: 'flex',
+        gap: '6px',
+        marginBlockStart: '5px',
+        paddingInlineStart: '26px',
+        fontSize: '0.8rem',
+        color: 'var(--SmartThemeQuoteColor)',
+    },
+    avatars: {
+        marginBlock: '8px',
+    },
+    info: {
+        display: 'flex',
+        gap: '6px',
+        paddingBlock: '5px',
+        paddingInline: '10px',
+        marginBlockEnd: '10px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 85%, #89b4fa 15%)',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+        borderRadius: '5px',
+        fontSize: '0.85rem',
+        color: 'var(--SmartThemeFadedColor, #BCBCB4)',
+    },
+    names: {
+        maxHeight: '120px',
+        overflowY: 'auto',
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '4px',
+        padding: '8px',
+        marginBlock: '8px',
+        backgroundColor: 'rgba(0, 0, 0, 0.15)',
+        borderRadius: '5px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+    },
+    nameTag: {
+        maxWidth: '160px',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    dangerButton: {
+        backgroundColor: 'var(--crimson70a, #640000)',
+        color: 'var(--SmartThemeBodyColor, #DCDCD2)',
+    },
+    nativeCheckbox: {
+        transform: 'none',
+    },
 });
 
 export const m3SelectChatStyles = stylex.create({
@@ -239,123 +351,4 @@ export const m3SelectChatStyles = stylex.create({
     },
 });
 
-/**
- * M3 compatibility for transient legacy delete/world-cascade dialog markup.
- * PopupRuntime adds these compiled classes to the popup subtree, so no legacy
- * CSS file is required and no business selector is renamed.
- */
-export const m3DeleteDialogStyles = stylex.create({
-    scope: {
-        color: 'var(--SmartThemeBodyColor)',
-    },
-    option: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        paddingBlock: '4px',
-        paddingInline: 0,
-        cursor: 'pointer',
-        fontSize: '0.9rem',
-    },
-    section: {
-        marginBlockStart: '14px',
-        paddingBlockStart: '12px',
-        borderBlockStartWidth: '1px',
-        borderBlockStartStyle: 'solid',
-        borderBlockStartColor: 'var(--SmartThemeBorderColor)',
-    },
-    sectionHeader: {
-        display: 'flex',
-        gap: '7px',
-        marginBlockEnd: '8px',
-        fontSize: '0.78rem',
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.06em',
-        opacity: 0.55,
-    },
-    list: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '4px',
-    },
-    item: {
-        borderRadius: '5px',
-        paddingBlock: '7px',
-        paddingInline: '10px',
-        backgroundColor: 'rgba(0, 0, 0, 0.2)',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
-    },
-    itemWarn: {
-        backgroundColor: 'rgba(215, 136, 114, 0.07)',
-        borderColor: 'rgba(215, 136, 114, 0.3)',
-    },
-    label: {
-        display: 'flex',
-        gap: '8px',
-        cursor: 'pointer',
-        fontSize: '0.9rem',
-    },
-    labelStrong: {
-        fontWeight: 500,
-        flex: 1,
-    },
-    meta: {
-        fontSize: '0.8rem',
-        opacity: 0.5,
-    },
-    warning: {
-        display: 'flex',
-        gap: '6px',
-        marginBlockStart: '5px',
-        paddingInlineStart: '26px',
-        fontSize: '0.8rem',
-        color: 'var(--SmartThemeQuoteColor)',
-    },
-    avatars: {
-        marginBlock: '8px',
-    },
-    info: {
-        display: 'flex',
-        gap: '6px',
-        paddingBlock: '5px',
-        paddingInline: '10px',
-        marginBlockEnd: '10px',
-        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 85%, #89b4fa 15%)',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
-        borderRadius: '5px',
-        fontSize: '0.85rem',
-        color: 'var(--SmartThemeFadedColor, #BCBCB4)',
-    },
-    names: {
-        maxHeight: '120px',
-        overflowY: 'auto',
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '4px',
-        padding: '8px',
-        marginBlock: '8px',
-        backgroundColor: 'rgba(0, 0, 0, 0.15)',
-        borderRadius: '5px',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
-    },
-    nameTag: {
-        maxWidth: '160px',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-    },
-    dangerButton: {
-        backgroundColor: 'var(--crimson70a, #640000)',
-        color: 'var(--SmartThemeBodyColor, #DCDCD2)',
-    },
-    nativeCheckbox: {
-        transform: 'none',
-    },
-});
+

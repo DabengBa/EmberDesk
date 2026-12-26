@@ -23,7 +23,7 @@ export function WorkspaceCharacterAuthoringPanel({ detailActionsHost }: { detail
     return (
         <Stack
             id="emberdesk-react-character-authoring-panel-host"
-            className={`emberdesk-react-authoring-panel-host ${stylex.props(characterShellStyles.authoringPanelHost, authoringStyles.declarativeHost).className ?? ''}`}
+            {...stylex.props(characterShellStyles.authoringPanelHost, authoringStyles.declarativeHost)}
         >
             <Suspense fallback={null}>
                 <AuthoringWorkspacePanel kind="characterAuthoring" state={props.state} commands={props.commands} detailActionsHost={detailActionsHost} />

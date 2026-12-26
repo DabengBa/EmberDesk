@@ -1,4 +1,4 @@
-export interface RenderSummaryWrapParams {
+interface RenderSummaryWrapParams {
     summary: string;
     turnIndex: number;
     name1?: string;

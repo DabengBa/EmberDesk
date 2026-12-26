@@ -6,8 +6,8 @@ import { getRequestHeaders } from '../../request-context.ts';
 import { characters, this_chid, name2 } from '../../characters/workspace-characters.ts';
 import { name1 } from '../../generation/prompt-injections.ts';
 
-export type ImportCharacterChatFn = (formData: FormData, options?: { refresh?: boolean }) => Promise<string[]>;
-export type DisplayPastChatsFn = (importedNames?: string[]) => unknown;
+type ImportCharacterChatFn = (formData: FormData, options?: { refresh?: boolean }) => Promise<string[]>;
+type DisplayPastChatsFn = (importedNames?: string[]) => unknown;
 
 export interface ChatBackupRestoreDeps {
     importCharacterChat: ImportCharacterChatFn;

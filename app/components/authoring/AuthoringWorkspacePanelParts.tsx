@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
-import { Button, IconButton, Stack, Text, Tooltip } from '@astryxdesign/core';
+import { Button, IconButton, Stack, Text, TextArea, Tooltip } from '@astryxdesign/core';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -151,7 +151,7 @@ export function AuthoringFieldLabel({ text, dirty, meta, onExpand }: { text: str
     return (
         <Stack as="span" direction="horizontal" xstyle={authoringStyles.fieldLabel}>
             {translate(text)}
-            {dirty ? <Tooltip content={translate('Unsaved change')}><Stack as="span" direction="horizontal" role="img" tabIndex={0} xstyle={authoringStyles.dirtyDot} aria-label={translate('Unsaved change')} /></Tooltip> : null}
+            {dirty ? <Tooltip content={translate('Unsaved change')}><Stack as="output" direction="horizontal" tabIndex={0} xstyle={authoringStyles.dirtyDot} aria-label={translate('Unsaved change')} /></Tooltip> : null}
             {meta ? <Text as="span" xstyle={authoringStyles.fieldMeta}>{meta}</Text> : null}
             {onExpand ? (
                 <IconButton
@@ -174,25 +174,35 @@ export function AuthoringTextarea({
     onChange,
     rows = 2,
     fill = false,
+    hasAutoFocus,
     xstyle,
     ...rest
 }: {
     value: string;
     rows?: number;
     fill?: boolean;
+    hasAutoFocus?: boolean;
     xstyle?: StyleXStyles;
     onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
 } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'rows'>) {
     const autosizeRef = useAutosizeTextareaRef<HTMLTextAreaElement>(value);
+    const { id, placeholder, disabled, readOnly, autoFocus, 'aria-label': ariaLabel } = rest;
+    const styledClass = stylex.props(authoringStyles.control, fill ? authoringStyles.textareaFit : authoringStyles.textareaAuto, xstyle).className;
     return (
-        <textarea
+        <TextArea
             ref={fill ? undefined : autosizeRef}
-            className="text_pole"
+            id={id}
+            size="sm"
+            label={ariaLabel ?? translate('Text')}
+            isLabelHidden
+            controlClassName={styledClass ? `text_pole ${styledClass}` : 'text_pole'}
             rows={rows}
             value={value}
-            onChange={onChange}
-            {...stylex.props(authoringStyles.control, fill ? authoringStyles.textareaFit : authoringStyles.textareaAuto, xstyle)}
-            {...rest}
+            placeholder={placeholder}
+            isDisabled={disabled}
+            isReadOnly={readOnly}
+            hasAutoFocus={hasAutoFocus ?? autoFocus}
+            onChange={(_next, event) => onChange(event)}
         />
     );
 }

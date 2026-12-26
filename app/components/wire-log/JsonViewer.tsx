@@ -46,7 +46,7 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
 
     if (!isContainer) {
         return (
-            <Stack direction="horizontal" style={{ paddingLeft: depth * 12 }}>
+            <Stack direction="horizontal" xstyle={styles.jsonIndent(depth)}>
                 <Text xstyle={styles.tableTerm}>{prefix}</Text>
                 <Text>{serializeForClipboard(value)}</Text>
             </Stack>
@@ -63,7 +63,7 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
 
     return (
         <Stack>
-            <Stack direction="horizontal" style={{ paddingLeft: depth * 12 }}>
+            <Stack direction="horizontal" xstyle={styles.jsonIndent(depth)}>
                 <Button
                     label={label ?? path}
                     variant="ghost"
@@ -92,7 +92,7 @@ function JsonNode({ value, path, label, depth, collapsed, onToggle }: JsonNodePr
                             onToggle={onToggle}
                         />
                     ))}
-                    <Stack style={{ paddingLeft: depth * 12 }}>{closeBrace}</Stack>
+                    <Stack xstyle={styles.jsonIndent(depth)}>{closeBrace}</Stack>
                 </>
             )}
         </Stack>

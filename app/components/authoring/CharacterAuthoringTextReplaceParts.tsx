@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Stack, Text, Tooltip } from '@astryxdesign/core';
+import { CheckboxInput, Stack, Text, Tooltip } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
@@ -12,10 +12,10 @@ export function TextReplaceCheckRow({ checked, label, disabled, onChange }: {
     onChange: (checked: boolean) => void;
 }) {
     return (
-        <label {...stylex.props(authoringStyles.replaceCheck)}>
-            <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
-            <Text as="span">{label}</Text>
-        </label>
+        <Stack direction="horizontal" xstyle={authoringStyles.replaceCheck}>
+            <CheckboxInput size="sm" label={typeof label === 'string' ? label : translate('Toggle')} isLabelHidden={typeof label !== 'string'} value={checked} isDisabled={disabled} onChange={onChange} />
+            {typeof label !== 'string' ? <Text as="span">{label}</Text> : null}
+        </Stack>
     );
 }
 
@@ -32,8 +32,8 @@ export function TextReplaceMatchRow({ match, excluded, onToggle, disabled }: {
 
     return (
         <Stack xstyle={[authoringStyles.replaceMatchRow, excluded ? authoringStyles.replaceMatchRowExcluded : null]}>
-            <label {...stylex.props(authoringStyles.replaceCheck)}>
-                <input type="checkbox" checked={!excluded} disabled={disabled} onChange={event => onToggle(path, !event.target.checked)} />
+            <Stack direction="horizontal" xstyle={authoringStyles.replaceCheck}>
+                <CheckboxInput size="sm" label={human.label} isLabelHidden value={!excluded} isDisabled={disabled} onChange={checked => onToggle(path, !checked)} />
                 <Tooltip content={human.title}>
                     <Stack as="span" direction="horizontal" tabIndex={0} xstyle={authoringStyles.replaceMatchPath}>
                         <Text as="span" xstyle={authoringStyles.replaceMatchLabelText}>{human.label}</Text>
@@ -42,7 +42,7 @@ export function TextReplaceMatchRow({ match, excluded, onToggle, disabled }: {
                         </Text>
                     </Stack>
                 </Tooltip>
-            </label>
+            </Stack>
             {samples.map((sample, sampleIndex) => {
                 const diff = sample.diff;
                 return (

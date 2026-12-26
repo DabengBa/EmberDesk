@@ -1,4 +1,4 @@
-import { Button, IconButton, Stack, Text } from '@astryxdesign/core';
+import { Button, CheckboxInput, Dialog, IconButton, Stack, Text, TextInput } from '@astryxdesign/core';
 import { useMemo, useState } from 'react';
 import { HotkeysProvider, useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
@@ -77,7 +77,7 @@ function CharacterTagManagerDialogBody({
                 }
             }}
         >
-            <dialog open aria-modal="true" aria-label={translate('Tags')} {...stylex.props(authoringStyles.modalCard, authoringStyles.tagManagerModal)}>
+            <Dialog isOpen isInline onOpenChange={open => { if (!open) onClose(); }} aria-label={translate('Tags')} padding={0} {...stylex.props(authoringStyles.modalCard, authoringStyles.tagManagerModal)}>
                 <Stack {...stylex.props(authoringStyles.modalHead)}>
                     <Text as="span" {...stylex.props(authoringStyles.modalTitle)}>{translate('Tags')}</Text>
                     <Text as="span" {...stylex.props(authoringStyles.fieldMeta)}>{translate('${0} tags').replace('${0}', String(values.length))}</Text>
@@ -91,15 +91,17 @@ function CharacterTagManagerDialogBody({
                         icon={<AppIcon name="xmark" />}
                     />
                 </Stack>
-                <input
+                <TextInput
                     type="search"
-                    className="text_pole"
-                    autoFocus
+                    size="sm"
+                    width="100%"
+                    hasAutoFocus
+                    label={translate('Search tags')}
+                    isLabelHidden
                     value={query}
                     placeholder={translate('Search tags')}
-                    aria-label={translate('Search tags')}
-                    {...stylex.props(authoringStyles.control, authoringStyles.tagManagerInput, authoringStyles.tagManagerSearch)}
-                    onChange={event => setQuery(event.target.value)}
+                    controlClassName={`text_pole ${stylex.props(authoringStyles.control, authoringStyles.tagManagerInput, authoringStyles.tagManagerSearch).className ?? ''}`.trim()}
+                    onChange={setQuery}
                 />
                 <form
                     {...stylex.props(authoringStyles.tagManagerAddRow)}
@@ -108,14 +110,16 @@ function CharacterTagManagerDialogBody({
                         addTag();
                     }}
                 >
-                    <input
+                    <TextInput
                         type="text"
-                        className="text_pole"
+                        size="sm"
+                        width="100%"
+                        label={translate('Add tag')}
+                        isLabelHidden
                         value={pending}
                         placeholder={translate('Add tag')}
-                        aria-label={translate('Add tag')}
-                        {...stylex.props(authoringStyles.control, authoringStyles.tagManagerInput, authoringStyles.fieldInput)}
-                        onChange={event => setPending(event.target.value)}
+                        controlClassName={`text_pole ${stylex.props(authoringStyles.control, authoringStyles.tagManagerInput, authoringStyles.fieldInput).className ?? ''}`.trim()}
+                        onChange={setPending}
                     />
                     <Button
                         type="submit"
@@ -130,16 +134,14 @@ function CharacterTagManagerDialogBody({
                 <Stack {...stylex.props(authoringStyles.tagManagerList)}>
                     {filteredValues.length > 0 ? filteredValues.map(({ value, index }) => (
                         <Stack key={index} {...stylex.props(authoringStyles.tagManagerRow)}>
-                            <label {...stylex.props(authoringStyles.tagManagerChoice)}>
-                                <input
-                                    type="checkbox"
-                                    checked={selected.has(index)}
-                                    aria-label={value}
-                                    {...stylex.props(authoringStyles.tagManagerCheckbox)}
-                                    onChange={event => toggleSelected(index, event.target.checked)}
+                            <Stack direction="horizontal" {...stylex.props(authoringStyles.tagManagerChoice)}>
+                                <CheckboxInput
+                                    size="sm"
+                                    value={selected.has(index)}
+                                    label={value}
+                                    onChange={checked => toggleSelected(index, checked)}
                                 />
-                                <span title={value}>{value}</span>
-                            </label>
+                            </Stack>
                             <IconButton
                                 variant="ghost"
                                 size="sm"
@@ -168,7 +170,7 @@ function CharacterTagManagerDialogBody({
                         label={`${translate('Remove selected')}${selected.size > 0 ? ` (${selected.size})` : ''}`}
                     />
                 </Stack>
-            </dialog>
+            </Dialog>
         </Stack>,
         document.body,
     );
